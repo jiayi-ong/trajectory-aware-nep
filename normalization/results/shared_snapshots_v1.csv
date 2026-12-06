@@ -1,7 +1,7 @@
 metric,value
-export_version,v0
+export_version,v1
 snapshots_sha256,f110bb661db3e895fe73f8ed9bbe5ff67ad2622e06020426a90697258f98b1f1
-trajectories_sha256,fb1e2fa74d2b8251425a044a82e9931cb8719c873c730a4adb06c8c03e621322
+trajectories_sha256,b03cd9459bf09f523d877ad0343be239bdb1dd999b8555ae75e8a85c9ced4894
 context_cap,3
 raw_snapshot_rows,53603
 raw_trajectories,5831

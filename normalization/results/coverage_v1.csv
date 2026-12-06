@@ -1,7 +1,7 @@
 section,metric,value
-provenance,export_version,v0
+provenance,export_version,v1
 provenance,snapshots_sha256,f110bb661db3e895fe73f8ed9bbe5ff67ad2622e06020426a90697258f98b1f1
-provenance,trajectories_sha256,fb1e2fa74d2b8251425a044a82e9931cb8719c873c730a4adb06c8c03e621322
+provenance,trajectories_sha256,b03cd9459bf09f523d877ad0343be239bdb1dd999b8555ae75e8a85c9ced4894
 provenance,context_cap,3
 funnel,"DECODE, exact duplicate events dropped | opportunities",47772
 funnel,"DECODE, exact duplicate events dropped | trajectories",5831
@@ -12,22 +12,22 @@ funnel,Near-duplicate snapshots merged | developers,1141
 funnel,Cut at gaps over 2 h | opportunities,40802
 funnel,Cut at gaps over 2 h | trajectories,5831
 funnel,Cut at gaps over 2 h | developers,1141
-funnel,Pieces with at least 4 steps (v0) | opportunities,36429
-funnel,Pieces with at least 4 steps (v0) | trajectories,2902
-funnel,Pieces with at least 4 steps (v0) | developers,669
+funnel,Pieces with at least 4 steps (v1) | opportunities,36429
+funnel,Pieces with at least 4 steps (v1) | trajectories,2902
+funnel,Pieces with at least 4 steps (v1) | developers,669
 funnel,Proposed: each distinct example once | opportunities,31198
 funnel,Proposed: each distinct example once | trajectories,2902
 funnel,Proposed: each distinct example once | developers,669
 funnel,Proposed: and full context (3 steps) | opportunities,23894
 funnel,Proposed: and full context (3 steps) | trajectories,2902
 funnel,Proposed: and full context (3 steps) | developers,669
-funnel_by_split,train | v0 anchors,29134
+funnel_by_split,train | anchors,29134
 funnel_by_split,train | distinct examples,24967
 funnel_by_split,train | distinct full-context examples,19184
-funnel_by_split,validation | v0 anchors,2540
+funnel_by_split,validation | anchors,2540
 funnel_by_split,validation | distinct examples,2149
 funnel_by_split,validation | distinct full-context examples,1573
-funnel_by_split,test | v0 anchors,4755
+funnel_by_split,test | anchors,4755
 funnel_by_split,test | distinct examples,4082
 funnel_by_split,test | distinct full-context examples,3137
 kept_vs_excluded,kept | trajectories,2902
@@ -54,7 +54,7 @@ kept_vs_excluded,share kept among all trajectories,0.498
 eligible_3896,LLM pool | dropped: fewer than 2 snapshots,988
 eligible_3896,"LLM pool | dropped: over 80,000 characters",946
 eligible_3896,LLM pool | eligible,3897
-eligible_3896,"LLM pool | eligible, has a v0 piece",2010
-eligible_3896,"LLM pool | eligible, no v0 piece",1887
-eligible_3896,"LLM pool | eligible, no v0 piece, 2-3 snapshots",1442
-eligible_3896,"LLM pool | not eligible (over 80,000 characters), has a v0 piece",892
+eligible_3896,"LLM pool | eligible, has an exported piece",2010
+eligible_3896,"LLM pool | eligible, no exported piece",1887
+eligible_3896,"LLM pool | eligible, no exported piece, 2-3 snapshots",1442
+eligible_3896,"LLM pool | not eligible (over 80,000 characters), has an exported piece",892

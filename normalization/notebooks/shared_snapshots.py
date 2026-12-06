@@ -1,12 +1,12 @@
 # %% [markdown]
-# # Snapshots shared across DECODE trajectories, and what v0 scores more than once
+# # Snapshots shared across DECODE trajectories, and what an export scores more than once
 #
 # In the raw data, 46% of rows share an `edit_completion_id` (a snapshot ID) with another trajectory.
 # This notebook asks three questions:
 #
 # 1. How widespread is the sharing, and are the copies the same observation (same code, time, developer)?
 # 2. How do trajectories that share snapshots relate: identical, one inside the other, or partly overlapping?
-# 3. In the v0 export, how many prediction examples would nep_eval score more than once, and how would
+# 3. In the export, how many prediction examples would nep_eval score more than once, and how would
 #    the anchor counts change if each distinct example were scored once?
 #
 # Why it matters: trajectory_normalization.md §2 says a unit must not silently gain weight because the
@@ -16,11 +16,11 @@
 # Privacy: every cell prints counts only, never IDs or code. Run from the normalization/ folder:
 #
 #     DECODE_SNAPSHOTS=<snapshots.parquet the export was built from> \
-#     DECODE_EXPORT=../data/processed/decode_nep/v0 \
+#     DECODE_EXPORT=../data/processed/decode_nep/v1 \
 #     python notebooks/shared_snapshots.py
 #
 # The "# %%" cells also run one at a time in VS Code. The last cell writes the aggregate counts to
-# results/shared_snapshots_v0.csv (rerunning replaces that file; the counts depend only on the hashed inputs).
+# results/shared_snapshots_<version>.csv, named after the export (rerunning replaces that file; the counts depend only on the hashed inputs).
 
 # %%
 from __future__ import annotations
@@ -39,7 +39,6 @@ import yaml
 
 SNAPSHOTS = Path(os.environ["DECODE_SNAPSHOTS"])
 EXPORT = Path(os.environ["DECODE_EXPORT"])
-RESULTS = Path("results") / "shared_snapshots_v0.csv"
 # The context cap used in the Dec 3 loader check (nep_eval's build_schedule, anchor included).
 # Shuyin has not yet confirmed the prompt's context length; the context-level counts below depend on it.
 CONTEXT_CAP = 3
@@ -72,7 +71,9 @@ snapshots_sha = sha256(SNAPSHOTS)
 jsonl_sha = sha256(EXPORT / "trajectories.jsonl")
 assert snapshots_sha == manifest["inputs_sha256"]["snapshots"], "this snapshots file is not the export's input"
 assert jsonl_sha == manifest["trajectories_sha256"], "trajectories.jsonl does not match its manifest"
-print(f"export {manifest['dataset_version']}: both inputs match the manifest")
+VERSION = manifest["dataset_version"]  # outputs are named after the export, e.g. shared_snapshots_v1.csv
+RESULTS = Path("results") / f"shared_snapshots_{VERSION}.csv"
+print(f"export {VERSION}: both inputs match the manifest")
 
 # %% [markdown]
 # ## 1. How widespread is the sharing?
@@ -240,7 +241,7 @@ for k in sorted(kinds):
 show("pairs_")
 
 # %% [markdown]
-# ## 3. What would v0 score more than once?
+# ## 3. What would the export score more than once?
 #
 # nep_eval makes every step except the last an anchor (h = 1), and shows the model up to CONTEXT_CAP
 # steps ending at the anchor. Two examples whose context and target are the same snapshots give the model

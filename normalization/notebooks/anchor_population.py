@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Who the v0 anchors are: step size, context exposure and candidate boundaries
+# # Who an export's anchors are: step size, context exposure and candidate boundaries
 #
 # nep_eval scores one prediction per anchor (every step except a piece's last, h = 1). This notebook
 # describes that population so the decisions in docs/normalization_decisions.md rest on numbers:
@@ -14,7 +14,7 @@
 #    rules-offline detector (`rule_segment` changes), or a context that spans one? This sizes the
 #    planned conditional analysis before any scores exist.
 #
-# Every number is reported for two populations: all scheduled anchors (what v0 runs today, option A
+# Every number is reported for two populations: all scheduled anchors (what the harness runs today, option A
 # in the decisions doc) and distinct examples (option B: the first copy of each identical
 # context-and-target, keyed exactly as in notebooks/shared_snapshots.py).
 #
@@ -25,9 +25,10 @@
 # These are descriptions of the data, not model results. Privacy: every cell prints counts only, never
 # IDs or code. Run from the normalization/ folder with the repo's root environment:
 #
-#     DECODE_EXPORT=../data/processed/decode_nep/v0 #     DECODE_FEATURES=<transition_features.parquet the export was built from> #     uv run python notebooks/anchor_population.py
+#     DECODE_EXPORT=../data/processed/decode_nep/v1 #     DECODE_FEATURES=<transition_features.parquet the export was built from> #     uv run python notebooks/anchor_population.py
 #
-# The last cells write results/anchor_population_v0.csv and results/figures/step_size_v0.png
+# The last cells write results/anchor_population_<version>.csv and results/figures/step_size_<version>.png,
+# named after the export's dataset_version
 # (rerunning replaces them; the numbers depend only on the hashed export).
 
 # %%
@@ -55,7 +56,6 @@ EXPORT = Path(os.environ["DECODE_EXPORT"])
 # Raw transitions before the merge and the gap cut; used only in section 2b, to tell the dataset's own
 # capture pattern apart from what the export's merge removed.
 FEATURES = Path(os.environ["DECODE_FEATURES"])
-RESULTS = Path("results") / "anchor_population_v0.csv"
 FIGURES = Path("results") / "figures"
 # The context cap used in the Dec 3 loader check (anchor included). Shuyin has not yet confirmed the
 # prompt's context length; context-level and distinct-example counts depend on it (section 2 varies it).
@@ -90,6 +90,8 @@ jsonl_sha = sha256(EXPORT / "trajectories.jsonl")
 assert jsonl_sha == manifest["trajectories_sha256"], "trajectories.jsonl does not match its manifest"
 features_sha = sha256(FEATURES)
 assert features_sha == manifest["inputs_sha256"]["features"], "this features file is not the export's input"
+VERSION = manifest["dataset_version"]  # outputs are named after the export, e.g. anchor_population_v1.csv
+RESULTS = Path("results") / f"anchor_population_{VERSION}.csv"
 trajectories = load_trajectories(EXPORT / "trajectories.jsonl")  # also runs nep_eval's spec §6.2 checks
 print(f"export {manifest['dataset_version']}: {len(trajectories):,} pieces, both inputs match the manifest")
 
@@ -190,7 +192,7 @@ for split in ("all",) + SPLITS:
 # %% [markdown]
 # ## 2b. Raw gaps before the merge
 #
-# Very few v0 steps are 10 s or shorter. This cell asks whether that comes from the export's merge
+# Very few exported steps are 10 s or shorter. This cell asks whether that comes from the export's merge
 # (which joins near-identical snapshots at most 10 s apart) or from how DECODE captured snapshots.
 # One row = one raw transition between consecutive snapshots of a DECODE trajectory, before any cut.
 
@@ -307,7 +309,7 @@ print("wrote", RESULTS)
 # %% [markdown]
 # ## Figure for the poster: what one step covers
 #
-# Two cumulative-share curves over all v0 anchors (every split): the share of anchors whose step took
+# Two cumulative-share curves over all of the export's anchors (every split): the share of anchors whose step took
 # at most x seconds, and whose diff_v1 line work is at most x lines. Cumulative curves need no bin
 # choices and read directly ("53% of steps take a minute or less"). Both x-axes are logarithmic because
 # the spread covers several orders of magnitude, so unchanged targets (line work 0) are left off the
@@ -369,9 +371,9 @@ for ax in (left, right):
     for side in ("left", "bottom"):
         ax.spines[side].set_color(GRID)
     ax.tick_params(colors=INK_2, labelsize=8)
-fig.suptitle(f"One step in v0 = the next merged recorded snapshot ({len(anchors):,} anchors, all splits)",
+fig.suptitle(f"One step in {VERSION} = the next merged recorded snapshot ({len(anchors):,} anchors, all splits)",
              color=INK, fontsize=11, x=0.01, ha="left")
 fig.tight_layout()
-fig.savefig(FIGURES / "step_size_v0.png", facecolor="white")
+fig.savefig(FIGURES / f"step_size_{VERSION}.png", facecolor="white")
 plt.close(fig)
-print("wrote", FIGURES / "step_size_v0.png")
+print("wrote", FIGURES / f"step_size_{VERSION}.png")

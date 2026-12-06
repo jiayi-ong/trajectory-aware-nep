@@ -15,7 +15,7 @@ This folder holds the trajectory normalization work, including temporal segmenta
 | [`notebooks/`](notebooks/) | Exploratory analyses as `# %%` cell scripts that print counts only: `shared_snapshots.py` (snapshots listed under several trajectories), `anchor_population.py` (step size, context exposure, candidate-boundary crossings), `coverage.py` (funnel, kept vs excluded) |
 | [`labeling_guide.md`](labeling_guide.md) | The boundary definition and instructions given to labelers |
 | [`findings/`](findings/) | Written results, aggregates only |
-| [`results/`](results/) | Small aggregate tables, e.g. `v0_cutoff_report.csv` (data kept per gap cutoff and minimum length), `shared_snapshots_v0.csv`, `anchor_population_v0.csv` and `coverage_v0.csv`, plus poster figures in `results/figures/` (aggregates only) |
+| [`results/`](results/) | Small aggregate tables, from the v1 export: `v1_cutoff_report.csv` (data kept per gap cutoff and minimum length), `shared_snapshots_v1.csv`, `anchor_population_v1.csv` and `coverage_v1.csv`, plus poster figures in `results/figures/` (aggregates only) |
 | [`tools/`](tools/) | `check_export_contract.py` (spec §6.2 check of an export) and `human_check/` (the blind spot-check page builder) |
 
 ## Quick start

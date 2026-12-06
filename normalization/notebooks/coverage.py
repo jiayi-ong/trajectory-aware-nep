@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Coverage of the v0 export: what each rule keeps, and who is excluded
+# # Coverage of an export: what each rule keeps, and who is excluded
 #
 # trajectory_normalization.md §8 asks results to disclose coverage: which trajectories, developers and
 # prediction opportunities survive each rule, and how the excluded ones differ. This notebook answers:
@@ -11,15 +11,16 @@
 # 2. **Kept versus excluded trajectories.** Do the DECODE trajectories with no exported piece differ in
 #    length, duration, file size or source model?
 # 3. **The "3,896 eligible trajectories" quoted at the Dec 3 meeting.** It is the sampling pool of
-#    Jia Yi's LLM trajectory analysis. The cell applies its rules and compares the pool with v0.
+#    Jia Yi's LLM trajectory analysis. The cell applies its rules and compares the pool with the export.
 #
 # Privacy: every cell prints counts only, never IDs or code. Run from the normalization/ folder:
 #
 #     DECODE_SNAPSHOTS=<snapshots.parquet the export was built from> \
-#     DECODE_EXPORT=../data/processed/decode_nep/v0 \
+#     DECODE_EXPORT=../data/processed/decode_nep/v1 \
 #     uv run python notebooks/coverage.py
 #
-# The last cells write results/coverage_v0.csv and results/figures/coverage_funnel_v0.png (rerunning
+# The last cells write results/coverage_<version>.csv and results/figures/coverage_funnel_<version>.png,
+# named after the export (rerunning
 # replaces them; the numbers depend only on the hashed inputs).
 
 # %%
@@ -40,7 +41,6 @@ import yaml
 
 SNAPSHOTS = Path(os.environ["DECODE_SNAPSHOTS"])
 EXPORT = Path(os.environ["DECODE_EXPORT"])
-RESULTS = Path("results") / "coverage_v0.csv"
 FIGURES = Path("results") / "figures"
 # Same context cap and distinct-example key as notebooks/shared_snapshots.py and anchor_population.py.
 CONTEXT_CAP = 3
@@ -76,7 +76,9 @@ report = json.loads((EXPORT / "export_report.json").read_text(encoding="utf-8"))
 assert report["trajectories_sha256"] == jsonl_sha, "export_report.json belongs to a different export"
 # cutoff_report.csv is written by the same seg.export run; it has no hash of its own in the manifest.
 cutoffs = pd.read_csv(EXPORT / "cutoff_report.csv", dtype={"gap_hours": str})
-print(f"export {manifest['dataset_version']}: inputs match the manifest")
+VERSION = manifest["dataset_version"]  # outputs are named after the export, e.g. coverage_v1.csv
+RESULTS = Path("results") / f"coverage_{VERSION}.csv"
+print(f"export {VERSION}: inputs match the manifest")
 
 # %% [markdown]
 # ## 1. One row per exported piece and per scheduled anchor
@@ -123,7 +125,7 @@ funnel = [
     ("DECODE, exact duplicate events dropped", raw_transitions, snaps[ID].nunique(), snaps["user_id"].nunique()),
     ("Near-duplicate snapshots merged", int(no_cut["anchors"]), snaps[ID].nunique(), snaps["user_id"].nunique()),
     ("Cut at gaps over 2 h", int(gap_cut["anchors"]), snaps[ID].nunique(), snaps["user_id"].nunique()),
-    ("Pieces with at least 4 steps (v0)", len(anchors), len(kept_sources), pieces["developer"].nunique()),
+    (f"Pieces with at least 4 steps ({VERSION})", len(anchors), len(kept_sources), pieces["developer"].nunique()),
     ("Proposed: each distinct example once", int(anchors["distinct"].sum()), len(kept_sources),
      pieces["developer"].nunique()),
     (f"Proposed: and full context ({CONTEXT_CAP} steps)", int((anchors["distinct"] & anchors["full_context"]).sum()),
@@ -136,14 +138,14 @@ for stage, opportunities, trajectories, developers in funnel:
     record("funnel", f"{stage} | developers", int(developers))
 for split in ("train", "validation", "test"):
     g = anchors[anchors["split"] == split]
-    record("funnel_by_split", f"{split} | v0 anchors", len(g))
+    record("funnel_by_split", f"{split} | anchors", len(g))
     record("funnel_by_split", f"{split} | distinct examples", int(g["distinct"].sum()))
     record("funnel_by_split", f"{split} | distinct full-context examples", int((g["distinct"] & g["full_context"]).sum()))
 
 # %% [markdown]
 # ## 3. Kept versus excluded DECODE trajectories
 #
-# "Kept" means at least one piece of the trajectory is in v0. A trajectory with one snapshot can never be
+# "Kept" means at least one piece of the trajectory is in the export. A trajectory with one snapshot can never be
 # kept (no transition), so excluded trajectories are also described without those. File size is the
 # line count of the trajectory's last snapshot.
 
@@ -172,7 +174,7 @@ for m in top_models:
 record("kept_vs_excluded", "share kept among all trajectories", round(float(per["kept"].mean()), 3))
 
 # %% [markdown]
-# ## 4. Where "3,896 eligible trajectories" comes from, and how it relates to v0
+# ## 4. Where "3,896 eligible trajectories" comes from, and how it relates to the export
 #
 # The count quoted at the Dec 3 meeting is the sampling pool of Jia Yi's LLM trajectory analysis: the
 # report `llm-trajectory-analysis/notebooks/run_0001_report.ipynb`, with its rules in
@@ -184,7 +186,7 @@ record("kept_vs_excluded", "share kept among all trajectories", round(float(per[
 # Her report counts raw DECODE, where the two rules give exactly 3,896. This notebook's snapshots file
 # has the 11 exact duplicate events removed. That moves one trajectory under the character limit, so the
 # same rules give 3,897 here; dropping the duplicates from raw DECODE alone gives 3,897 too (checked
-# Dec 6). The comparison with v0 uses this file, like the rest of the notebook.
+# Dec 6). The comparison with the export uses this file, like the rest of the notebook.
 
 # %%
 LLM_MIN_SNAPSHOTS, LLM_MAX_CHARS = 2, 80_000  # min_snapshots and max_trajectory_chars in run_0001.yaml
@@ -195,13 +197,13 @@ in_pool = ~too_few & ~too_long
 record("eligible_3896", "LLM pool | dropped: fewer than 2 snapshots", int(too_few.sum()))
 record("eligible_3896", "LLM pool | dropped: over 80,000 characters", int(too_long.sum()))
 record("eligible_3896", "LLM pool | eligible", int(in_pool.sum()))
-# The pool and v0 overlap only partly, so their similar sizes (3,897 trajectories vs 3,929 pieces) are a
-# coincidence. A trajectory needs at least 4 snapshots to give a v0 piece of 4 merged steps.
-record("eligible_3896", "LLM pool | eligible, has a v0 piece", int((in_pool & per["kept"]).sum()))
-record("eligible_3896", "LLM pool | eligible, no v0 piece", int((in_pool & ~per["kept"]).sum()))
-record("eligible_3896", "LLM pool | eligible, no v0 piece, 2-3 snapshots",
+# The pool and the export overlap only partly, so their similar sizes (3,897 trajectories vs 3,929 pieces)
+# are a coincidence. A trajectory needs at least 4 snapshots to give a piece of 4 merged steps.
+record("eligible_3896", "LLM pool | eligible, has an exported piece", int((in_pool & per["kept"]).sum()))
+record("eligible_3896", "LLM pool | eligible, no exported piece", int((in_pool & ~per["kept"]).sum()))
+record("eligible_3896", "LLM pool | eligible, no exported piece, 2-3 snapshots",
        int((in_pool & ~per["kept"] & (per["snapshots"] < 4)).sum()))
-record("eligible_3896", "LLM pool | not eligible (over 80,000 characters), has a v0 piece",
+record("eligible_3896", "LLM pool | not eligible (over 80,000 characters), has an exported piece",
        int((~in_pool & per["kept"]).sum()))
 assert int(in_pool.sum()) == 3897, "the pool no longer matches the explanation above: update it and the decisions doc"
 
@@ -224,7 +226,7 @@ print("wrote", RESULTS)
 # ## Figure for the poster: the funnel of prediction opportunities
 #
 # One horizontal bar per stage, longest first, so the cost of each rule reads as the step between bars.
-# A single measure, so one hue (reference palette slot 1) and no legend; v0 stages solid, proposed
+# A single measure, so one hue (reference palette slot 1) and no legend; export stages solid, proposed
 # stages lighter and labeled "Proposed", so the two kinds never rely on color alone. Each bar is labeled
 # with its count and its share of the first stage; trajectories and developers are in the stage label.
 
@@ -251,10 +253,10 @@ for side in ("top", "right", "left"):
     ax.spines[side].set_visible(False)
 ax.spines["bottom"].set_color(GRID)
 ax.tick_params(colors=INK_2, labelsize=8)
-ax.set_title(f"Coverage of the v0 export: {funnel[3][2]:,} of {funnel[0][2]:,} DECODE trajectories "
+ax.set_title(f"Coverage of the {VERSION} export: {funnel[3][2]:,} of {funnel[0][2]:,} DECODE trajectories "
              f"and {funnel[3][3]:,} of {funnel[0][3]:,} developers keep at least one anchor",
              color=INK, fontsize=10, loc="left", x=-0.42)
 fig.subplots_adjust(left=0.30, right=0.97, top=0.88, bottom=0.14)
-fig.savefig(FIGURES / "coverage_funnel_v0.png", facecolor="white")
+fig.savefig(FIGURES / f"coverage_funnel_{VERSION}.png", facecolor="white")
 plt.close(fig)
-print("wrote", FIGURES / "coverage_funnel_v0.png")
+print("wrote", FIGURES / f"coverage_funnel_{VERSION}.png")
