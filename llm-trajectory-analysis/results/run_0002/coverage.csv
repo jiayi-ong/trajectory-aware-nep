@@ -1,0 +1,7 @@
+stratum,n_groups,dropped_too_few_snapshots,dropped_too_long,dropped_validation_error,n_eligible,n_sampled,n_invalid_output,n_max_tokens,n_ok,n_refusal,n_api_error,n_not_attempted
+below_min,988,988,0,0,0,0,0,0,0,0,0,0
+"[2,4)",1446,0,4,0,1442,22,0,0,22,0,0,0
+"[4,9)",1682,0,127,0,1555,23,0,0,23,0,0,0
+"[9,22)",1162,0,408,0,754,11,1,0,10,0,0,0
+"[22,inf)",553,0,408,1,145,5,0,0,5,0,0,0
+all,5831,988,947,1,3896,61,1,0,60,0,0,0

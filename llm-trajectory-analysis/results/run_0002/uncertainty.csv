@@ -1,0 +1,16 @@
+table,confidence,n,share
+contexts,high,107,0.823076923076923
+contexts,medium,23,0.17692307692307693
+segments,high,76,0.475
+segments,low,4,0.025
+segments,medium,80,0.5
+links,high,342,0.702258726899384
+links,low,12,0.024640657084188913
+links,medium,133,0.2731006160164271
+annotations,high,1051,0.6690006365372374
+annotations,low,37,0.023551877784850413
+annotations,medium,483,0.30744748567791214
+recommendations,high,67,0.4110429447852761
+recommendations,low,20,0.12269938650306748
+recommendations,medium,76,0.4662576687116564
+annotations,uncertain_tag,4,0.005319148936170213

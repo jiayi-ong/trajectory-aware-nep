@@ -1,0 +1,113 @@
+run_id: run_0002
+description: 'Pilot: 1.5% stratified sample, trajectory_v1, Opus 5.5 at high effort'
+created_utc: '2026-12-07T04:51:20.987642+00:00'
+config:
+  run_id: run_0002
+  description: 'Pilot: 1.5% stratified sample, trajectory_v1, Opus 5.5 at high effort'
+  dataset_dir: data/raw/decode
+  output_root: outputs/llm-trajectory-analysis
+  results_root: llm-trajectory-analysis/results
+  sampling:
+    sampling_seed: 20261202
+    coverage_ratio: 0.015
+    min_snapshots: 2
+    max_trajectory_chars: 80000
+    strata_edges:
+    - 2
+    - 4
+    - 9
+    - 22
+    min_per_stratum: 5
+  llm:
+    model: claude-opus-5-5
+    effort: high
+    max_tokens: 32000
+    concurrency: 4
+    sdk_max_retries: 4
+    max_attempts: 2
+    timeout_s: 120
+    max_cost_usd: 13.0
+    progress_interval_s: 30
+    trajectory_prompt: trajectory_v1
+    synthesis_prompt: synthesis_v1
+    prices_usd_per_mtok:
+      input: 4.0
+      output: 20.0
+      cache_write: 5.0
+      cache_read: 0.2
+    prices_source: https://platform.claude.com/docs/en/about-claude/pricing, read
+      2026-12-02
+provenance:
+  git_commit: cf01c83c19110305970dae2aa475b33e9f614b46
+  git_dirty: true
+  python_version: 3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934
+    64 bit (AMD64)]
+  platform: Windows-10-10.0.26300-SP0
+  packages:
+    numpy: 2.4.6
+    pandas: 3.1.1
+    pyarrow: 26.0.1
+    scipy: 1.17.1
+    rapidfuzz: 3.14.6
+    pyyaml: 6.0.4
+    psutil: 7.2.2
+    matplotlib: 3.11.2
+    torch: null
+    transformers: null
+  timestamp_utc: '2026-12-07T04:51:20.985116+00:00'
+  anthropic_version: 2.16.0
+dataset:
+  dir: data/raw/decode
+  version: 881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a
+  files:
+  - name: train-00000-of-00002.parquet
+    sha256: bf8a331feb34b4eee09b25498d3c6ef7708adaf66bbc8ba3ac951b2306dbcc56
+    rows: 26807
+  - name: train-00001-of-00002.parquet
+    sha256: 259e00156e9106a9e59cd837cabdafeee96d0e2b99b73cd003cd56b407ca9467
+    rows: 26807
+versions:
+  validation: validation_v1
+  format_rules: fmt_candidates_v1
+  vocabularies: provisional_v0
+  prompts:
+    trajectory_v1: d96f13e1625942a8aeca385c3936ec55d75365f27a3260131ab30a249754160e
+    synthesis_v1: 77935e06f4f8d12188a2a2f196327e2cd318f7f50e2abd59cc0d1a5b77a50fc5
+stages:
+  prepare:
+    finished_utc: '2026-12-07T04:51:21.021107+00:00'
+    n_rows: 53614
+    n_groups: 5831
+    n_eligible: 3896
+    dropped_by_reason:
+      too_long: 947
+      too_few_snapshots: 988
+      validation_error: 1
+    sampled_by_stratum:
+      '[2,4)': 22
+      '[22,inf)': 5
+      '[4,9)': 23
+      '[9,22)': 11
+    flags_by_severity:
+      warning: 72453
+      info: 56782
+      error: 1
+    n_prompt_chars: 2056485
+  annotate:
+    sessions:
+    - started_utc: '2026-12-07T04:53:31.521884+00:00'
+      finished_utc: '2026-12-07T05:06:21.696643+00:00'
+      calls: 61
+      cost_usd: 11.742756
+      stopped_by: null
+    status_counts:
+      ok: 60
+      invalid_output: 1
+    total_cost_usd: 11.742756
+  synthesize:
+    finished_utc: '2026-12-07T05:10:36.445635+00:00'
+    status: ok
+    reused_response: false
+    cost_usd: 0.62902
+    n_ok_groups: 60
+    n_prompt_chars: 251347

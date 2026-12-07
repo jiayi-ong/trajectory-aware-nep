@@ -1,0 +1,11 @@
+aspect,n_assigned,n_transitions_with_change
+blank_lines,142,365
+comments_only,38,365
+import_order,2,365
+indentation,34,365
+line_endings,6,365
+line_wrapping,15,365
+other,11,365
+quote_style,5,365
+spacing_within_lines,17,365
+trailing_whitespace,73,365

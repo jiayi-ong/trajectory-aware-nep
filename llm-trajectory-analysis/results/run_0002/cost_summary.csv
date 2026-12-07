@@ -1,0 +1,13 @@
+metric,value
+calls,61.0
+calls_invalid_output,1.0
+calls_max_tokens,0.0
+calls_ok,60.0
+calls_refusal,0.0
+calls_api_error,0.0
+input_tokens,1285099.0
+output_tokens,330118.0
+cost_usd,11.742756
+latency_p50,42.344
+latency_p90,78.187
+latency_max,132.343

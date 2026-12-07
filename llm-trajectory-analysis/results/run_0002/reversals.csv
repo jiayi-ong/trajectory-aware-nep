@@ -1,0 +1,8 @@
+kind,links_per_trajectory,n_trajectories
+rollback,0,32
+rollback,1,17
+rollback,2,7
+rollback,3,4
+context_return,0,39
+context_return,1,19
+context_return,2,2
