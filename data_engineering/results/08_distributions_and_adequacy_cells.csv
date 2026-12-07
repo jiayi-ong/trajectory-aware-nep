@@ -1,0 +1,11 @@
+stratum,family,"anchors, train","anchors, validation","anchors, test","streams, train","streams, validation","streams, test","developers, train","developers, validation","developers, test",test share from the top 3 developers
+type 0,js_ts,878,98,71,436,55,44,206,23,24,0.4507042253521127
+type 0,python,2165,274,370,1198,144,177,491,59,53,0.31891891891891894
+type 1,js_ts,1353,167,81,168,24,17,97,12,13,0.4691358024691358
+type 1,python,3840,474,718,492,64,84,252,34,35,0.4456824512534819
+type 2,js_ts,2690,263,128,195,24,17,120,12,14,0.5078125
+type 2,python,6851,607,961,505,65,84,290,33,37,0.5671175858480749
+type 3,js_ts,976,121,60,245,31,21,125,15,15,0.5
+type 3,python,3102,310,486,723,88,105,346,41,36,0.36419753086419754
+type 4,js_ts,493,55,17,154,23,9,93,15,8,0.6470588235294118
+type 4,python,1762,192,254,471,55,81,285,34,37,0.3188976377952756
