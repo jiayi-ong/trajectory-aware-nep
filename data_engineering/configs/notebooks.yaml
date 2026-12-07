@@ -1,0 +1,38 @@
+# Config of the exploratory data-engineering notebooks (data_engineering/notebooks/NN_*.ipynb).
+# Loaded by nep_data.config.load_notebooks_config: unknown or missing keys raise, values are not coerced.
+# Relative paths are resolved against the repository root.
+paths:
+  raw_dir: data/raw/decode                    # every *.parquet file in it, sorted by name
+  llm_run_dirs:                               # raw LLM-labelled runs (gitignored); read for their labels only
+    - outputs/llm-trajectory-analysis/run_0001
+    - outputs/llm-trajectory-analysis/run_0002
+  interim_root: outputs/data_engineering      # per-notebook intermediate tables (gitignored)
+  results_dir: data_engineering/results       # small aggregate CSVs (committed)
+seeds:
+  split_seed: 20261207                        # which developer goes to which split
+  subset_seed: 20261208                       # which train streams form the exploration subset
+compute:
+  full_run_budget_s: 600                      # run a step on all the data only if its predicted cost is below this
+units:                                        # notebook 01
+  split_fractions: [0.8, 0.1, 0.1]            # train, validation, test: the paper's developer-disjoint proportions
+  split_volume_quantiles: [0.25, 0.5, 0.75, 0.9, 0.99]  # bins of observations per developer that stratify the split
+  redaction_placeholders:                     # DECODE's redaction tags; look-alike code tokens such as <TICKER> are not listed
+    - <PRIVATE_PERSON>
+    - <SECRET>
+    - <PRIVATE_DATE>
+    - <KEY>
+    - <EMAIL>
+    - <PRIVATE_ADDRESS>
+    - <ACCOUNT_NUMBER>
+    - <PRIVATE_URL>
+    - <PRIVATE_PHONE>
+    - <PRIVATE_EMAIL>
+  capture_min_gap_s: 10                       # published capture rule: a snapshot within 10 s of the previous one is discarded
+  typing_mode_max_h: 1.0                      # the typing population's peak is searched below this gap
+  overnight_mode_h: [12.0, 48.0]              # the overnight population's peak is searched in this range of gaps
+  kde_bandwidth_factors: [0.5, 1.0, 2.0]      # multiples of Scott's bandwidth; 1.0 sets the session cut, the others test it
+  compare_session_gaps_h: [1.0, 5.0, 8.0]     # the thresholds of run_0002 section 3.9, for comparison
+  continuation_max_gap_h: 1.0                 # candidate continuation: the next stream of one developer starts within this
+  continuation_min_similarity: 0.9            # ... and its first snapshot is at least this similar to the last one
+  subset_length_edges: [2, 4, 9, 22]          # strata on snapshots per stream: [2,4) [4,9) [9,22) [22,inf)
+  subset_per_stratum: 50                      # train streams drawn per stratum

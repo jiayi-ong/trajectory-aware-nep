@@ -1,0 +1,112 @@
+"""Typed config for the exploratory data-engineering notebooks.
+
+The YAML file (data_engineering/configs/notebooks.yaml) is loaded with
+nep_eval.config.load_config, which refuses unknown and missing keys and does
+not coerce types. No field has a default, so every value is visible in the
+file. Each notebook reads its own section plus the shared ones.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+
+from nep_eval.config import ConfigError, load_config
+from nep_eval.provenance import REPO_DIR
+
+__all__ = [
+    "ComputeConfig", "ConfigError", "NotebooksConfig", "PathsConfig", "SeedsConfig",
+    "UnitsConfig", "load_notebooks_config", "resolve",
+]
+
+
+@dataclass(frozen=True)
+class PathsConfig:
+    """Where the notebooks read and write. Relative paths start at the repository root."""
+
+    raw_dir: str
+    llm_run_dirs: list[str]
+    interim_root: str
+    results_dir: str
+
+
+@dataclass(frozen=True)
+class SeedsConfig:
+    """One seed per source of randomness, so that changing one leaves the others unchanged."""
+
+    split_seed: int
+    subset_seed: int
+
+
+@dataclass(frozen=True)
+class ComputeConfig:
+    """Limits for deciding whether a step runs on all the data or on the subset only."""
+
+    full_run_budget_s: float
+
+
+@dataclass(frozen=True)
+class UnitsConfig:
+    """Notebook 01: streams, the developer split, sessions and the exploration subset."""
+
+    split_fractions: list[float]
+    split_volume_quantiles: list[float]
+    redaction_placeholders: list[str]
+    capture_min_gap_s: int
+    typing_mode_max_h: float
+    overnight_mode_h: list[float]
+    kde_bandwidth_factors: list[float]
+    compare_session_gaps_h: list[float]
+    continuation_max_gap_h: float
+    continuation_min_similarity: float
+    subset_length_edges: list[int]
+    subset_per_stratum: int
+
+
+@dataclass(frozen=True)
+class NotebooksConfig:
+    """The whole config file: shared sections, then one section per notebook."""
+
+    paths: PathsConfig
+    seeds: SeedsConfig
+    compute: ComputeConfig
+    units: UnitsConfig
+
+
+def resolve(path_text: str) -> Path:
+    """Resolves a config path: relative paths are taken from the repository root.
+
+    Args:
+        path_text: A path as written in the config.
+
+    Returns:
+        An absolute path.
+    """
+    path = Path(path_text)
+    return path if path.is_absolute() else REPO_DIR / path
+
+
+def load_notebooks_config(path: Path) -> NotebooksConfig:
+    """Loads the notebooks config and checks the values that have a fixed meaning.
+
+    Args:
+        path: Path of the YAML file.
+
+    Returns:
+        The frozen config.
+
+    Raises:
+        ConfigError: If a key is unknown or missing, or a value is out of range.
+    """
+    config = load_config(path, NotebooksConfig)
+    units = config.units
+    fractions = units.split_fractions
+    if len(fractions) != 3 or any(f <= 0 for f in fractions) or abs(sum(fractions) - 1.0) > 1e-9:
+        raise ConfigError(f"units.split_fractions must be 3 positive numbers summing to 1, got {fractions}")
+    quantiles = units.split_volume_quantiles
+    if any(not 0 < q < 1 for q in quantiles) or quantiles != sorted(set(quantiles)):
+        raise ConfigError(f"units.split_volume_quantiles must increase strictly inside (0, 1), got {quantiles}")
+    low, high = units.overnight_mode_h
+    if not units.typing_mode_max_h < low < high:
+        raise ConfigError("units: need typing_mode_max_h < overnight_mode_h[0] < overnight_mode_h[1]")
+    edges = units.subset_length_edges
+    if edges != sorted(set(edges)) or edges[0] < 2:
+        raise ConfigError(f"units.subset_length_edges must increase strictly from at least 2, got {edges}")
+    return config
