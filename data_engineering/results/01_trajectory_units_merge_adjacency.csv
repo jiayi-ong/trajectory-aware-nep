@@ -1,0 +1,3 @@
+kind,transitions,streams,median similarity,10th percentile similarity,share below 0.5,share below 0.9,streams with a step below 0.5,median gap (s)
+created by the merge,3982,445,0.9899,0.5426,0.0861,0.2514,82,50.0
+kept by a group,30212,2783,0.9908,0.8098,0.0322,0.1567,424,54.0

@@ -32,6 +32,13 @@ What is the right unit of a DECODE trajectory, and can the structural facts that
 
 All of these equal the † values of run_0002 §3.1.
 
+**Merge points** (new in this notebook, §2.5; table `results/01_trajectory_units_merge_adjacency.csv`)
+- 34,194 stream transitions: 30,212 (88 %) are kept by a group, meaning some group holds both snapshots. The other 3,982 (12 %, in 445 streams) are created by the merge, meaning no group holds both.
+- Median similarity 0.991 (kept) and 0.990 (merge-created); median gap 54 s and 50 s.
+- Below 0.5 similarity: 3.2 % of kept transitions and **8.6 % of merge-created ones (+5.4 points)**. The 10th percentile is 0.81 and 0.54. 82 of the 445 streams hold a merge-created transition below 0.5.
+- The reading rule, fixed before the run, accepted at most +1 point. **It fails.**
+- Checks that are now asserts: a shared ID never differs in timestamp, AI flag or developer; every text conflict is a one-line redaction difference; a transition kept by a group is exactly a group transition that skips no stream snapshot.
+
 **Split** (seeded, developer-disjoint, stratified by snapshots per developer)
 
 | Split | Developers | Streams | Groups | Snapshots | Share of snapshots | Top developer's share | Top 10's share |
@@ -57,12 +64,19 @@ All of these equal the † values of run_0002 §3.1.
 ## 4. Interpretation
 
 1. **A snapshot is one observation; a stream is the independent unit.** Confidence: high. The field check shows that a shared ID is one stored observation; overlap never crosses developers; and identical text never crosses developers. Resampling, cross-validation and splitting must therefore use streams or, better, developers.
-2. **The redaction conflicts are harmless for editing history.** Confidence: high (all 83 checked). The kept-copy rule is a privacy choice, not a finding.
-3. **The split is sound, but validation and test are concentrated.** Confidence: high for the fact. With 114 developers each, one developer holds a fifth of test. Any test-split metric will be dominated by a few developers, so its uncertainty must come from resampling developers. This is a property of DECODE (heavy-tailed developer activity), not of the seed. Re-drawing until it looks balanced would tune the split to the data.
-4. **The overnight cut is robust.** Confidence: medium-high. The valley is shallow and moves by about ±1 h with the bandwidth and the split, but the number of sessions moves by less than 3 %.
-5. **Short gaps are duplicate captures or tiny edits, not file switches.** Confidence: high, now on all 1,974 cases (run_0002 had 37). Ties are duplicates that the exact-repeat collapse will merge; 1–9 s gaps are tiny real edits.
-6. **Most sessions are tiny, most transitions are in long sessions.** Confidence: high. An unstratified sample of transitions mostly measures long sessions.
-7. **Continuation links are a plausible but unproven merge.** Confidence: medium. A short gap plus high similarity marks likely continuations; time alone does not (72 % of overlapping streams are different files).
+   - The ordering check in run_0002 is **not evidence** for this. It found that shared IDs appear in the same order in all 7,422 pairs. But a shared ID has the same timestamp in every copy, and every ordering sorts on (timestamp, ID), so that check could not have failed.
+   - "One shared ID = one capture" is inferred from the data. We have not seen DECODE's own definition of `edit_completion_id`.
+2. **"A stream is one file" is not shown at the merge points.** Confidence: medium that a problem exists; unknown what causes it.
+   - What holds: the links themselves are sound, because a shared ID is one capture. The streams are still valid as leakage and resampling units, because they never cross developers.
+   - What is in doubt: the new transitions that the merge creates have almost three times the share of very dissimilar steps (below 0.5).
+   - Two explanations remain: (a) a group holds a second file that passed DECODE's header filter, and the merge interleaves the two files; (b) one file changed a lot between two states that no group saw together. This test cannot separate them.
+   - This matters for next-edit evaluation. If (a) is true, some anchors would be scored against a snapshot of another file.
+3. **The redaction conflicts are harmless for editing history.** Confidence: high (all 83 checked). The kept-copy rule is a privacy choice, not a finding.
+4. **The split is sound, but validation and test are concentrated.** Confidence: high for the fact. With 114 developers each, one developer holds a fifth of test. Any test-split metric will be dominated by a few developers, so its uncertainty must come from resampling developers. This is a property of DECODE (heavy-tailed developer activity), not of the seed. Re-drawing until it looks balanced would tune the split to the data.
+5. **The overnight cut is robust.** Confidence: medium-high. The valley is shallow and moves by about ±1 h with the bandwidth and the split, but the number of sessions moves by less than 3 %.
+6. **Short gaps are duplicate captures or tiny edits, not file switches.** Confidence: high, now on all 1,974 cases (run_0002 had 37). Ties are duplicates that the exact-repeat collapse will merge; 1–9 s gaps are tiny real edits.
+7. **Most sessions are tiny, most transitions are in long sessions.** Confidence: high. An unstratified sample of transitions mostly measures long sessions.
+8. **Continuation links are a plausible but unproven merge.** Confidence: medium. A short gap plus high similarity marks likely continuations; time alone does not (72 % of overlapping streams are different files).
 
 ## 5. Implications for data engineering
 
@@ -76,3 +90,7 @@ All of these equal the † values of run_0002 §3.1.
 - **Open decisions for the researcher**
   - Accept the developer concentration of validation and test, or re-define the split (for example, holding out heavy developers deliberately), knowing that any re-draw is a data-informed choice.
   - Whether to merge continuation links.
+  - **How to treat the merge-created transitions below 0.5** (8.6 % of them, about 1 % of all stream transitions).
+    - A cheap next test can separate the two explanations. After such a step P → Q, does the stream return to text like P (Q was a second file), or do later states stay like Q (a real large edit)?
+    - Until this is decided, notebooks 02–08 use the streams as built.
+  - If anyone can read the DECODE dataset card (access needs approval): what exactly is `edit_completion_id`, and how are snapshots assigned to groups?
