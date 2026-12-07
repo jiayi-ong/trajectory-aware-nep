@@ -54,3 +54,5 @@ parsing:                                      # notebook 02
 formatting:                                   # notebook 03
   collapse_rule: fmt_tokens                   # rule behind the formatting-collapsed states: fmt_layout, fmt_tokens (comments are content; my call) or fmt_tokens_no_comments
   audit_diff_lines: 30                        # lines of each transition's diff shown in the (gitignored) disagreement sheet
+features:                                     # notebook 04
+  rank_min_transitions: 3                     # within-session ranks are compared with labels only in sessions with at least this many state transitions (run_0002 section 3.5)

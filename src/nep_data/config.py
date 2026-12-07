@@ -12,7 +12,7 @@ from nep_eval.config import ConfigError, load_config
 from nep_eval.provenance import REPO_DIR
 
 __all__ = [
-    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig",
+    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig",
     "SeedsConfig", "UnitsConfig", "load_notebooks_config", "resolve",
 ]
 
@@ -97,6 +97,13 @@ class FormattingConfig:
 
 
 @dataclass(frozen=True)
+class FeaturesConfig:
+    """Notebook 04: boundary features on state transitions."""
+
+    rank_min_transitions: int
+
+
+@dataclass(frozen=True)
 class NotebooksConfig:
     """The whole config file: shared sections, then one section per notebook."""
 
@@ -107,6 +114,7 @@ class NotebooksConfig:
     units: UnitsConfig
     parsing: ParsingConfig
     formatting: FormattingConfig
+    features: FeaturesConfig
 
 
 def resolve(path_text: str) -> Path:
