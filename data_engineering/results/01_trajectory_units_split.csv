@@ -1,0 +1,4 @@
+split,developers,streams,groups,snapshots,raw rows,share of snapshots,share of developers
+train,913,2797,4736,30586,44373,0.81,0.8
+validation,114,353,485,3212,4139,0.085,0.1
+test,114,396,610,3942,5102,0.104,0.1
