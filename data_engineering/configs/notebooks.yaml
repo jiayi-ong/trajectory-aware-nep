@@ -78,3 +78,10 @@ typology:                                     # notebook 06 (run_0002 section 5.
   min_type_streams: 30                        # ...from at least this many streams
   guard_shuffles: 5                           # clusterability guard: the same clustering on this many copies with each descriptor shuffled separately...
   guard_min_gain: 0.05                        # ...must have a silhouette at least this much below the real data's
+horizons:                                     # notebook 07 (run_0002 section 5.3, step 7)
+  offsets: [1, 2, 4, 8]                       # horizons h, counted in states after the anchor (project context: offsets count recorded states)
+  reference_minutes: 15                       # the paper's point where edit volume falls [P]; a reference, not a cut
+  clear_return_margin: 0.05                   # a "clear" near return has margin above this (about the top 7 % of transitions); margin > 0 is the plain definition
+  state_steps: [2, 3, 4, 6, 8]                # resampling grids: keep every m-th state...
+  time_steps_s: [30, 60, 120, 300, 600, 1800] # ...or the first state after each multiple of this many seconds...
+  work_steps_lines: [5, 10, 20, 40, 80, 160]  # ...or the first state after each multiple of this much cumulative line work
