@@ -1,0 +1,5 @@
+method,family,anchors,same start,window too long (boundary not yet seen),window too short (cut later undone),any earlier cut differs
+thresholded score (gap + jump) (frozen),js_ts,7451,1.0,0.0,0.0,0.0
+thresholded score (gap + jump) (frozen),python,22366,1.0,0.0,0.0,0.0
+"location cost + score (gap), λ = 0.03, β = -0.5",js_ts,7451,0.9527580190578446,0.031270970339551736,0.015971010602603676,0.04724198094215541
+"location cost + score (gap), λ = 0.03, β = -0.5",python,22366,0.9546633282661182,0.03049271215237414,0.014843959581507646,0.045336671733881784

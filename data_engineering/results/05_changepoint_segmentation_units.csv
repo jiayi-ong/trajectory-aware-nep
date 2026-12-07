@@ -1,0 +1,6 @@
+kind,context_switch,none,phase_boundary,All
+can hold a cut,71,272,36,379
+crosses a session cut,10,13,3,26
+first edit of a session only,5,48,2,55
+no state transition,2,27,2,31
+All,88,360,43,491

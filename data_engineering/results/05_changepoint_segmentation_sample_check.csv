@@ -1,0 +1,4 @@
+edits,n,cut rate,median gap (s),median jump (lines),expected boundary rate p̄
+all edits (k ≥ 1),25966,0.4068012015712855,51.0,4.5,0.3199420136050137
+edits of labelled sessions,1115,0.2852017937219731,37.0,3.5,0.27875650162187715
+edits inside labelled units,658,0.25227963525835867,38.0,3.5,0.27009186001322594

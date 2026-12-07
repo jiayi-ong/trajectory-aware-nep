@@ -1,0 +1,5 @@
+method,against,F1 gain,low,high
+thresholded score (gap + jump),"change-in-median, no labels",0.07771499712698715,0.018366778074112893,0.1456778910195487
+location cost + score (gap),thresholded score (gap + jump),-0.005158326744229835,-0.04040581746167334,0.03153826128208426
+location cost + score (gap + jump),thresholded score (gap + jump),0.003388681802778737,-0.011653928267046138,0.023406933625059835
+location cost + score (gap + jump),location cost + score (gap),0.008547008547008572,-0.030919575423555806,0.04723582298679307
