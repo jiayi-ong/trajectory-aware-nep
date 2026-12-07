@@ -69,7 +69,7 @@ Python and JS/TS differ by at most 2 percentage points in follow-up.
 - A 5-line grid keeps 80 % of states and 99 % of clear returns.
 - Resampling creates spurious returns at most 3.3 % of the time.
 
-**Runtime:** about 2.5 minutes, 110 s of it the 17 resamplings. Peak memory is 1.4 GB.
+**Runtime:** 1–2.5 minutes depending on the machine's load; the 17 resamplings take 50–110 s. Peak memory is 1.4 GB.
 
 ## 4. Interpretation
 
