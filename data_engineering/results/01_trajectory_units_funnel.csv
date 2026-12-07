@@ -4,5 +4,5 @@ groups,5831
 distinct snapshots,37740
 streams,3546
 sessions,5776
-streams with â‰¥ 2 snapshots,2783
-sessions with â‰¥ 2 snapshots,3906
+streams with ≥ 2 snapshots,2783
+sessions with ≥ 2 snapshots,3906

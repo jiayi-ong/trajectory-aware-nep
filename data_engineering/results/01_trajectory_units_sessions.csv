@@ -1,4 +1,4 @@
-threshold,sessions,with 0 transitions,with 1 transition,with > 20 transitions,longest (snapshots),Î£ nÂ²,share of transitions in sessions with â‰¥ 3 transitions
+threshold,sessions,with 0 transitions,with 1 transition,with > 20 transitions,longest (snapshots),Σ n²,share of transitions in sessions with ≥ 3 transitions
 1 h,6981,2620,1226,318,223,964612,0.913
 5 h,5920,1964,1004,347,385,1293036,0.928
 8 h,5728,1846,976,352,385,1344356,0.93
