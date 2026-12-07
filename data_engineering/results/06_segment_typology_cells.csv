@@ -1,0 +1,11 @@
+stratum,family,test,train,validation,streams (test)
+type 0,js_ts,51,636,67,44
+type 0,python,278,1651,201,177
+type 1,js_ts,25,389,48,17
+type 1,python,188,1164,140,84
+type 2,js_ts,27,492,44,17
+type 2,python,157,1256,129,84
+type 3,js_ts,60,930,115,21
+type 3,python,458,2970,297,105
+type 4,js_ts,16,455,52,9
+type 4,python,238,1693,187,81
