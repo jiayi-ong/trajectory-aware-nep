@@ -2,7 +2,7 @@
 
 Date: 2026-12-07. Notebook: [`notebooks/03_redundancy_and_formatting.ipynb`](../notebooks/03_redundancy_and_formatting.ipynb). Tables: `results/03_redundancy_and_formatting_*.csv`.
 
-Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md). Audit verdicts were recorded by **Claude, not a human**.
+Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md). Audit verdicts were recorded by **an AI assistant, not a human**.
 
 ## 1. Question
 
@@ -60,7 +60,7 @@ Inside a stream, which snapshots repeat the previous one exactly, and which diff
 - In JS/TS the two token rules coincide (κ 0.86 [0.65, 1.00]), and `fmt_layout` finds none of the 13 tags. In Python, ignoring comments lifts recall from 0.50 to 0.91 (κ 0.65 → 0.95).
 - Test (6 streams, 56 changed transitions, 3 tags): `fmt_tokens` finds 0 of the 3, `fmt_tokens_no_comments` 1. The sample is too small to judge.
 
-**Audit of the 28 disputed train + validation transitions** (read by Claude; rule and tag answers hidden)
+**Audit of the 28 disputed train + validation transitions** (read by an AI assistant; rule and tag answers hidden)
 
 | Verdict | Cases | `fmt_layout` says formatting | `fmt_tokens` | `fmt_tokens_no_comments` | LLM |
 |---|---:|---:|---:|---:|---:|

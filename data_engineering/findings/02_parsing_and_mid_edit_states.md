@@ -2,7 +2,7 @@
 
 Date: 2026-12-07. Notebook: [`notebooks/02_parsing_and_mid_edit_states.ipynb`](../notebooks/02_parsing_and_mid_edit_states.ipynb). Tables: `results/02_parsing_and_mid_edit_states_*.csv`.
 
-Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md). Audit verdicts were recorded by **Claude, not a human**.
+Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md). Audit verdicts were recorded by **an AI assistant, not a human**.
 
 ## 1. Question
 
