@@ -56,3 +56,10 @@ formatting:                                   # notebook 03
   audit_diff_lines: 30                        # lines of each transition's diff shown in the (gitignored) disagreement sheet
 features:                                     # notebook 04
   rank_min_transitions: 3                     # within-session ranks are compared with labels only in sessions with at least this many state transitions (run_0002 section 3.5)
+segmentation:                                 # notebook 05
+  lambda_grid: [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0]  # weights of the location cost C(S) tried by cross-validation (lambda = 0, no segment cost, is the thresholded baseline)
+  beta_min: -4.0                              # lowest price of one cut tried by cross-validation, in log-odds units of the boundary score s
+  beta_max: 4.0                               # highest price tried
+  beta_step: 0.25                             # grid step between the prices tried
+  boundary_tolerance: 1                       # boundary F1 also counts a predicted boundary one labelled interval away (run_0002 section 5.4)
+  matched_rate_tolerance: 0.03                # the matched-rate rule keeps only settings whose cut rate is within this of the LLM's boundary share

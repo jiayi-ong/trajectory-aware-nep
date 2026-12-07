@@ -12,7 +12,7 @@ from nep_eval.config import ConfigError, load_config
 from nep_eval.provenance import REPO_DIR
 
 __all__ = [
-    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig",
+    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig", "SegmentationConfig",
     "SeedsConfig", "UnitsConfig", "load_notebooks_config", "resolve",
 ]
 
@@ -104,6 +104,18 @@ class FeaturesConfig:
 
 
 @dataclass(frozen=True)
+class SegmentationConfig:
+    """Notebook 05: change-point segmentation of sessions (run_0002 section 5.4)."""
+
+    lambda_grid: list[float]
+    beta_min: float
+    beta_max: float
+    beta_step: float
+    boundary_tolerance: int
+    matched_rate_tolerance: float
+
+
+@dataclass(frozen=True)
 class NotebooksConfig:
     """The whole config file: shared sections, then one section per notebook."""
 
@@ -115,6 +127,7 @@ class NotebooksConfig:
     parsing: ParsingConfig
     formatting: FormattingConfig
     features: FeaturesConfig
+    segmentation: SegmentationConfig
 
 
 def resolve(path_text: str) -> Path:
@@ -163,4 +176,9 @@ def load_notebooks_config(path: Path) -> NotebooksConfig:
         raise ConfigError(f"parsing.grammars: unknown grammars {unknown}")
     if config.formatting.collapse_rule not in FORMAT_RULES:
         raise ConfigError(f"formatting.collapse_rule must be one of {FORMAT_RULES}, got {config.formatting.collapse_rule}")
+    seg = config.segmentation
+    if not seg.lambda_grid or any(value <= 0 for value in seg.lambda_grid):
+        raise ConfigError(f"segmentation.lambda_grid must hold positive values, got {seg.lambda_grid}")
+    if not (seg.beta_min < seg.beta_max and seg.beta_step > 0 and seg.boundary_tolerance >= 0 and 0 < seg.matched_rate_tolerance < 1):
+        raise ConfigError("segmentation: need beta_min < beta_max, beta_step > 0, boundary_tolerance >= 0 and 0 < matched_rate_tolerance < 1")
     return config
