@@ -85,3 +85,13 @@ horizons:                                     # notebook 07 (run_0002 section 5.
   state_steps: [2, 3, 4, 6, 8]                # resampling grids: keep every m-th state...
   time_steps_s: [30, 60, 120, 300, 600, 1800] # ...or the first state after each multiple of this many seconds...
   work_steps_lines: [5, 10, 20, 40, 80, 160]  # ...or the first state after each multiple of this much cumulative line work
+adequacy:                                     # notebook 08: distributions, training windows and evaluation sample sizes
+  context_sizes: [1, 2, 4, 8]                 # N, the number of context states in a training window
+  horizons: [1, 2, 4, 8]                      # H, the target's offset in states after the last context state
+  paper_training_pairs: 19099                 # 80 % (the paper's train share) of its 23,874 input-to-terminal pairs (D), for comparison
+  chars_per_token: 3.5                        # ASSUMED characters per token for code (no tokenizer is installed, so not measured)
+  chars_per_token_low: 3.0                    # sensitivity check: denser tokenization, more tokens per window
+  token_budgets: [4096, 8192, 16384, 32768]   # sequence lengths compared (the paper fine-tuned with 4,096)
+  z: 1.96                                     # normal quantile of a 95 % interval
+  target_half_width: 0.05                     # the precision asked of a proportion (worst case p = 0.5) in each evaluation cell
+  developer_cap: 10                           # the alternative design: at most this many test anchors per developer

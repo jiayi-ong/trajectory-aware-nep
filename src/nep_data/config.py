@@ -12,7 +12,7 @@ from nep_eval.config import ConfigError, load_config
 from nep_eval.provenance import REPO_DIR
 
 __all__ = [
-    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig", "HorizonsConfig", "SegmentationConfig", "TypologyConfig",
+    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig", "AdequacyConfig", "HorizonsConfig", "SegmentationConfig", "TypologyConfig",
     "SeedsConfig", "UnitsConfig", "load_notebooks_config", "resolve",
 ]
 
@@ -148,6 +148,21 @@ class HorizonsConfig:
 
 
 @dataclass(frozen=True)
+class AdequacyConfig:
+    """Notebook 08: training windows, token budgets and evaluation precision per stratum."""
+
+    context_sizes: list[int]
+    horizons: list[int]
+    paper_training_pairs: int
+    chars_per_token: float
+    chars_per_token_low: float
+    token_budgets: list[int]
+    z: float
+    target_half_width: float
+    developer_cap: int
+
+
+@dataclass(frozen=True)
 class NotebooksConfig:
     """The whole config file: shared sections, then one section per notebook."""
 
@@ -162,6 +177,7 @@ class NotebooksConfig:
     segmentation: SegmentationConfig
     typology: TypologyConfig
     horizons: HorizonsConfig
+    adequacy: AdequacyConfig
 
 
 def resolve(path_text: str) -> Path:
@@ -225,4 +241,9 @@ def load_notebooks_config(path: Path) -> NotebooksConfig:
             raise ConfigError(f"horizons.{name}: need a non-empty, increasing list of positive values")
     if hz.clear_return_margin <= 0:
         raise ConfigError("horizons.clear_return_margin must be positive (margin > 0 is already the plain definition)")
+    ad = config.adequacy
+    if not (0 < ad.chars_per_token_low <= ad.chars_per_token and ad.z > 0 and 0 < ad.target_half_width < 0.5
+            and min(ad.context_sizes + ad.horizons) >= 1 and min(ad.token_budgets) > 0 and ad.developer_cap >= 1):
+        raise ConfigError("adequacy: need 0 < chars_per_token_low <= chars_per_token, z > 0, 0 < target_half_width < 0.5, "
+                          "positive context sizes, horizons, budgets and developer_cap")
     return config
