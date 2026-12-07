@@ -51,3 +51,6 @@ parsing:                                      # notebook 02
   audit_language_lines: 20                    # first lines of a stream's longest snapshot shown in the sheet
   audit_truncation_groups: 15                 # capture-error audit: labelled train groups flagged `suspected_truncation`
   audit_context_lines: 3                      # lines shown around each error in the (gitignored) audit sheets
+formatting:                                   # notebook 03
+  collapse_rule: fmt_tokens                   # rule behind the formatting-collapsed states: fmt_layout, fmt_tokens (comments are content; my call) or fmt_tokens_no_comments
+  audit_diff_lines: 30                        # lines of each transition's diff shown in the (gitignored) disagreement sheet

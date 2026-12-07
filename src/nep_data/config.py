@@ -12,7 +12,7 @@ from nep_eval.config import ConfigError, load_config
 from nep_eval.provenance import REPO_DIR
 
 __all__ = [
-    "BootstrapConfig", "ComputeConfig", "ConfigError", "NotebooksConfig", "ParsingConfig", "PathsConfig",
+    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig",
     "SeedsConfig", "UnitsConfig", "load_notebooks_config", "resolve",
 ]
 
@@ -85,6 +85,17 @@ class ParsingConfig:
     audit_context_lines: int
 
 
+FORMAT_RULES = ("fmt_layout", "fmt_tokens", "fmt_tokens_no_comments")
+
+
+@dataclass(frozen=True)
+class FormattingConfig:
+    """Notebook 03: which formatting rule defines the formatting-collapsed states, and the audit sheet size."""
+
+    collapse_rule: str
+    audit_diff_lines: int
+
+
 @dataclass(frozen=True)
 class NotebooksConfig:
     """The whole config file: shared sections, then one section per notebook."""
@@ -95,6 +106,7 @@ class NotebooksConfig:
     bootstrap: BootstrapConfig
     units: UnitsConfig
     parsing: ParsingConfig
+    formatting: FormattingConfig
 
 
 def resolve(path_text: str) -> Path:
@@ -141,4 +153,6 @@ def load_notebooks_config(path: Path) -> NotebooksConfig:
     unknown = sorted(set(config.parsing.grammars) - {"python", "javascript", "typescript"})
     if unknown:
         raise ConfigError(f"parsing.grammars: unknown grammars {unknown}")
+    if config.formatting.collapse_rule not in FORMAT_RULES:
+        raise ConfigError(f"formatting.collapse_rule must be one of {FORMAT_RULES}, got {config.formatting.collapse_rule}")
     return config
