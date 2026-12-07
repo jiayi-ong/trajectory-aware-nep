@@ -12,7 +12,7 @@ from nep_eval.config import ConfigError, load_config
 from nep_eval.provenance import REPO_DIR
 
 __all__ = [
-    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig", "SegmentationConfig",
+    "BootstrapConfig", "ComputeConfig", "ConfigError", "FORMAT_RULES", "FeaturesConfig", "FormattingConfig", "NotebooksConfig", "ParsingConfig", "PathsConfig", "SegmentationConfig", "TypologyConfig",
     "SeedsConfig", "UnitsConfig", "load_notebooks_config", "resolve",
 ]
 
@@ -35,6 +35,7 @@ class SeedsConfig:
     subset_seed: int
     audit_seed: int
     bootstrap_seed: int
+    clara_seed: int
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,25 @@ class SegmentationConfig:
 
 
 @dataclass(frozen=True)
+class TypologyConfig:
+    """Notebook 06: segment descriptors, CLARA k-medoids, the choice of K and the clusterability guard (run_0002 section 5.6)."""
+
+    file_switch_similarity: float
+    k_min: int
+    k_max: int
+    clara_samples: int
+    clara_sample_size: int
+    stability_replicates: int
+    stability_stream_fraction: float
+    silhouette_min: float
+    jaccard_min: float
+    min_type_share: float
+    min_type_streams: int
+    guard_shuffles: int
+    guard_min_gain: float
+
+
+@dataclass(frozen=True)
 class NotebooksConfig:
     """The whole config file: shared sections, then one section per notebook."""
 
@@ -128,6 +148,7 @@ class NotebooksConfig:
     formatting: FormattingConfig
     features: FeaturesConfig
     segmentation: SegmentationConfig
+    typology: TypologyConfig
 
 
 def resolve(path_text: str) -> Path:
@@ -181,4 +202,7 @@ def load_notebooks_config(path: Path) -> NotebooksConfig:
         raise ConfigError(f"segmentation.lambda_grid must hold positive values, got {seg.lambda_grid}")
     if not (seg.beta_min < seg.beta_max and seg.beta_step > 0 and seg.boundary_tolerance >= 0 and 0 < seg.matched_rate_tolerance < 1):
         raise ConfigError("segmentation: need beta_min < beta_max, beta_step > 0, boundary_tolerance >= 0 and 0 < matched_rate_tolerance < 1")
+    ty = config.typology
+    if not (2 <= ty.k_min <= ty.k_max and 0 < ty.stability_stream_fraction < 1 and ty.clara_samples >= 1 and ty.guard_shuffles >= 1):
+        raise ConfigError("typology: need 2 <= k_min <= k_max, 0 < stability_stream_fraction < 1, clara_samples >= 1, guard_shuffles >= 1")
     return config

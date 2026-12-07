@@ -13,6 +13,7 @@ seeds:
   subset_seed: 20261208                       # which train streams form the exploration subset
   audit_seed: 20261209                        # which cases are read by hand in the audits
   bootstrap_seed: 20261210                    # stream-level bootstrap resamples
+  clara_seed: 20261211                        # CLARA samples, stability subsamples and the guard's shuffles (notebook 06)
 compute:
   full_run_budget_s: 600                      # run a step on all the data only if its predicted cost is below this
 bootstrap:
@@ -63,3 +64,17 @@ segmentation:                                 # notebook 05
   beta_step: 0.25                             # grid step between the prices tried
   boundary_tolerance: 1                       # boundary F1 also counts a predicted boundary one labelled interval away (run_0002 section 5.4)
   matched_rate_tolerance: 0.03                # the matched-rate rule keeps only settings whose cut rate is within this of the LLM's boundary share
+typology:                                     # notebook 06 (run_0002 section 5.6); thresholds fixed before clustering
+  file_switch_similarity: 0.5                 # a segment that starts with an edit below this character similarity starts with a file switch
+  k_min: 2                                    # numbers of types tried...
+  k_max: 10
+  clara_samples: 5                            # CLARA: PAM on this many stream-wise samples of train segments...
+  clara_sample_size: 2000                     # ...of about this many segments each; the medoids with the lowest cost on all train segments win
+  stability_replicates: 30                    # stability: re-cluster this many random halves of the train streams...
+  stability_stream_fraction: 0.5              # ...(this share of streams each) and match every type to its best re-found type (Hennig 2007)
+  silhouette_min: 0.25                        # K qualifies only with a mean silhouette of at least this (Kaufman & Rousseeuw: below 0.25 means no substantial structure)
+  jaccard_min: 0.75                           # ...and a mean Jaccard similarity of every type to its re-found type of at least this
+  min_type_share: 0.05                        # ...and every type holding at least this share of train segments...
+  min_type_streams: 30                        # ...from at least this many streams
+  guard_shuffles: 5                           # clusterability guard: the same clustering on this many copies with each descriptor shuffled separately...
+  guard_min_gain: 0.05                        # ...must have a silhouette at least this much below the real data's
