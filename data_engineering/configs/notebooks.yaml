@@ -11,8 +11,13 @@ paths:
 seeds:
   split_seed: 20261207                        # which developer goes to which split
   subset_seed: 20261208                       # which train streams form the exploration subset
+  audit_seed: 20261209                        # which cases are read by hand in the audits
+  bootstrap_seed: 20261210                    # stream-level bootstrap resamples
 compute:
   full_run_budget_s: 600                      # run a step on all the data only if its predicted cost is below this
+bootstrap:
+  n_replicates: 2000                          # resamples of whole streams per interval
+  confidence: 0.95
 units:                                        # notebook 01
   split_fractions: [0.8, 0.1, 0.1]            # train, validation, test: the paper's developer-disjoint proportions
   split_volume_quantiles: [0.25, 0.5, 0.75, 0.9, 0.99]  # bins of observations per developer that stratify the split
@@ -36,3 +41,13 @@ units:                                        # notebook 01
   continuation_min_similarity: 0.9            # ... and its first snapshot is at least this similar to the last one
   subset_length_edges: [2, 4, 9, 22]          # strata on snapshots per stream: [2,4) [4,9) [9,22) [22,inf)
   subset_per_stratum: 50                      # train streams drawn per stratum
+parsing:                                      # notebook 02
+  grammars: [python, javascript, typescript]  # tree-sitter grammars tried on every snapshot (TSX added nothing on the subset)
+  mid_edit_window_lines: 2                    # an error within this many lines of a changed block marks a mid-edit state; fixed before looking at labels
+  cut_tail_min_lines: 5                       # a "cut tail" state loses at least this many lines at the end of the file...
+  cut_tail_restore_share: 0.9                 # ...and the next snapshot brings back at least this share of them
+  audit_language_close: 25                    # language audit: the closest-call train streams...
+  audit_language_random: 25                   # ...plus randomly drawn train streams
+  audit_language_lines: 20                    # first lines of a stream's longest snapshot shown in the sheet
+  audit_truncation_groups: 15                 # capture-error audit: labelled train groups flagged `suspected_truncation`
+  audit_context_lines: 3                      # lines shown around each error in the (gitignored) audit sheets

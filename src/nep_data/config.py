@@ -12,8 +12,8 @@ from nep_eval.config import ConfigError, load_config
 from nep_eval.provenance import REPO_DIR
 
 __all__ = [
-    "ComputeConfig", "ConfigError", "NotebooksConfig", "PathsConfig", "SeedsConfig",
-    "UnitsConfig", "load_notebooks_config", "resolve",
+    "BootstrapConfig", "ComputeConfig", "ConfigError", "NotebooksConfig", "ParsingConfig", "PathsConfig",
+    "SeedsConfig", "UnitsConfig", "load_notebooks_config", "resolve",
 ]
 
 
@@ -33,6 +33,8 @@ class SeedsConfig:
 
     split_seed: int
     subset_seed: int
+    audit_seed: int
+    bootstrap_seed: int
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,14 @@ class ComputeConfig:
     """Limits for deciding whether a step runs on all the data or on the subset only."""
 
     full_run_budget_s: float
+
+
+@dataclass(frozen=True)
+class BootstrapConfig:
+    """Stream-level bootstrap intervals: whole streams are resampled, never single transitions."""
+
+    n_replicates: int
+    confidence: float
 
 
 @dataclass(frozen=True)
@@ -61,13 +71,30 @@ class UnitsConfig:
 
 
 @dataclass(frozen=True)
+class ParsingConfig:
+    """Notebook 02: language family, parse errors, mid-edit states and the two audits."""
+
+    grammars: list[str]
+    mid_edit_window_lines: int
+    cut_tail_min_lines: int
+    cut_tail_restore_share: float
+    audit_language_close: int
+    audit_language_random: int
+    audit_language_lines: int
+    audit_truncation_groups: int
+    audit_context_lines: int
+
+
+@dataclass(frozen=True)
 class NotebooksConfig:
     """The whole config file: shared sections, then one section per notebook."""
 
     paths: PathsConfig
     seeds: SeedsConfig
     compute: ComputeConfig
+    bootstrap: BootstrapConfig
     units: UnitsConfig
+    parsing: ParsingConfig
 
 
 def resolve(path_text: str) -> Path:
@@ -109,4 +136,9 @@ def load_notebooks_config(path: Path) -> NotebooksConfig:
     edges = units.subset_length_edges
     if edges != sorted(set(edges)) or edges[0] < 2:
         raise ConfigError(f"units.subset_length_edges must increase strictly from at least 2, got {edges}")
+    if not 0 < config.bootstrap.confidence < 1:
+        raise ConfigError(f"bootstrap.confidence must lie in (0, 1), got {config.bootstrap.confidence}")
+    unknown = sorted(set(config.parsing.grammars) - {"python", "javascript", "typescript"})
+    if unknown:
+        raise ConfigError(f"parsing.grammars: unknown grammars {unknown}")
     return config
