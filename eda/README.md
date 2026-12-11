@@ -12,6 +12,45 @@ This area explores and validates the **raw coding sequences**, before any prepro
 
 The shared `NN_<topic>` prefix links a notebook to its findings and tables. Read `findings/` in order for the full record of the EDA.
 
+## Raw-data validation notebooks (02–09)
+
+These notebooks check the raw DECODE data directly. Each one reads the raw Parquet files itself: no notebook reads another notebook's output. Every assumption they test is collected in [`findings/raw_data_register.md`](findings/raw_data_register.md), grouped by the data-engineering decision it informs. Start there.
+
+| Notebook | Question | Leads (run_0001 §5) |
+|---|---|---|
+| `02_schema_and_keys` | Columns, value formats, keys, which entity each field belongs to, text encoding, published counts | — |
+| `03_groups_and_streams` | Overlap, streams, ordering, gaps, identical texts, language family | — |
+| `04_outcome_fields` | What the outcome fields hold; each group's own outcome; is the outcome y₀? | 1 (a–c) |
+| `05_cross_group_outcomes` | Outcome fields on shared snapshots (a random permutation); recovery by elimination; `is_outcome` | 1 (d), 5 |
+| `06_edit_snippets` | What `edit_snippet` and `edit_full_snippet` are, and whose they are on shared rows | 6 |
+| `07_full_file_windows` | Windows into large files; cut tails | 4 |
+| `08_file_identity` | Do streams interleave files? Signatures, A-B-A returns, the y₀ witness | 2 |
+| `09_returns` | What kinds of events clear returns are | 7 |
+
+**Configuration.** The first code cell of each notebook (tagged `parameters`) holds every setting as an `UPPER_CASE` constant. The same names are used everywhere: `RAW_DIR`, `RESULTS_DIR`, `SEED`, `EXPECTED_DATASET_VERSION`, `NOTEBOOK`, then the notebook's own thresholds. Each run saves `results/NN_<topic>_provenance.json` with:
+- the settings;
+- the git commit;
+- the dataset version: the SHA-256 over `name:sha256` lines of the Parquet files, the same scheme as `nep_traj_analysis.decode`.
+
+**Shared code.** A function moves to `src/nep_eda/` (with tests in `tests/unit/eda/`) only when two or more notebooks use it:
+
+| Module | Contents |
+|---|---|
+| `raw` | `load_raw` (rows and dataset version), `snapshot_table` |
+| `streams` | `build_streams`: streams as connected components of groups that share snapshots |
+| `language` | `snapshot_family`, `even_sample`, `vote_family`, `error_key`, `parse` |
+| `outcomes` | `own_outcomes` (a group's outcome from its unshared rows), `texts_without` |
+| `capture` | `starts_mid_line` (windows), `cut_tail` (DE 02's rule) |
+| `results` | `save_table` (refuses long text and ID-shaped values), `assumption_status`, `save_provenance` |
+
+**Running.** `PYTHONUTF8=1 uv run --extra notebooks --extra parsing jupyter-execute --inplace eda/notebooks/NN_<topic>.ipynb`. Each notebook runs in under 10 minutes on a laptop; 09 is the slowest. Two runs give byte-identical result tables.
+
+**Assumption tables.** Each notebook ends with `results/NN_<topic>_assumptions.csv`. Its columns are `id`, `statement`, `test`, `exceptions`, `cases`, `informs` and `status`. The status rule is the same everywhere:
+- **holds** with no exception;
+- **holds with exceptions** below 1 % of the cases;
+- **fails** at 1 % or more;
+- **cannot test** with no cases.
+
 ## Findings files
 
 Each findings file has these sections, so that what was observed stays separate from what it is taken to mean:
