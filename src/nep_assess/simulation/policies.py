@@ -288,3 +288,20 @@ def predict(spec: PolicySpec, traj: SimTrajectory, a: int, scenario: Scenario,
     else:
         invalid = u_invalid < spec.invalid_rate
     return Prediction(None if invalid else text, tuple(changes), abstained)
+
+
+def random_policy_grid(n: int, root_seed: int) -> list[PolicySpec]:
+    """n policies with independently drawn settings, for criterion and redundancy checks.
+
+    Ranges: p_next in [0.2, 1], p_future in [0, 0.6] (offsets 2 and 3),
+    hallucinations in [0, 2], p_wrong_site and p_corrupt in [0, 0.5].
+    """
+    rng = rng_for(root_seed, MODEL, name_code("policy_grid"))
+    grid = []
+    for i in range(n):
+        grid.append(PolicySpec(
+            name=f"grid_{i:02d}", p_next=float(rng.uniform(0.2, 1.0)),
+            p_future=float(rng.uniform(0.0, 0.6)), future_offsets=(2, 3),
+            hallucinations=float(rng.uniform(0.0, 2.0)),
+            p_wrong_site=float(rng.uniform(0.0, 0.5)), p_corrupt=float(rng.uniform(0.0, 0.5))))
+    return grid
