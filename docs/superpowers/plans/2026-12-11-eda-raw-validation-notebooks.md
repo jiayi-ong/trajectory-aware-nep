@@ -43,8 +43,8 @@ data-engineering findings 01–03 (branch `feat/jiayi/data-engineering`).
    transition of a snapshot to itself.
 3. Timestamp ties inside a stream: order by (timestamp, edit ID) everywhere, so the result does not depend on file
    order.
-4. Texts without a trailing newline and empty texts: line functions must give the same line count as
-   `str.splitlines()` and not add phantom lines.
+4. Texts without a trailing newline (49 % of files) and empty texts: line functions use the project's rule,
+   `nep_eval.diffs.split_lines` (split on LF only; a last line without LF still counts), and add no phantom lines.
 5. Leaks into committed outputs: `save_table` refuses long strings and ID-shaped values, and its unit test pins this.
 
 ---
