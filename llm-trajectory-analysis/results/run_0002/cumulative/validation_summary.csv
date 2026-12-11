@@ -1,0 +1,33 @@
+population,rule_id,severity,description,denominator_kind,denominator,n_affected,rate
+all,V_ID_MISSING,error,"outcome_completion_id or edit_completion_id is null, empty or a placeholder",rows,53614,0,0.0
+all,V_TS_UNPARSEABLE,error,edit_timestamp is null or does not parse in the detected representation,rows,53614,0,0.0
+all,V_TS_MIXED_REPR,error,"timestamps mix representations (s and ms, or zone-aware and naive)",dataset,1,0,0.0
+all,V_CODE_MISSING,error,edit_full_file is null (an empty string is a valid empty file),rows,53614,0,0.0
+all,V_BOOL_UNPARSEABLE,error,"is_outcome is not in {True, False, ""true"", ""false"", ""True"", ""False"", 0, 1}",rows,53614,0,0.0
+all,V_ID_CONFLICT,error,rows share an edit_completion_id but differ in content,groups,5831,1,0.0001714971702966901
+all,V_ID_DUPLICATE,warning,rows share an edit_completion_id and are identical,groups,5831,0,0.0
+all,V_ID_CROSS_GROUP,warning,an edit_completion_id appears in more than one group,rows,53614,24920,0.46480396911254523
+all,V_TS_TIE,warning,snapshots share an edit_timestamp,groups,5831,361,0.06191047847710513
+all,V_META_USER,warning,more than one distinct user_id,groups,5831,0,0.0
+all,V_META_MODEL,warning,more than one distinct model,groups,5831,0,0.0
+all,V_SNIPPET_EDIT,warning,edit_snippet or edit_full_snippet is not contained verbatim in edit_full_file,rows,53614,14604,0.27239153952325884
+all,V_OUTCOME_ROW,warning,outcome_snippet or outcome_full_snippet is not contained in the same row's outcome_full_file,rows,53614,21037,0.39237885626888497
+all,V_NO_AI_COMPLETION,info,no row has is_outcome = True,groups,5831,3167,0.5431315383296176
+all,V_EDIT_AFTER_OUTCOME,info,edit_timestamp is later than outcome_timestamp,rows,53614,53614,1.0
+all,V_SYNTAX_NOT_CHECKED,info,syntax status is not measured in v1,dataset,1,1,1.0
+sampled,V_ID_MISSING,error,"outcome_completion_id or edit_completion_id is null, empty or a placeholder",rows,654,0,0.0
+sampled,V_TS_UNPARSEABLE,error,edit_timestamp is null or does not parse in the detected representation,rows,654,0,0.0
+sampled,V_TS_MIXED_REPR,error,"timestamps mix representations (s and ms, or zone-aware and naive)",dataset,1,0,0.0
+sampled,V_CODE_MISSING,error,edit_full_file is null (an empty string is a valid empty file),rows,654,0,0.0
+sampled,V_BOOL_UNPARSEABLE,error,"is_outcome is not in {True, False, ""true"", ""false"", ""True"", ""False"", 0, 1}",rows,654,0,0.0
+sampled,V_ID_CONFLICT,error,rows share an edit_completion_id but differ in content,groups,82,0,0.0
+sampled,V_ID_DUPLICATE,warning,rows share an edit_completion_id and are identical,groups,82,0,0.0
+sampled,V_ID_CROSS_GROUP,warning,an edit_completion_id appears in more than one group,rows,654,276,0.42201834862385323
+sampled,V_TS_TIE,warning,snapshots share an edit_timestamp,groups,82,8,0.0975609756097561
+sampled,V_META_USER,warning,more than one distinct user_id,groups,82,0,0.0
+sampled,V_META_MODEL,warning,more than one distinct model,groups,82,0,0.0
+sampled,V_SNIPPET_EDIT,warning,edit_snippet or edit_full_snippet is not contained verbatim in edit_full_file,rows,654,114,0.1743119266055046
+sampled,V_OUTCOME_ROW,warning,outcome_snippet or outcome_full_snippet is not contained in the same row's outcome_full_file,rows,654,245,0.3746177370030581
+sampled,V_NO_AI_COMPLETION,info,no row has is_outcome = True,groups,82,42,0.5121951219512195
+sampled,V_EDIT_AFTER_OUTCOME,info,edit_timestamp is later than outcome_timestamp,rows,654,654,1.0
+sampled,V_SYNTAX_NOT_CHECKED,info,syntax status is not measured in v1,dataset,1,1,1.0

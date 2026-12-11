@@ -1,0 +1,8 @@
+provisional_action,n_recommendations,n_groups_with_action,denominator_groups
+collapse_redundant,17,17,79
+exclude_snapshots,12,12,79
+exclude_trajectory,2,2,79
+flag_only,129,79,79
+link_episodes,4,4,79
+other,13,13,79
+split_at,35,35,79
