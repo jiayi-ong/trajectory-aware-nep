@@ -1,0 +1,6 @@
+category,<10 s,10-59 s,1-9 min,10-59 min,>=1 h,all
+2 y0 = P with the completion inserted,515,259,35,2,0,811
+3 one insertion containing it,3,18,10,2,1,34
+4 one replacement containing it,16,44,60,28,46,194
+5 a change without the whole completion,16,16,8,5,5,50
+all,550,337,113,37,52,1089
