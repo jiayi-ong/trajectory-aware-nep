@@ -1,0 +1,9 @@
+field,position,rows,null,blank,null or blank share
+edit_snippet,first,4843,792,225,0.21
+edit_snippet,inner,42929,2578,509,0.0719
+edit_snippet,last,4843,971,96,0.2203
+edit_snippet,only,988,369,45,0.419
+edit_full_snippet,first,4843,357,143,0.1032
+edit_full_snippet,inner,42929,1688,400,0.0486
+edit_full_snippet,last,4843,787,73,0.1776
+edit_full_snippet,only,988,260,24,0.2874
