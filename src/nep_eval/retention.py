@@ -150,6 +150,12 @@ def retained_counts(block: Block, anchor: str, state: str) -> tuple[int, int]:
     return sum(added) + sum(removed), total
 
 
+def is_present(block: Block, anchor: str, state: str) -> bool:
+    """True when every line effect of the block is retained (rho = 1)."""
+    retained, total = retained_counts(block, anchor, state)
+    return retained == total
+
+
 def cumulative_work(anchor: str, futures: Sequence[str]) -> list[int]:
     """Returns the work clock c_0..c_F: line work summed since the anchor (section 3.4).
 

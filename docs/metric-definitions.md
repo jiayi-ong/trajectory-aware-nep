@@ -291,7 +291,7 @@ Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low
 - **Question:** For each predicted block, how many snapshots pass before the developer makes it and keeps it?
 - **Formula:** $\mathrm{Lead}_i(p) = \min\{ j : 1 \le j \le W, \; \rho_i(p, j + \ell) = 1 \text{ for } \ell = 0, \dots, k-1 \}$.
 - **Population and status:** blocks of valid predictions with $F \ge W + k - 1$ (complete window). A block with no such $j$ is an observed **non-hit**. Blocks of shorter traces are censored. An available-follow-up variant counts a hit as soon as it is confirmed and leaves the rest censored.
-- **Pooled outputs:** `lead_hit_rate` = hits / (hits + non-hits), plus the median and mean lead among hits. The hit rate is always reported with the lead.
+- **Pooled outputs:** `lead_hit_rate` = hits / (hits + non-hits), plus the median and mean lead among hits (`lead_median`, `lead_mean`). The hit rate is always reported with the lead, and it is the primary output, because the lead values are conditional on a hit.
 - **Parameters:** $W = 3$, $k = 2$.
 - **Direction:** the hit rate is higher-better. The lead itself is descriptive: a larger lead is not automatically better (nep-evaluation 7.5). **Conditional:** lead values are conditional on a hit.
 - **Source:** project-context M8; nep-evaluation 7.5.
@@ -302,7 +302,7 @@ Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low
 - **Key / version:** `lead_lines` / `lead_lines_v1`. **Family:** anticipation. **Unit:** predicted block.
 - **Question:** How much editing did the developer do between the anchor and the start of the predicted block's first lasting run?
 - **Formula:** for a block with $\mathrm{Lead}_i(p) = j$: $\mathrm{LeadLines}_i(p) = c_{i,j} = \sum_{\ell=1}^{j} d(y_{i,\ell-1}, y_{i,\ell})$. This includes the transition that introduces the block, as in the explorer.
-- **Population and status:** the same blocks and the same hit and non-hit rules as M8. It reports the same hit rate, plus the median and mean among hits.
+- **Population and status:** the same blocks and the same hit and non-hit rules as M8. It reports the same hit rate, plus the median and mean among hits. The primary output is `lead_lines_median`, because line counts are heavy-tailed. The hit rate is not its primary output: it is identical to M8's.
 - **Parameters:** $W$ and $k$ as M8.
 - **Direction:** descriptive. **Conditional:** on a hit.
 - **Source:** explorer, "Durable anticipation lead in changed lines".
@@ -327,7 +327,7 @@ Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low
 - **Question:** Once a predicted block is in the next state, how much further editing does it survive intact?
 - **Formula:** blocks enter when $\rho_i(p, 1) = 1$. The event is the first $j \ge 2$ with $\rho_i(p, j) < 1$, at progress $u_{i,j}$. A block still intact at $y_F$ is right-censored at $u_{i,F}$. Kaplan–Meier: $\hat S(B) = \prod_{b \le B} (1 - f_b / n_b)$. Greenwood's formula gives the standard error.
 - **Population and status:** entering blocks of valid predictions. A trace with $F = 1$ adds a censored observation at $u = 0$. Ties: at the same $b$, failures are counted before censorings, so a block censored at $b$ is still at risk there.
-- **Pooled outputs:** $\hat S(B)$ for $B \in \{2, 5, 10, 20\}$ changed lines (primary $B = 10$; P6 may revise it), the number of entering blocks, and counts of events and censorings. An $\hat S(B)$ beyond the largest observed progress is unavailable.
+- **Pooled outputs:** $\hat S(B)$ for $B \in \{2, 5, 10, 20\}$ changed lines (`survival_b{B}`), with `survival` $= \hat S(10)$ as the primary output (P6 may revise the primary budget), the number of entering blocks, and counts of events and censorings. An $\hat S(B)$ beyond the largest observed progress is unavailable.
 - **Direction:** higher. **Conditional:** on entering, that is, on being present at the immediate target.
 - **Source:** project-context M10; nep-evaluation 7.6.
 - **Failure modes:** Kaplan–Meier assumes censoring is unrelated to the event. When a developer moves on because the edit was abandoned, that assumption fails (P6). A later restoration does not undo the first failure. A model with few entering blocks can still show high survival.
