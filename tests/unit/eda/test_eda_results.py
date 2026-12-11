@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from nep_eda.results import MAX_LABEL_CHARS, save_provenance, save_table
+from nep_eda.results import MAX_LABEL_CHARS, assumption_status, save_provenance, save_table
 from nep_eval.provenance import REPO_DIR
 
 
@@ -47,3 +47,19 @@ def test_provenance_paths_relative(tmp_path: Path) -> None:
     assert saved["settings"] == {"RAW_DIR": "data/raw/decode", "SEED": 7}
     assert saved["dataset"]["version"] == "abc"
     assert "git_commit" in saved
+
+
+def test_save_table_max_chars_override(tmp_path: Path) -> None:
+    statement = "y" * (MAX_LABEL_CHARS + 50)
+    save_table(pd.DataFrame({"statement": [statement]}), tmp_path / "t.csv", max_chars=200)
+    assert statement in (tmp_path / "t.csv").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("n_exceptions, denominator, expected", [
+    (0, 100, "holds"),
+    (1, 1000, "holds with exceptions"),   # 0.1 % of cases
+    (10, 1000, "fails"),                  # exactly 1 %: no longer an exception
+    (0, 0, "cannot test"),                # nothing to test
+])
+def test_assumption_status(n_exceptions: int, denominator: int, expected: str) -> None:
+    assert assumption_status(n_exceptions, denominator) == expected
