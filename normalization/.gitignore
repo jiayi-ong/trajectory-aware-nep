@@ -1,0 +1,7 @@
+# Never commit DECODE data, exports, label sheets or anything the pipeline writes.
+data/
+out/
+tests/data/
+*.parquet
+*.xlsx
+*.jsonl
