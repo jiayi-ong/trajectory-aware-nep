@@ -6,3 +6,6 @@ __pycache__/
 .pytest_cache/
 .superpowers/
 /data/
+# Raw evidence of the metric-assessment notebooks: regenerated exactly from
+# the saved config, seed and commit.
+metric-assessment/results/*/raw/

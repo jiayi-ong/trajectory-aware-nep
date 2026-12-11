@@ -1,0 +1,19 @@
+# Default settings of every metric-assessment notebook. A notebook changes
+# them with its OVERRIDES cell; the resolved settings are saved with its results.
+seed: 20261211
+# About 114 developers form DECODE's test split (eda/findings/decode_prior_knowledge.md).
+n_developers: 114
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios: [exploratory_churn]
+policies: [next_oracle, no_change]
+metrics: [exact_match, line_jaccard, edit_f1, location_f1, content_f1,
+          fir, unnecessary_lines, coverage, work_reduction, worsening_rate,
+          stable_f1, future_at_w, exact_within, terminal_f1,
+          lead, lead_lines, durability, survival, rollback_at_h, line_burden]
+# Per-metric parameter overrides, e.g. {stable_f1: {k: 3}}. Empty = the
+# defaults of docs/metric-definitions.md.
+metric_params: {}
+bootstrap_replicates: 1000
+confidence: 0.95
+extra: {}
