@@ -441,7 +441,7 @@ llm-trajectory-analysis/results/<run_id>/        # CONSOLIDATED: aggregates, plu
     pool_metadata.yaml  validation_summary.csv  boundary_points.csv  <the step 1 tables>
 ```
 
-**`run_metadata.yaml`** is the one file that describes the run. `run_files.py` writes the same content to both folders.
+**`run_metadata.yaml`** is the one file that describes the run. `run_files.py` writes the same content to both folders. (Amended 2026-12-10: provenance no longer records a `git_dirty` flag; commit code changes before running a stage. Run metadata written earlier still has the key.)
 
 ```yaml
 run_id: decode_pilot_001
@@ -450,7 +450,6 @@ created_utc: ...
 config: {...}                   # the full resolved config
 provenance:                     # nep_eval.provenance.collect_provenance() + anthropic version
   git_commit: ...
-  git_dirty: false
   ...
 dataset: {dir: ..., version: <sha256>, files: [{name, sha256, rows}, ...]}
 versions: {validation: validation_v1, format_rules: fmt_candidates_v1, vocabularies: provisional_v0,

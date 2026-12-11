@@ -7,10 +7,11 @@ from nep_eval.provenance import collect_provenance, cpu_rss_bytes
 
 
 def test_provenance_keys() -> None:
-    """All documented keys are present and numpy has a version string."""
+    """All documented keys are present, there is no dirty flag, and numpy has a version string."""
     info = collect_provenance(Path(__file__).parent)
-    for key in ("git_commit", "git_dirty", "python_version", "platform", "packages", "timestamp_utc"):
+    for key in ("git_commit", "python_version", "platform", "packages", "timestamp_utc"):
         assert key in info
+    assert "git_dirty" not in info
     assert isinstance(info["packages"]["numpy"], str)
     assert "PyYAML" not in info["packages"] and "pyyaml" in info["packages"]
 

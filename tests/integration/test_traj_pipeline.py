@@ -22,7 +22,7 @@ import yaml
 
 from nep_eval.provenance import REPO_DIR
 from nep_eval.store import read_jsonl
-from nep_traj_analysis import prompts, run_files, stages
+from nep_traj_analysis import prompts, run_files
 from nep_traj_analysis.config import TrajectoryAnalysisConfig, load_analysis_config
 from nep_traj_analysis.run_files import (
     LOGGER_NAME, assert_aggregate_only, file_key, read_csv, read_metadata, run_paths,
@@ -318,22 +318,6 @@ def test_pool_counts_each_trajectory_once(cfg: TrajectoryAnalysisConfig) -> None
     assert points.groupby("group_id").size().to_dict() == {"g2a": 1, "g2b": 1, "g4": 3}
     for csv in cumulative.glob("*.csv"):
         assert_aggregate_only(pd.read_csv(csv), csv.name)
-
-
-def test_pool_records_provenance_before_writing(cfg: TrajectoryAnalysisConfig, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Provenance is read before the stage writes, so its own new files do not make the repository look changed."""
-    annotated_run(cfg, "test_run")
-    out_dir = run_paths(cfg).results_dir / "cumulative"
-    seen = []
-
-    def fake_provenance(repo_dir: Path) -> dict:
-        seen.append(out_dir.exists())
-        return {"git_commit": "abc", "git_dirty": False}
-
-    monkeypatch.setattr(stages, "collect_provenance", fake_provenance)
-    run_pool(cfg)
-    assert seen == [False]
-    assert load_cumulative_results(out_dir)["metadata"]["provenance"] == {"git_commit": "abc", "git_dirty": False}
 
 
 def test_pool_refuses_to_overwrite(cfg: TrajectoryAnalysisConfig) -> None:

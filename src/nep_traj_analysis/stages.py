@@ -434,8 +434,6 @@ def run_pool(config: TrajectoryAnalysisConfig) -> None:
     out_dir = paths.results_dir / CUMULATIVE_DIR
     if out_dir.exists():
         raise FileExistsError(f"{out_dir} already exists; delete it to re-run pool")
-    # Read before anything is written, so the stage's own new files don't count as uncommitted changes.
-    provenance = collect_provenance(REPO_DIR)
     output_root = resolve(config.output_root)
     metadatas = {folder.name: yaml.safe_load((folder / METADATA_FILE).read_text(encoding="utf-8"))
                  for folder in sorted(output_root.iterdir()) if (folder / METADATA_FILE).exists()}
@@ -476,7 +474,7 @@ def run_pool(config: TrajectoryAnalysisConfig) -> None:
         "n_sampled": len(source),
         "n_ok": len(pooled.ok),
         "duplicates": duplicates,
-        "provenance": provenance,
+        "provenance": collect_provenance(REPO_DIR),
     }
     write_text(out_dir / POOL_METADATA_FILE, yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True))
     log.info(f"pool done: {len(run_ids)} runs ({', '.join(run_ids)}), {len(source)} sampled trajectories "

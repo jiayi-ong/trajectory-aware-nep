@@ -47,6 +47,8 @@ uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-ana
 
 Read a few files in `prompts/` after `prepare`, before you spend money on `annotate`. They are exactly what is sent to the model.
 
+Commit code changes before running a stage. `run_metadata.yaml` records the git commit, which identifies the code only if all of it was committed; nothing records uncommitted changes.
+
 | Stage | API calls | Writes to the raw folder | Writes to the results folder |
 |---|---|---|---|
 | `prepare` | none | `columns.csv`, `validation_flags.csv`, `groups.csv`, `snapshots.csv`, `transitions.csv`, `prompts/<file_key>.txt`, `run.log` | `columns.csv`, `validation_summary.csv`, `run_metadata.yaml` |
@@ -72,7 +74,7 @@ uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-ana
 - **The weights still hold.** Each run draws a simple random sample within each stratum, from the same eligible trajectories. Within a stratum, no trajectory is more likely than another to be in the union, so the response-adjusted weights (`N_h / n_ok,h`) apply to the pooled sample unchanged.
 - **Cost** in `cost_summary.csv` counts every annotate call of every pooled run, including the calls on trajectories sampled twice.
 - **No synthesis.** The pool has no cross-trajectory report: the synthesis model interprets one run at a time.
-- **Provenance.** `pool_metadata.yaml` records the git commit, and whether the repository had uncommitted changes when the stage started. Run it from a clean, committed tree for a traceable record.
+- **Provenance.** `pool_metadata.yaml` records the git commit. Commit your changes before running it, so that the commit holds the code that produced the folder.
 - Like the other stages, `pool` refuses to overwrite: delete `cumulative/` to redo it.
 
 ## Resuming and stopping
