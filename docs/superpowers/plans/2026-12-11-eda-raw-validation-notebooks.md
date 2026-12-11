@@ -99,9 +99,12 @@ encoding, and published figures. Outputs: `results/02_schema_and_keys_*.csv`, as
 - `snapshot_family(text: str) -> str`: one of `"python"`, `"js_ts"` or `"tie"`. Compare the key (error-byte share,
   number of ERROR and MISSING nodes) for the Python grammar against the smaller of the JavaScript and TypeScript keys;
   the lower key wins.
-- `stream_family(snapshots: pd.DataFrame, per_stream: int | None) -> pd.DataFrame`: per `stream_id`, the counts by
-  family over at most `per_stream` evenly spaced snapshots (all of them when `None`). The family is the majority with
-  ties ignored, and `"unknown"` if only ties remain.
+- `even_sample(snapshots: pd.DataFrame, per_stream: int) -> pd.DataFrame`: the rows at positions
+  round(linspace(0, n-1, min(n, per_stream))) of each stream.
+- `vote_family(families: pd.DataFrame) -> pd.DataFrame`: per `stream_id`, `n_python`, `n_js_ts`, `n_tie` and
+  `family` (the majority, ties ignored; `"unknown"` when equal). Splitting the sample from the vote lets notebook 03
+  parse every snapshot once and derive both the all-snapshot and the sampled family. (Changed from the single
+  `stream_family` of the first draft.)
 
 - [ ] Tests:
   - `test_streams_join_overlapping_groups`.
@@ -109,7 +112,7 @@ encoding, and published figures. Outputs: `results/02_schema_and_keys_*.csv`, as
   - `test_streams_cross_developer_raises`.
   - `test_repeated_id_in_group_counted_once`.
   - `test_family_python`, `test_family_js`, `test_family_ts`, `test_family_tie_on_garbage`.
-  - `test_stream_family_majority`.
+  - `test_even_sample_positions`, `test_vote_family`.
 - [ ] Implement, test and commit.
 
 ### Tasks 5–10: Notebooks 03–08 (one task each, each with findings)
