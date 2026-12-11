@@ -133,6 +133,17 @@ def test_load_run_results(tmp_path: Path) -> None:
         load_run_results(tmp_path)
 
 
+def test_load_run_results_reads_a_crlf_report(tmp_path: Path) -> None:
+    """A Windows checkout (git core.autocrlf) turns the report's LF into CRLF; sections must still be found."""
+    for name in ("columns", *REPORT_TABLES, "boundary_points"):
+        write_csv(tmp_path / f"{name}.csv", pd.DataFrame({"group_id": ["001"], "n": [1]}))
+    write_text(tmp_path / "run_metadata.yaml", "run_id: r1\n")
+    (tmp_path / "cross_trajectory_report.md").write_bytes(b"# report\r\n\r\n### Patterns\r\n\r\nText.\r\n")
+    report = load_run_results(tmp_path)["report"]
+    assert report == "# report\n\n### Patterns\n\nText.\n"
+    assert report_section(report, "### Patterns") == "### Patterns\n\nText.\n"
+
+
 def test_report_section() -> None:
     """A section runs from its heading to the next heading of the same or a higher level."""
     text = render_cross_report(META, stats(), {"status": "ok", "parsed": fake_synthesis_response(["g1"])},

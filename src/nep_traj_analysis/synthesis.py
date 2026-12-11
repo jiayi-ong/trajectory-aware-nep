@@ -184,5 +184,6 @@ def load_run_results(results_dir: Path) -> dict:
     results: dict = {"metadata": yaml.safe_load((results_dir / METADATA_FILE).read_text(encoding="utf-8"))}
     for table in ("columns", *REPORT_TABLES, POINTS_TABLE):
         results[table] = read_csv(results_dir / f"{table}.csv")
-    results["report"] = (results_dir / REPORT_FILE).read_bytes().decode("utf-8")
+    # A Windows checkout (git core.autocrlf) may have turned the written LF into CRLF; report_section splits on LF.
+    results["report"] = (results_dir / REPORT_FILE).read_bytes().decode("utf-8").replace("\r\n", "\n")
     return results
