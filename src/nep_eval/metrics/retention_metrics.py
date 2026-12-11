@@ -7,6 +7,7 @@ its own site in anchor coordinates.
 
 import math
 
+import numpy as np
 import pandas as pd
 
 from nep_eval.metrics.base import (
@@ -97,14 +98,14 @@ def kaplan_meier(table: pd.DataFrame) -> pd.DataFrame:
         One row per distinct event time: b, n_at_risk, events, survival, se.
     """
     rows = ok_rows(table)
-    durations = [float(d) for d in rows["duration"]] if len(rows) else []
-    events = [bool(e) for e in rows["event"]] if len(rows) else []
-    event_times = sorted({d for d, e in zip(durations, events) if e})
+    durations = rows["duration"].to_numpy(float) if len(rows) else np.array([])
+    events = rows["event"].to_numpy(bool) if len(rows) else np.array([], bool)
+    event_times = sorted(set(durations[events].tolist()))
     curve: list[dict] = []
     survival, greenwood = 1.0, 0.0
     for t in event_times:
-        n_at_risk = sum(1 for d in durations if d >= t)
-        failures = sum(1 for d, e in zip(durations, events) if e and d == t)
+        n_at_risk = int((durations >= t).sum())
+        failures = int(((durations == t) & events).sum())
         survival *= 1 - failures / n_at_risk
         if n_at_risk > failures:
             greenwood += failures / (n_at_risk * (n_at_risk - failures))
