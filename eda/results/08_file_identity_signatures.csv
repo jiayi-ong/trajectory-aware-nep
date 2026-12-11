@@ -1,0 +1,5 @@
+kind,similarity,J = 0 (break),0 < J <= 0.5,0.5 < J < 1,J = 1
+kept,dissimilar,41,590,194,35
+kept,similar,365,832,5311,20814
+merge-created,dissimilar,8,243,60,1
+merge-created,similar,37,132,764,2541
