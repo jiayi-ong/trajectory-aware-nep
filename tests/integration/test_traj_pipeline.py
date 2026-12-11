@@ -22,14 +22,14 @@ import yaml
 
 from nep_eval.provenance import REPO_DIR
 from nep_eval.store import read_jsonl
-from nep_traj_analysis import prompts, run_files
+from nep_traj_analysis import prompts, run_files, stages
 from nep_traj_analysis.config import TrajectoryAnalysisConfig, load_analysis_config
 from nep_traj_analysis.run_files import (
     LOGGER_NAME, assert_aggregate_only, file_key, read_csv, read_metadata, run_paths,
 )
-from nep_traj_analysis.stages import run_annotate, run_prepare, run_synthesize
+from nep_traj_analysis.stages import run_annotate, run_pool, run_prepare, run_synthesize
 from nep_traj_analysis.statistics import STATISTICS_TABLES
-from nep_traj_analysis.synthesis import load_run_results
+from nep_traj_analysis.synthesis import load_cumulative_results, load_run_results
 from traj_helpers import (
     FakeClient, fake_synthesis_response, fake_trajectory_response, final, traj_rows, write_parquet,
 )
@@ -268,6 +268,102 @@ def test_synthesize_with_no_ok_groups_makes_no_call(cfg: TrajectoryAnalysisConfi
     assert "unknown: no valid synthesis response (status not attempted)" in results["report"]
     assert not (paths.raw_dir / "synthesis_responses.jsonl").exists()
     assert read_metadata(paths)["stages"]["synthesize"]["status"] == "not attempted"
+
+
+def annotated_run(cfg: TrajectoryAnalysisConfig, run_id: str,
+                  broken_for: int | None = None) -> TrajectoryAnalysisConfig:
+    """Prepares and annotates the fixture as another run in the same folders; every run samples all 3 groups."""
+    config = dataclasses.replace(cfg, run_id=run_id)
+    run_prepare(config)
+    run_annotate(config, client=FakeClient(lambda p: answer(p, broken_for=broken_for)))
+    return config
+
+
+def test_pool_of_one_run_equals_its_synthesize(cfg: TrajectoryAnalysisConfig) -> None:
+    """Pooling a single run recomputes exactly the tables synthesize wrote for it."""
+    paths = run_prepare(cfg)
+    fake = FakeClient(answer)
+    run_annotate(cfg, client=fake)
+    run_synthesize(cfg, client=fake)
+    run_pool(cfg)
+    assert fake.calls == 4   # pooling makes no call
+    cumulative = paths.results_dir / "cumulative"
+    for name in (*STATISTICS_TABLES, "validation_summary", "boundary_points"):
+        assert (cumulative / f"{name}.csv").read_bytes() == (paths.results_dir / f"{name}.csv").read_bytes(), name
+    meta = load_cumulative_results(cumulative)["metadata"]
+    assert meta["through_run_id"] == "test_run" and [r["run_id"] for r in meta["runs"]] == ["test_run"]
+    assert meta["duplicates"] == [] and meta["skipped_runs"] == {}
+
+
+def test_pool_counts_each_trajectory_once(cfg: TrajectoryAnalysisConfig) -> None:
+    """Two runs sample the same 3 groups; g4 failed in run_a, so run_b supplies it and run_a the other two."""
+    annotated_run(cfg, "run_a", broken_for=4)
+    run_b = annotated_run(cfg, "run_b")
+    run_pool(run_b)
+    cumulative = run_paths(run_b).results_dir / "cumulative"
+    results = load_cumulative_results(cumulative)
+    coverage = results["coverage"].set_index("stratum").loc["all"]
+    assert (coverage["n_sampled"], coverage["n_ok"], coverage["n_invalid_output"]) == (3, 3, 0)
+    meta = results["metadata"]
+    assert {r["run_id"]: (r["n_sampled"], r["n_ok"], r["n_supplied"]) for r in meta["runs"]} == {
+        "run_a": (3, 2, 2), "run_b": (3, 3, 1)}
+    assert {d["group_id"]: (d["runs"], d["kept"]) for d in meta["duplicates"]} == {
+        "g2a": (["run_a", "run_b"], "run_a"), "g2b": (["run_a", "run_b"], "run_a"),
+        "g4": (["run_a", "run_b"], "run_b")}
+    assert meta["n_sampled"] == 3 and meta["n_ok"] == 3
+    # Cost counts every call of both runs: that money was spent.
+    assert results["cost_summary"].set_index("metric").loc["calls", "value"] == 6
+    points = results["boundary_points"]
+    assert "transition_id" not in points.columns
+    assert points.groupby("group_id").size().to_dict() == {"g2a": 1, "g2b": 1, "g4": 3}
+    for csv in cumulative.glob("*.csv"):
+        assert_aggregate_only(pd.read_csv(csv), csv.name)
+
+
+def test_pool_records_provenance_before_writing(cfg: TrajectoryAnalysisConfig, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Provenance is read before the stage writes, so its own new files do not make the repository look changed."""
+    annotated_run(cfg, "test_run")
+    out_dir = run_paths(cfg).results_dir / "cumulative"
+    seen = []
+
+    def fake_provenance(repo_dir: Path) -> dict:
+        seen.append(out_dir.exists())
+        return {"git_commit": "abc", "git_dirty": False}
+
+    monkeypatch.setattr(stages, "collect_provenance", fake_provenance)
+    run_pool(cfg)
+    assert seen == [False]
+    assert load_cumulative_results(out_dir)["metadata"]["provenance"] == {"git_commit": "abc", "git_dirty": False}
+
+
+def test_pool_refuses_to_overwrite(cfg: TrajectoryAnalysisConfig) -> None:
+    """Like the other stages, pool never overwrites its outputs."""
+    annotated_run(cfg, "test_run")
+    run_pool(cfg)
+    with pytest.raises(FileExistsError, match="cumulative"):
+        run_pool(cfg)
+
+
+def test_pool_before_annotate_fails(cfg: TrajectoryAnalysisConfig) -> None:
+    """The run the pool is named after must have finished annotate."""
+    run_prepare(cfg)
+    with pytest.raises(FileNotFoundError, match="annotate"):
+        run_pool(cfg)
+
+
+def test_cli_pool(cfg: TrajectoryAnalysisConfig, tmp_path: Path) -> None:
+    """The script runs the pool stage, without loading the .env file (pool makes no API calls)."""
+    annotated_run(cfg, "test_run")
+    module = load_script()
+    assert "pool" in module.STAGES and "pool" not in module.API_STAGES
+    try:
+        assert module.main(["--config", str(tmp_path / "config.yaml"), "--stage", "pool"]) == 0
+    finally:
+        log = logging.getLogger(LOGGER_NAME)
+        for handler in list(log.handlers):
+            handler.close()
+            log.removeHandler(handler)
+    assert (run_paths(cfg).results_dir / "cumulative" / "pool_metadata.yaml").exists()
 
 
 def test_metadata_records_dataset_dir_as_configured(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

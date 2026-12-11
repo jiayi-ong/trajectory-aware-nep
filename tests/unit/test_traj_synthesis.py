@@ -10,8 +10,8 @@ from nep_traj_analysis.prompts import load_prompt
 from nep_traj_analysis.run_files import write_csv, write_text
 from nep_traj_analysis.statistics import STATISTICS_TABLES
 from nep_traj_analysis.synthesis import (
-    REPORT_TABLES, SYNTHESIS_FIELDS, load_run_results, render_cross_report, render_synthesis, report_section,
-    trajectory_summaries,
+    REPORT_TABLES, SYNTHESIS_FIELDS, load_cumulative_results, load_run_results, render_cross_report, render_synthesis,
+    report_section, trajectory_summaries,
 )
 from traj_helpers import fake_synthesis_response
 
@@ -142,6 +142,20 @@ def test_load_run_results_reads_a_crlf_report(tmp_path: Path) -> None:
     report = load_run_results(tmp_path)["report"]
     assert report == "# report\n\n### Patterns\n\nText.\n"
     assert report_section(report, "### Patterns") == "### Patterns\n\nText.\n"
+
+
+def test_load_cumulative_results(tmp_path: Path) -> None:
+    """Loads a pool's metadata and tables; there is no report, and a missing file says to run the pool stage."""
+    for name in (*REPORT_TABLES, "boundary_points"):
+        write_csv(tmp_path / f"{name}.csv", pd.DataFrame({"group_id": ["001"], "n": [1]}))
+    write_text(tmp_path / "pool_metadata.yaml", "through_run_id: r2\n")
+    results = load_cumulative_results(tmp_path)
+    assert results["metadata"]["through_run_id"] == "r2" and "report" not in results
+    assert set(REPORT_TABLES) | {"boundary_points"} <= set(results)
+    assert results["boundary_points"].loc[0, "group_id"] == "001"
+    (tmp_path / "coverage.csv").unlink()
+    with pytest.raises(FileNotFoundError, match="coverage.csv.*pool"):
+        load_cumulative_results(tmp_path)
 
 
 def test_report_section() -> None:

@@ -5,7 +5,9 @@ The same command works on Windows and macOS, from any folder inside the reposito
     uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-analysis/configs/example.yaml --stage prepare
 
 Stages, in order: prepare (no API calls), annotate (one call per sampled
-trajectory; re-run to resume), synthesize (statistics and one summary call).
+trajectory; re-run to resume), synthesize (statistics and one summary call),
+and optionally pool (the statistics on every compatible run up to this one,
+each trajectory once; no API calls).
 
 Before annotate and synthesize, variables from the .env file at the
 repository root (for example ANTHROPIC_API_KEY) are added to the
@@ -18,9 +20,9 @@ from pathlib import Path
 from nep_eval.provenance import REPO_DIR
 from nep_traj_analysis.config import load_analysis_config
 from nep_traj_analysis.run_files import run_paths, setup_logging
-from nep_traj_analysis.stages import run_annotate, run_prepare, run_synthesize
+from nep_traj_analysis.stages import run_annotate, run_pool, run_prepare, run_synthesize
 
-STAGES = {"prepare": run_prepare, "annotate": run_annotate, "synthesize": run_synthesize}
+STAGES = {"prepare": run_prepare, "annotate": run_annotate, "synthesize": run_synthesize, "pool": run_pool}
 API_STAGES = {"annotate", "synthesize"}
 ENV_FILE = REPO_DIR / ".env"
 

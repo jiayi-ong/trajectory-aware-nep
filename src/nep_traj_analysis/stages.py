@@ -1,4 +1,4 @@
-"""The three stages of a run: prepare, annotate and synthesize (design 6.3, 6.9 and 6.10).
+"""The stages of a run: prepare, annotate, synthesize and pool (design 6.3, 6.9, 6.10 and 6.13).
 
 Each stage composes the step modules in order, logs one line per step, and
 writes only to its own run folders. Stages fail fast when their inputs are
@@ -11,20 +11,24 @@ import hashlib
 import logging
 import time
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
+import yaml
 
+from nep_eval.provenance import REPO_DIR, collect_provenance
 from nep_eval.store import append_records, read_jsonl
-from nep_traj_analysis import prompts
+from nep_traj_analysis import pooling, prompts
 from nep_traj_analysis.annotations import build_tables, check_response
 from nep_traj_analysis.config import TrajectoryAnalysisConfig
 from nep_traj_analysis.decode import add_parsed_columns, build_trajectory, load_dataset, order_rows
 from nep_traj_analysis.measures import FORMAT_RULES_VERSION, group_measures, snapshot_table, transition_table
 from nep_traj_analysis.reports import render_trajectory_report
 from nep_traj_analysis.run_files import (
-    LOGGER_NAME, METADATA_FILE, RunPaths, assert_aggregate_only, build_metadata, check_resume_config, read_csv,
-    read_metadata, resolve, run_paths, set_stage, write_csv, write_metadata, write_text,
+    CUMULATIVE_DIR, LOGGER_NAME, METADATA_FILE, POOL_METADATA_FILE, RunPaths, assert_aggregate_only, build_metadata,
+    check_resume_config, read_csv, read_metadata, resolve, run_paths, set_stage, write_csv, write_metadata, write_text,
 )
 from nep_traj_analysis.runner import FINAL_STATUSES, WorkItem, latest_by_group, run_calls
 from nep_traj_analysis.sampling import draw_sample, eligibility
@@ -250,28 +254,71 @@ def run_annotate(config: TrajectoryAnalysisConfig, client: object = None) -> Non
 
 
 
-def _statistics(paths: RunPaths, groups: pd.DataFrame, records: list[dict]) -> dict[str, pd.DataFrame]:
+@dataclass
+class _RunInputs:
+    """What the statistics read: one run's raw folder, or the pool of several runs.
+
+    latest holds the answer used for each group, which decides the ok groups
+    and the coverage statuses; records holds every attempt, for the cost summary.
+    """
+
+    groups: pd.DataFrame
+    snapshots: pd.DataFrame
+    transitions: pd.DataFrame
+    flags: pd.DataFrame
+    tables: dict[str, pd.DataFrame]
+    records: list[dict]
+    latest: dict[str, dict]
+
+    @property
+    def ok(self) -> set[str]:
+        """The groups whose answer is ok."""
+        return {g for g, r in self.latest.items() if r["status"] == "ok"}
+
+
+def _load_inputs(raw_dir: Path) -> _RunInputs:
+    """Reads one run's raw tables and every annotate record; latest is each group's latest record."""
+    responses_path = raw_dir / "responses.jsonl"
+    records = read_jsonl(responses_path)[0] if responses_path.exists() else []
+    return _RunInputs(
+        groups=read_csv(raw_dir / "groups.csv"),
+        snapshots=read_csv(raw_dir / "snapshots.csv"),
+        transitions=read_csv(raw_dir / "transitions.csv"),
+        flags=read_csv(raw_dir / "validation_flags.csv"),
+        tables={name: read_csv(raw_dir / f"llm_{name}.csv") for name in LLM_TABLES},
+        records=records,
+        latest=latest_by_group(records),
+    )
+
+
+def _all_summary(results_dir: Path) -> pd.DataFrame:
+    """The validation rates over all groups that prepare saved in a run's results folder."""
+    saved = read_csv(results_dir / "validation_summary.csv")
+    return saved[saved["population"] == "all"]
+
+
+def _write_tables(folder: Path, tables: dict[str, pd.DataFrame]) -> None:
+    """Writes each table as <name>.csv after checking it may be committed."""
+    for name, df in tables.items():
+        assert_aggregate_only(df, name)
+        write_csv(folder / f"{name}.csv", df)
+
+
+def _statistics(inputs: _RunInputs, all_summary: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Computes every aggregate table of design 6.10 step 1, in report order.
 
-    The validation summary keeps prepare's "all" rows and adds the same rates
-    restricted to the sampled groups. Dataset-level flags apply to every
-    population, so they are kept in the sampled one.
+    The validation summary keeps prepare's "all" rows (all_summary) and adds
+    the same rates restricted to the sampled groups. Dataset-level flags apply
+    to every population, so they are kept in the sampled one.
     """
-    raw = paths.raw_dir
-    snapshots = read_csv(raw / "snapshots.csv")
-    transitions = read_csv(raw / "transitions.csv")
-    flags = read_csv(raw / "validation_flags.csv")
-    tables = {name: read_csv(raw / f"llm_{name}.csv") for name in LLM_TABLES}
-    latest = latest_by_group(records)
-    ok = {g for g, r in latest.items() if r["status"] == "ok"}
-
+    groups, snapshots, transitions, flags, tables = (
+        inputs.groups, inputs.snapshots, inputs.transitions, inputs.flags, inputs.tables)
+    ok = inputs.ok
     sampled = groups[groups["sampled"]]
     in_sample = flags["group_id"].isin(set(sampled["group_id"])) | (flags["scope"] == "dataset")
     sampled_summary = summarize(flags[in_sample], int(sampled["n_rows"].sum()), len(sampled), population="sampled")
-    saved_summary = read_csv(paths.results_dir / "validation_summary.csv")
-    all_summary = saved_summary[saved_summary["population"] == "all"]
     return {
-        "coverage": coverage(groups, latest),
+        "coverage": coverage(groups, inputs.latest),
         "validation_summary": pd.concat([all_summary, sampled_summary], ignore_index=True),
         "segment_sizes": segment_sizes(tables["segments"], ok),
         "tag_frequencies": tag_frequencies(tables["annotations"], transitions, snapshots, groups, ok),
@@ -282,7 +329,7 @@ def _statistics(paths: RunPaths, groups: pd.DataFrame, records: list[dict]) -> d
         "outcome_relations": outcome_relations(tables["annotations"], snapshots, groups, ok),
         "recommendation_actions": recommendation_actions(tables["recommendations"], ok),
         "uncertainty": uncertainty(tables),
-        "cost_summary": cost_summary(records),
+        "cost_summary": cost_summary(inputs.records),
     }
 
 
@@ -314,22 +361,15 @@ def run_synthesize(config: TrajectoryAnalysisConfig, client: object = None) -> N
     if "annotate" not in metadata["stages"]:
         raise FileNotFoundError(f"{paths.raw_dir} has no annotate results; run the annotate stage first")
 
-    groups = read_csv(paths.raw_dir / "groups.csv")
-    responses_path = paths.raw_dir / "responses.jsonl"
-    records = read_jsonl(responses_path)[0] if responses_path.exists() else []
-    stats = _statistics(paths, groups, records)
-    for name, df in stats.items():
-        assert_aggregate_only(df, name)
-        write_csv(paths.results_dir / f"{name}.csv", df)
+    inputs = _load_inputs(paths.raw_dir)
+    groups, tables, ok = inputs.groups, inputs.tables, inputs.ok
+    stats = _statistics(inputs, _all_summary(paths.results_dir))
+    _write_tables(paths.results_dir, stats)
     log.info(f"statistics: {len(stats)} tables written to {paths.results_dir}")
 
-    latest = latest_by_group(records)
-    ok = {g for g, r in latest.items() if r["status"] == "ok"}
-    tables = {name: read_csv(paths.raw_dir / f"llm_{name}.csv") for name in LLM_TABLES}
     # Written apart from stats, so the per-transition rows never enter the synthesis prompt or the report.
-    points = boundary_points(read_csv(paths.raw_dir / "transitions.csv"), tables["links"], ok)
-    assert_aggregate_only(points, POINTS_TABLE)
-    write_csv(paths.results_dir / f"{POINTS_TABLE}.csv", points)
+    points = boundary_points(inputs.transitions, tables["links"], ok)
+    _write_tables(paths.results_dir, {POINTS_TABLE: points})
     log.info(f"{POINTS_TABLE}: {len(points)} labelled transitions written to {paths.results_dir}")
     user_text = render_synthesis(spec, stats, trajectory_summaries(tables, groups, ok))
     write_text(paths.raw_dir / "synthesis_prompt.txt", user_text)
@@ -370,3 +410,74 @@ def run_synthesize(config: TrajectoryAnalysisConfig, client: object = None) -> N
         "n_prompt_chars": len(user_text),
     })
     log.info(f"synthesize done: status {status}, report {report_path}")
+
+
+def run_pool(config: TrajectoryAnalysisConfig) -> None:
+    """Runs stage pool: the results tables on the cumulative sample of every run up to this one.
+
+    The compatible runs up to and including this run (pooling.select_runs) are
+    pooled with each sampled trajectory once (pooling.SELECTION_RULE), and the
+    tables are recomputed by the same code as synthesize. Nothing is sent to
+    the model. The tables, boundary_points and pool_metadata.yaml are written
+    to results/<run_id>/cumulative/; no run folder is changed.
+
+    Args:
+        config: The run config of the run the pool is named after.
+
+    Raises:
+        FileExistsError: If the cumulative folder already exists.
+        FileNotFoundError: If this run has not finished annotate.
+        ValueError: If a pooled run's population differs from this run's.
+    """
+    log = logging.getLogger(LOGGER_NAME)
+    paths = run_paths(config)
+    out_dir = paths.results_dir / CUMULATIVE_DIR
+    if out_dir.exists():
+        raise FileExistsError(f"{out_dir} already exists; delete it to re-run pool")
+    # Read before anything is written, so the stage's own new files don't count as uncommitted changes.
+    provenance = collect_provenance(REPO_DIR)
+    output_root = resolve(config.output_root)
+    metadatas = {folder.name: yaml.safe_load((folder / METADATA_FILE).read_text(encoding="utf-8"))
+                 for folder in sorted(output_root.iterdir()) if (folder / METADATA_FILE).exists()}
+    run_ids, skipped = pooling.select_runs(metadatas, config.run_id)
+    for run_id, reason in skipped.items():
+        log.warning(f"pool: skipping {run_id}: {reason}")
+
+    runs = {run_id: _load_inputs(output_root / run_id) for run_id in run_ids}
+    sampled = {r: set(inputs.groups.loc[inputs.groups["sampled"], "group_id"]) for r, inputs in runs.items()}
+    source = pooling.choose_sources(sampled, {r: inputs.latest for r, inputs in runs.items()})
+    pooled = _RunInputs(
+        groups=pooling.pool_groups({r: inputs.groups for r, inputs in runs.items()}, config.run_id),
+        snapshots=pooling.take_rows({r: inputs.snapshots for r, inputs in runs.items()}, source),
+        transitions=pooling.take_rows({r: inputs.transitions for r, inputs in runs.items()}, source),
+        flags=runs[config.run_id].flags,
+        tables={name: pooling.take_rows({r: inputs.tables[name] for r, inputs in runs.items()}, source)
+                for name in LLM_TABLES},
+        # Every attempt of every pooled run, duplicates included: all of it was paid for.
+        records=[record for inputs in runs.values() for record in inputs.records],
+        latest={g: runs[r].latest[g] for g, r in source.items() if g in runs[r].latest},
+    )
+    stats = _statistics(pooled, _all_summary(paths.results_dir))
+    points = boundary_points(pooled.transitions, pooled.tables["links"], pooled.ok)
+    _write_tables(out_dir, {**stats, POINTS_TABLE: points})
+
+    duplicates = [{"group_id": g, "runs": [r for r in run_ids if g in sampled[r]], "kept": source[g]}
+                  for g in sorted(source) if sum(g in sampled[r] for r in run_ids) > 1]
+    metadata = {
+        "through_run_id": config.run_id,
+        "created_utc": _now(),
+        "selection_rule": pooling.SELECTION_RULE,
+        "compatibility": pooling.compatibility_key(metadatas[config.run_id]),
+        "runs": [{"run_id": r, "description": metadatas[r]["description"], "n_sampled": len(sampled[r]),
+                  "n_ok": len(runs[r].ok), "n_supplied": sum(s == r for s in source.values()),
+                  "annotate_cost_usd": sum(record.get("cost_usd") or 0.0 for record in runs[r].records)}
+                 for r in run_ids],
+        "skipped_runs": skipped,
+        "n_sampled": len(source),
+        "n_ok": len(pooled.ok),
+        "duplicates": duplicates,
+        "provenance": provenance,
+    }
+    write_text(out_dir / POOL_METADATA_FILE, yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True))
+    log.info(f"pool done: {len(run_ids)} runs ({', '.join(run_ids)}), {len(source)} sampled trajectories "
+             f"({len(duplicates)} in more than one run), {len(pooled.ok)} answered; written to {out_dir}")

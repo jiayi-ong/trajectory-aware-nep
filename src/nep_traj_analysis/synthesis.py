@@ -14,7 +14,7 @@ import yaml
 
 from nep_traj_analysis.prompts import PromptSpec
 from nep_traj_analysis.reports import markdown_table
-from nep_traj_analysis.run_files import METADATA_FILE, read_csv
+from nep_traj_analysis.run_files import METADATA_FILE, POOL_METADATA_FILE, read_csv
 from nep_traj_analysis.statistics import POINTS_TABLE, STATISTICS_TABLES
 
 # The order of design 6.10 step 1: coverage, the validation summary, then the other statistics.
@@ -186,4 +186,22 @@ def load_run_results(results_dir: Path) -> dict:
         results[table] = read_csv(results_dir / f"{table}.csv")
     # A Windows checkout (git core.autocrlf) may have turned the written LF into CRLF; report_section splits on LF.
     results["report"] = (results_dir / REPORT_FILE).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    return results
+
+
+def load_cumulative_results(cumulative_dir: Path) -> dict:
+    """Loads a pool's results (results/<run_id>/cumulative/): its metadata, the tables and boundary_points.
+
+    There is no report: the synthesis call interprets one run, and the pool makes no call.
+
+    Raises:
+        FileNotFoundError: Naming the first missing file.
+    """
+    names = [POOL_METADATA_FILE, *(f"{t}.csv" for t in REPORT_TABLES), f"{POINTS_TABLE}.csv"]
+    for name in names:
+        if not (cumulative_dir / name).exists():
+            raise FileNotFoundError(f"{cumulative_dir / name} is missing; has the pool stage run?")
+    results: dict = {"metadata": yaml.safe_load((cumulative_dir / POOL_METADATA_FILE).read_text(encoding="utf-8"))}
+    for table in (*REPORT_TABLES, POINTS_TABLE):
+        results[table] = read_csv(cumulative_dir / f"{table}.csv")
     return results

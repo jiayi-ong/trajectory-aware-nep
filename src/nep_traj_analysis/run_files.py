@@ -24,6 +24,9 @@ from nep_eval.provenance import REPO_DIR, collect_provenance
 from nep_traj_analysis.config import RESUME_IGNORED_FIELDS, TrajectoryAnalysisConfig
 
 METADATA_FILE = "run_metadata.yaml"
+# The pool stage writes results/<run_id>/cumulative/, with this file in place of the run metadata.
+CUMULATIVE_DIR = "cumulative"
+POOL_METADATA_FILE = "pool_metadata.yaml"
 LOGGER_NAME = "nep_traj_analysis"
 
 # Columns that must never reach the results folder: code text, model prose,
