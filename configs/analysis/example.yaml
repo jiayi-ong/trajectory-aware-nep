@@ -2,6 +2,7 @@
 # model and writes <output_root>/analysis/<analysis_id>/.
 
 analysis_id: example_analysis    # names the analysis output directory
+report_label: Evaluation run      # shown on figures; name the real dataset/model here
 output_root: out
 processed_dirs:                  # one processed directory per condition; all must share one schedule
   - out/processed/example_cap1

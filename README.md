@@ -4,7 +4,7 @@
 
 It is a research prototype. The code favours transparent, auditable methodology over generality. Every score comes with its eligible population and coverage, and no failure is silently dropped.
 
-> **Status: iteration 1.** The full pipeline (inference with resume, scoring, analysis) is implemented for metrics 1–5. The temporal metrics 6–10 need a retention policy that hasn't been defined yet. See [Scope and limitations](#scope-and-limitations).
+> **Status: iteration 1 plus proposed metric 6.** The full pipeline is implemented for metrics 1–5. Metric 6 at `k=2` now has a conservative, versioned retention rule for team review; do not interpret it as the final temporal policy until that rule is agreed. See [Scope and limitations](#scope-and-limitations).
 
 ## Contents
 - [nep\_eval: an offline evaluation harness for next-edit prediction](#nep_eval-an-offline-evaluation-harness-for-next-edit-prediction)
@@ -54,7 +54,7 @@ Key guarantees:
 
 ## Metrics
 
-Iteration 1 implements metrics 1–5 of [`docs/project-context.md`](docs/project-context.md#evaluation-metrics):
+Iteration 1 implements metrics 1–5 of [`docs/project-context.md`](docs/project-context.md#evaluation-metrics). The proposed extension adds metric 6:
 
 | # | Metric | Pooled value | Population |
 |---|---|---|---|
@@ -63,8 +63,13 @@ Iteration 1 implements metrics 1–5 of [`docs/project-context.md`](docs/project
 | 3 | Edit precision, recall and micro-F1 | ratio of summed match credit to summed block counts | valid predictions |
 | 4 | False-intervention rate | share of no-edit targets where the model proposes an edit | valid predictions with no reference edit |
 | 5 | Work reduction | `1 − Σ remaining work / Σ needed work` | valid predictions whose target has an edit |
+| 6 | Stable next-edit precision, recall and micro-F1 (`k=2`, proposed) | match credit after filtering reference blocks retained at both observed states | valid predictions with the target and one later state; short windows are censored |
 
 Edit blocks come from a versioned line diff (`diff_v1`). They are matched one-to-one with the credit `q = L · C · O`: location, content (exact LCS) and operation (`match_v1`). Outputs are parsed with `fenced_v1`. Changing any of these changes the versioned name recorded in provenance.
+
+Metric 6 uses proposed `retention_v1`: the same exact edit block must appear in the current-to-target and current-to-follow-up diffs. This permits unrelated edits elsewhere, but a changed or merged block fails the test. Its `stable_h2_status`, stable reference count and match credit are saved per example. The analysis writes `stability_diagnostics.csv` and `fig_stable_h2.png`; these compare immediate and stable edit F1 on the **same** observed, valid population, with censored counts and denominators visible. The CI fixture uses simulated data and is a pipeline check, not a model result. See [the metric-6 plan](docs/superpowers/plans/2026-12-02-stable-f1.md).
+
+For a short presentation, analysis also writes `headline_metrics.csv` and one `fig_headline_<condition>.png` per condition. Each figure shows exact next-state match, joint edit F1, false intervention, work reduction and proposed Stable F1 with that metric's own eligible count and numerator/denominator. These are separate questions, not a combined score; conditions may have different valid populations. Set `report_label` in the analysis config to identify the dataset and model. The CI config labels its simulated figure explicitly.
 
 ## Installation
 
@@ -140,11 +145,13 @@ Conditions are only compared when they share the same scheduled examples, `em_ho
     observations/seg<S>-w<W>.jsonl    # one record per attempt, per segment and worker
     workers/  logs/
   processed/<processing_id>/          # scoring: a new directory per processing
-    examples.parquet                  # one row per scheduled example, all evidence for metrics 1-5
+    examples.parquet                  # one row per scheduled example, evidence for metrics 1-6
     blocks.parquet                    # one row per predicted or reference edit block
     processing_config.yaml  provenance.json
   analysis/<analysis_id>/             # analysis: a new directory per analysis
     score_table.csv  comparisons.csv  breakdown_<column>.csv  performance.csv
+    headline_metrics.csv  fig_headline_<condition>.png
+    stability_diagnostics.csv  fig_stable_h2.png
     fig_jaccard_hist.png  fig_latency_hist.png
     analysis_config.yaml  provenance.json
 ```
@@ -157,7 +164,7 @@ None of these directories is ever overwritten: scoring and analysis raise if the
 src/nep_eval/          # reusable, tested logic
   config.py  data.py  provenance.py  store.py      # configs, data contract, provenance, observation files
   anchors.py  diffs.py  prompts.py  parsing.py     # examples, line diffs, prompt templates, output parser
-  matching.py  metrics/                            # block matching and metrics 1-5
+  matching.py  metrics/                            # block matching and metrics 1-6
   generators/          # generator protocol, dummy and Hugging Face causal backends
   inference/           # run directory, work accounting, workers, orchestration
   scoring/             # status resolution, per-example rows, output tables
@@ -191,7 +198,7 @@ The end-to-end test (`tests/integration/test_pipeline.py`) runs inference, scori
 
 ## Scope and limitations
 
-- Metrics 6–10 (temporal stability, durability, lead time and survival) aren't implemented. They need a retention policy that hasn't been defined yet.
+- Metric 6 is implemented at `k=2` under a proposed strict block-persistence policy; line duplicates and adjacent later edits can make this conservative proxy miss a retained line effect. The team must settle that policy before treating its value as final. Metrics 7–10 remain unimplemented.
 - Only candidate 0 is scored (`candidate_policy: first`), and states hold a single file.
 - One prompt template (`basic_diffs_v1`, completion format) and one parser (`fenced_v1`). Model backends: Hugging Face causal LMs and the CI dummy. Data parallelism only, with one model copy per device.
 - Statistical inference is limited to cluster-bootstrap percentile intervals and paired differences.

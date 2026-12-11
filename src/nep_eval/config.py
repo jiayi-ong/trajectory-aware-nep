@@ -92,6 +92,7 @@ class AnalysisConfig:
     breakdowns: list[str]  # column names, e.g. "context_length_used"
     work_bins: list[float]  # bin edges over work_needed
     max_undefined_replicate_share: float = 0.01
+    report_label: str = "Evaluation run"
 
 
 def _build(cls: type[T], data: Any, where: str) -> T:

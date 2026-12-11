@@ -14,6 +14,7 @@ from nep_eval.data import Trajectory, file_sha256, load_trajectories
 from nep_eval.diffs import DIFF_VERSION
 from nep_eval.inference.work import Key
 from nep_eval.matching import MATCH_VERSION
+from nep_eval.metrics.stable_f1 import RETENTION_VERSION, STABLE_K
 from nep_eval.parsing import PARSER_VERSION
 from nep_eval.provenance import REPO_DIR, collect_provenance
 from nep_eval.scoring.columns import BLOCK_COLUMNS, example_columns, typed_table
@@ -96,6 +97,7 @@ def _write_processed(
     provenance = {
         **collect_provenance(REPO_DIR),
         "parser_version": PARSER_VERSION, "diff_version": DIFF_VERSION, "match_version": MATCH_VERSION,
+        "retention_version": RETENTION_VERSION, "stable_k": STABLE_K,
         "run_fingerprint": fingerprint["fingerprint"], "dataset_sha": dataset_sha,
         "predictions": config.predictions, "candidate_policy": config.candidate_policy,
         "truncated_observation_files": truncated_files,

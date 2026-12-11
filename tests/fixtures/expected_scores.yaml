@@ -6,24 +6,24 @@
 conditions:
   cap3:
     examples:
-      "t1:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "1", work_needed: 1, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: 1, em_h2_status: ok}
+      "t1:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "1", work_needed: 1, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: 1, em_h2_status: ok, stable_h2_status: ok, n_ref_stable_h2: 1, match_credit_stable_h2: 1}
       "t1:1": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 0, n_ref_blocks: 0, match_credit: "0", work_needed: 0, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: 1, em_h2_status: ok}
       "t1:2": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 0, match_credit: "0", work_needed: 0, work_remaining: 2, jaccard: "3/5", em_h1: 0, em_h2: 1, em_h2_status: ok}
-      "t1:3": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "5/6", work_needed: 2, work_remaining: 2, jaccard: "3/5", em_h1: 0, em_h2: 0, em_h2_status: ok}
+      "t1:3": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "5/6", work_needed: 2, work_remaining: 2, jaccard: "3/5", em_h1: 0, em_h2: 0, em_h2_status: ok, stable_h2_status: ok, n_ref_stable_h2: 0, match_credit_stable_h2: 0}
       "t1:4": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "0", work_needed: 2, work_remaining: 1, jaccard: "3/4", em_h1: 0, em_h2: 0, em_h2_status: ok}
-      "t1:5": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "0", work_needed: 2, work_remaining: 1, jaccard: "3/4", em_h1: 0, em_h2: null, em_h2_status: censored}
+      "t1:5": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "0", work_needed: 2, work_remaining: 1, jaccard: "3/4", em_h1: 0, em_h2: null, em_h2_status: censored, stable_h2_status: censored, n_ref_stable_h2: null, match_credit_stable_h2: null}
       "t2:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "0", work_needed: 1, work_remaining: 2, jaccard: "3/5", em_h1: 0, em_h2: 0, em_h2_status: ok}
-      "t2:1": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 2, match_credit: "0", work_needed: 3, work_remaining: 5, jaccard: "0", em_h1: 0, em_h2: 0, em_h2_status: ok}
+      "t2:1": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 2, match_credit: "0", work_needed: 3, work_remaining: 5, jaccard: "0", em_h1: 0, em_h2: 0, em_h2_status: ok, stable_h2_status: ok, n_ref_stable_h2: 1, match_credit_stable_h2: 0}
       "t2:2": {generation_status: completed, parse_status: invalid, parse_reason: unterminated, n_pred_blocks: null, n_ref_blocks: 1, match_credit: null, work_needed: 1, work_remaining: null, jaccard: null, em_h1: 0, em_h2: null, em_h2_status: censored}
       "t3:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "1", work_needed: 2, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: 0, em_h2_status: ok}
-      "t3:1": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 2, match_credit: "1", work_needed: 4, work_remaining: 2, jaccard: "1", em_h1: 0, em_h2: 0, em_h2_status: ok}
+      "t3:1": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 2, match_credit: "1", work_needed: 4, work_remaining: 2, jaccard: "1", em_h1: 0, em_h2: 0, em_h2_status: ok, stable_h2_status: ok, n_ref_stable_h2: 1, match_credit_stable_h2: 1}
       "t3:2": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "22/23", work_needed: 4, work_remaining: 1, jaccard: "1", em_h1: 0, em_h2: null, em_h2_status: censored}
       "t4:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "1", work_needed: 1, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: 0, em_h2_status: ok}
       "t4:1": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 1, n_ref_blocks: 1, match_credit: "0", work_needed: 2, work_remaining: 4, jaccard: "1/2", em_h1: 0, em_h2: 0, em_h2_status: ok}
-      "t4:2": {generation_status: failed, context_length_used: 3, fence: "````", prompt_token_count: null, parse_status: no_prediction, parse_reason: "DummyExpectedError: dummy expected error", n_pred_blocks: null, n_ref_blocks: 1, match_credit: null, work_needed: 2, work_remaining: null, jaccard: null, em_h1: 0, em_h2: 0, em_h2_status: ok}
+      "t4:2": {generation_status: failed, context_length_used: 3, fence: "````", prompt_token_count: null, parse_status: no_prediction, parse_reason: "DummyExpectedError: dummy expected error", n_pred_blocks: null, n_ref_blocks: 1, match_credit: null, work_needed: 2, work_remaining: null, jaccard: null, em_h1: 0, em_h2: 0, em_h2_status: ok, stable_h2_status: no_prediction, n_ref_stable_h2: null, match_credit_stable_h2: null}
       "t4:3": {generation_status: completed, parse_status: invalid, parse_reason: missing_framing_newline, n_pred_blocks: null, n_ref_blocks: 1, match_credit: null, work_needed: 1, work_remaining: null, jaccard: null, em_h1: 0, em_h2: null, em_h2_status: censored}
       "t5:0": {generation_status: skipped, parse_status: no_prediction, parse_reason: context_overflow, n_pred_blocks: null, n_ref_blocks: 1, match_credit: null, work_needed: 1, work_remaining: null, jaccard: null, em_h1: 0, em_h2: null, em_h2_status: censored}
-      "t6:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 0, n_ref_blocks: 0, match_credit: "0", work_needed: 0, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: null, em_h2_status: censored}
+      "t6:0": {generation_status: completed, parse_status: valid, parse_reason: null, n_pred_blocks: 0, n_ref_blocks: 0, match_credit: "0", work_needed: 0, work_remaining: 0, jaccard: "1", em_h1: 1, em_h2: null, em_h2_status: censored, stable_h2_status: censored, n_ref_stable_h2: null, match_credit_stable_h2: null}
     # Pooled values, grouped by the metric_specs([1, 2]) key that produces them.
     # For work_reduction the stored numerator is sum W - sum D.
     pooled:
@@ -41,6 +41,10 @@ conditions:
         edit_precision: {numerator: "799/138", denominator: "12", n_eligible: 14, value: "799/1656"}
         edit_recall: {numerator: "799/138", denominator: "13", n_eligible: 14, value: "799/1794"}
         edit_f1: {numerator: "799/69", denominator: "25", n_eligible: 14, value: "799/1725"}
+      stable_h2:
+        stable_precision_h2: {numerator: "2", denominator: "10", n_eligible: 11, value: "1/5"}
+        stable_recall_h2: {numerator: "2", denominator: "3", n_eligible: 11, value: "2/3"}
+        stable_f1_h2: {numerator: "4", denominator: "13", n_eligible: 11, value: "4/13"}
       fir:
         fir: {numerator: "1", denominator: "3", n_eligible: 3, value: "1/3"}
         no_edit_prevalence: {numerator: "3", denominator: "14", n_eligible: 14, value: "3/14"}
@@ -64,6 +68,10 @@ conditions:
         edit_precision: {numerator: "0", denominator: "0", n_eligible: 18, value: null, reason: "no predicted edit blocks"}
         edit_recall: {numerator: "0", denominator: "17", n_eligible: 18, value: "0"}
         edit_f1: {numerator: "0", denominator: "17", n_eligible: 18, value: "0"}
+      stable_h2:
+        stable_precision_h2: {numerator: "0", denominator: "0", n_eligible: 12, value: null, reason: "no predicted edit blocks"}
+        stable_recall_h2: {numerator: "0", denominator: "3", n_eligible: 12, value: "0"}
+        stable_f1_h2: {numerator: "0", denominator: "3", n_eligible: 12, value: "0"}
       fir:
         fir: {numerator: "0", denominator: "3", n_eligible: 3, value: "0"}
         no_edit_prevalence: {numerator: "3", denominator: "18", n_eligible: 18, value: "1/6"}
@@ -105,6 +113,9 @@ exact_comparison_populations:
   edit_precision: {n_base: 5, n_common_eligible: 5, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 0}
   edit_recall: {n_base: 5, n_common_eligible: 5, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 0}
   edit_f1: {n_base: 5, n_common_eligible: 5, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 0}
+  stable_precision_h2: {n_base: 5, n_common_eligible: 3, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 2}
+  stable_recall_h2: {n_base: 5, n_common_eligible: 3, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 2}
+  stable_f1_h2: {n_base: 5, n_common_eligible: 3, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 2}
   fir: {n_base: 5, n_common_eligible: 1, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 4}
   no_edit_prevalence: {n_base: 5, n_common_eligible: 5, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 0}
   work_reduction: {n_base: 5, n_common_eligible: 4, exact_filter: 10, not_valid_a: 3, not_valid_b: 3, ineligible: 1}

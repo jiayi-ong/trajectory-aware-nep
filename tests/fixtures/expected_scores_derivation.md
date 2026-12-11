@@ -1,5 +1,52 @@
 # Hand derivation of `expected_scores.yaml`
 
+## Metric 6 extension: proposed `retention_v1` at k=2
+
+These are simulated CI trajectories, not measured model performance. The
+target is state `a+1`; `k=2` additionally requires state `a+2`. We first
+compare each immediate reference block to the current-to-`a+2` diff. Only the
+same operation, current span and exact payload counts as retained. Predicted
+blocks are then matched to this filtered reference set; all predicted blocks
+remain in the precision denominator. This is the explicit proposed policy in
+`docs/superpowers/plans/2026-12-02-stable-f1.md`.
+
+Six of the 18 anchors have only one future state and are censored: `t1:5`,
+`t2:2`, `t3:2`, `t4:3`, `t5:0`, `t6:0`. Of the 12 observed k=2 anchors, `t4:2`
+has a failed generation in the cap3 arm, leaving 11 valid eligible anchors.
+
+| cap3 anchor | immediate reference blocks | stable blocks | predicted blocks | stable match credit | reason for the stable count |
+|---|---:|---:|---:|---:|---|
+| t1:0 | 1 | 1 | 1 | 1 | `dropna()` remains in the next state |
+| t1:1 | 0 | 0 | 0 | 0 | no immediate edit |
+| t1:2 | 0 | 0 | 1 | 0 | no immediate edit |
+| t1:3 | 1 | 0 | 1 | 0 | `head()` replacement is followed by another change at that site |
+| t1:4 | 1 | 0 | 1 | 0 | `dropna()` is replaced by `fillna(0)` |
+| t2:0 | 1 | 0 | 1 | 0 | the next diff merges/changes the insertion at that anchor |
+| t2:1 | 2 | 1 | 1 | 0 | the `Ridge(1.0)` replacement survives; the other block changes |
+| t3:0 | 1 | 0 | 1 | 0 | the final-newline change does not persist |
+| t3:1 | 2 | 1 | 1 | 1 | the CSV filename replacement survives; blank-line change does not |
+| t4:0 | 1 | 0 | 1 | 0 | `plt.show()` is changed at the same site |
+| t4:1 | 1 | 0 | 1 | 0 | the plot-line change is followed by a changed block at that site |
+| **Total** | **11** | **3** | **10** | **2** | 11 valid, observed anchors |
+
+Thus cap3 stable precision is `2/10 = 1/5`, stable recall is `2/3`, and
+stable F1 is `2×2/(10+3) = 4/13`. Immediate edit F1 on these **same** 11
+anchors is `2×(29/6)/(10+11) = 29/63` (about 46.03%); its target set is
+different by definition, so the two values describe different questions.
+The no-change arm has 12 valid observed anchors (including `t4:2`), no
+predicted blocks, and the same three stable reference blocks: precision is
+undefined (`0/0`), recall `0/3`, F1 `0/3`. The exact-context comparison
+keeps eight anchors, five valid in both arms and only three with k=2 follow-up
+(`t1:2`, `t1:3`, `t1:4`); these produce the three added metric-6 population
+rows in `expected_scores.yaml`.
+
+The fixture's `t2:0`, `t4:0` and `t4:1` illustrate a limitation of whole-block
+persistence: an original line effect may still be intuitively useful even
+when a later adjacent edit changes the extracted block. Team review must
+decide whether to replace this conservative rule with line-level alignment.
+
+---
+
 Every expected value in `expected_scores.yaml` is derived below by hand from the
 metric definitions in `docs/project-context.md` ("Shared notation", metrics 1–5)
 and the diff, match and parser policy in spec §7.3 and §8.1–8.4. No package code

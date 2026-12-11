@@ -147,7 +147,7 @@ def test_metric_specs_populations() -> None:
     assert [(s.key, s.population) for s in specs] == [
         ("em_h1", "scheduled"), ("em_h1_valid_only", "valid"),
         ("em_h2", "scheduled"), ("em_h2_valid_only", "valid"), ("jaccard", "valid"),
-        ("edit", "valid"), ("fir", "valid"), ("work", "valid"),
+        ("edit", "valid"), ("stable_h2", "valid"), ("fir", "valid"), ("work", "valid"),
     ]
     df = pd.DataFrame({"is_valid": [True, False], "em_h2": [1, 0], "em_h2_status": ["ok", "ok"]})
     assert list(specs[2].fn(df)) == ["em_h2"]

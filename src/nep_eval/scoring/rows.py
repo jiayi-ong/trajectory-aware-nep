@@ -6,6 +6,7 @@ from nep_eval.diffs import Block, extract_blocks, line_work
 from nep_eval.matching import match_blocks
 from nep_eval.metrics.exact_match import exact_match
 from nep_eval.metrics.jaccard import line_jaccard
+from nep_eval.metrics.stable_f1 import STABLE_K, stable_evidence
 from nep_eval.parsing import parse_fenced_v1
 from nep_eval.scoring.columns import RECORD_FIELDS
 
@@ -219,4 +220,15 @@ def score_row(
     # Metrics 2-5 evidence.
     evidence, pred_blocks, ref_blocks, pairs = _evidence_columns(current, target, predicted, is_valid)
     row.update(evidence)
+    if item.available_follow_up < STABLE_K:
+        row.update(stable_h2_status="censored", n_ref_stable_h2=None,
+                   match_credit_stable_h2=None)
+    elif not is_valid:
+        row.update(stable_h2_status="no_prediction", n_ref_stable_h2=None,
+                   match_credit_stable_h2=None)
+    else:
+        n_stable, credit = stable_evidence(current, target, predicted,
+                                           [trajectory.content(a + 2)])
+        row.update(stable_h2_status="ok", n_ref_stable_h2=n_stable,
+                   match_credit_stable_h2=credit)
     return row, _block_rows(item, pred_blocks, ref_blocks, pairs)

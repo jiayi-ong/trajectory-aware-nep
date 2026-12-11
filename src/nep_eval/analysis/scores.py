@@ -45,6 +45,8 @@ def score_table(
                     "condition_id": condition_id, "metric": name,
                     "estimate": interval.estimate, "lower": interval.lower,
                     "upper": interval.upper, "n_eligible": full[name].n_eligible,
+                    "numerator": full[name].numerator,
+                    "denominator": full[name].denominator,
                     "n_replicates": interval.n_replicates, "n_undefined": interval.n_undefined,
                     "status": interval.status, "reason": interval.reason,
                     "n_clusters": n_clusters, "cluster_unit": cluster_unit,

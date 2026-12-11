@@ -11,7 +11,8 @@ from nep_eval.analysis.pairing import assert_same_schedule
 from nep_eval.config import InferenceConfig, ScoringConfig, load_config
 
 # provenance.json keys that must be equal across all processed dirs of one analysis.
-SAME_PROVENANCE_KEYS = ("dataset_sha", "parser_version", "diff_version", "match_version")
+SAME_PROVENANCE_KEYS = ("dataset_sha", "parser_version", "diff_version", "match_version",
+                        "retention_version", "stable_k")
 
 
 @dataclass(frozen=True)

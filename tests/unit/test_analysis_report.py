@@ -39,11 +39,11 @@ from nep_eval.analysis.conditions import (
     load_condition,
     load_processed,
 )
-from nep_eval.analysis.figures import write_histogram
+from nep_eval.analysis.figures import write_histogram, write_stability_figure
 from nep_eval.analysis.inspect import show_case
 from nep_eval.analysis.scores import score_table
 from nep_eval.analysis.specs import MetricSpec, metric_specs
-from nep_eval.analysis.tables import breakdown, performance_table
+from nep_eval.analysis.tables import breakdown, performance_table, stability_diagnostics
 from nep_eval.config import AnalysisConfig, ComparisonConfig, ScoringConfig, save_config
 from nep_eval.inference.main import run_inference
 from nep_eval.metrics.edit_f1 import pooled_edit
@@ -53,7 +53,8 @@ from test_scoring import scoring_config
 
 EDIT = MetricSpec("edit", pooled_edit, "valid")
 SAME_PROVENANCE = {"dataset_sha": "sha0", "parser_version": "fenced_v1",
-                   "diff_version": "diff_v1", "match_version": "match_v1"}
+                   "diff_version": "diff_v1", "match_version": "match_v1",
+                   "retention_version": "retention_v1", "stable_k": 2}
 
 
 def hand_condition(condition_id: str) -> pd.DataFrame:
@@ -80,6 +81,9 @@ def hand_condition(condition_id: str) -> pd.DataFrame:
         "match_credit": match,
         "n_pred_blocks": n_pred,
         "n_ref_blocks": [1, 1, 0, 1],
+        "stable_h2_status": ["ok", "ok", "ok", "ok"],
+        "n_ref_stable_h2": [1, 0, 0, 1],
+        "match_credit_stable_h2": [0.0 if condition_id == "cB" else 1.0, 0.0, 0.0, 0.5],
         "work_needed": [1, 2, 0, 2],
         "work_remaining": [0, 2, 0, 1],
         "requested_context_cap": [2, 2, 2, 2],
@@ -98,6 +102,10 @@ def hand_condition(condition_id: str) -> pd.DataFrame:
         frame.loc[~frame["is_valid"], column] = pd.NA
     frame["n_pred_blocks"] = frame["n_pred_blocks"].astype("Int64")
     frame.loc[~frame["is_valid"], "n_pred_blocks"] = pd.NA
+    frame["n_ref_stable_h2"] = frame["n_ref_stable_h2"].astype("Int64")
+    frame["match_credit_stable_h2"] = frame["match_credit_stable_h2"].astype("Float64")
+    frame.loc[~frame["is_valid"], ["n_ref_stable_h2", "match_credit_stable_h2"]] = pd.NA
+    frame.loc[~frame["is_valid"], "stable_h2_status"] = "no_prediction"
     return frame
 
 
@@ -282,6 +290,11 @@ def test_analysis_hand_values(tmp_path: Path) -> None:
     assert scores.loc[("cA", "edit_f1"), "n_eligible"] == 4
     assert scores.loc[("cB", "edit_f1"), "estimate"] == 0.0
     assert scores.loc[("cB", "edit_f1"), "n_eligible"] == 3
+    assert scores.loc[("cA", "stable_f1_h2"), "estimate"] == pytest.approx(3 / 5)
+    assert scores.loc[("cA", "stable_f1_h2"), "n_eligible"] == 4
+    assert scores.loc[("cA", "stable_f1_h2"), "numerator"] == 3
+    assert scores.loc[("cA", "stable_f1_h2"), "denominator"] == 5
+    assert scores.loc[("cB", "stable_f1_h2"), "estimate"] == 0.0
     assert scores.loc[("cA", "em_h1"), "estimate"] == pytest.approx(0.5)
     assert scores.loc[("cB", "em_h1"), "estimate"] == pytest.approx(0.25)
     assert scores.loc[("cB", "em_h1"), "valid"] == 3
@@ -297,6 +310,7 @@ def test_analysis_hand_values(tmp_path: Path) -> None:
     exclusions = ["n_base", "n_common_eligible", "n_excluded_exact_filter",
                   "n_excluded_not_valid_a", "n_excluded_not_valid_b", "n_excluded_ineligible"]
     assert tuple(up_f1[exclusions]) == (3, 3, 0, 0, 1, 0)
+    assert comps.loc[("ab_up_to", "stable_f1_h2"), "estimate_diff"] == pytest.approx(2 / 3)
     up_em = comps.loc[("ab_up_to", "em_h1")]
     assert up_em["estimate_diff"] == pytest.approx(0.25)
     assert tuple(up_em[exclusions]) == (4, 4, 0, 0, 0, 0)
@@ -319,6 +333,18 @@ def test_analysis_hand_values(tmp_path: Path) -> None:
     assert perf.loc["cA", "median_batch_latency_s"] == pytest.approx(3.0)
     assert perf.loc["cA", "generated_tokens_per_s"] == pytest.approx(40 / 6)
     assert perf.loc["cA", "status"] == "ok"
+
+
+def test_stability_diagnostic_denominators_and_figure(tmp_path: Path) -> None:
+    """The synthetic rows expose the population, retained blocks and pooled denominator."""
+    table = stability_diagnostics({"cA": hand_condition("cA"), "cB": hand_condition("cB")})
+    a = table.set_index("condition_id").loc["cA"]
+    assert (a["scheduled"], a["valid"], a["eligible_h2"]) == (4, 4, 4)
+    assert (a["immediate_reference_blocks"], a["stable_reference_blocks"]) == (3, 2)
+    assert (a["stable_f1_numerator"], a["stable_f1_denominator"]) == (3, 5)
+    out = tmp_path / "stability.png"
+    write_stability_figure(table, out)
+    assert out.stat().st_size > 1000
 
 
 def test_load_condition(tmp_path: Path) -> None:

@@ -1,5 +1,6 @@
 # CI analysis over the three CI conditions. processed_dirs are rebased by the test.
 analysis_id: ci
+report_label: Synthetic CI fixture
 output_root: out/ci
 processed_dirs:
   - out/ci/processed/ci_cap1

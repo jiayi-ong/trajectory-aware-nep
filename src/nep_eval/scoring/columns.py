@@ -31,6 +31,8 @@ PARSE_COLUMNS = {
 QUALITY_COLUMNS = {
     "jaccard": "Float64", "n_pred_blocks": "Int64", "n_ref_blocks": "Int64",
     "match_credit": "Float64", "work_needed": "Int64", "work_remaining": "Int64",
+    "stable_h2_status": "string", "n_ref_stable_h2": "Int64",
+    "match_credit_stable_h2": "Float64",
 }
 
 

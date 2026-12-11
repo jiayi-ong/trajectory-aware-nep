@@ -11,6 +11,7 @@ from nep_eval.metrics.edit_f1 import pooled_edit
 from nep_eval.metrics.exact_match import pooled_em
 from nep_eval.metrics.intervention import pooled_fir
 from nep_eval.metrics.jaccard import pooled_jaccard
+from nep_eval.metrics.stable_f1 import pooled_stable
 from nep_eval.metrics.work import pooled_work
 
 
@@ -57,6 +58,7 @@ def metric_specs(em_horizons: list[int]) -> list[MetricSpec]:
                                 partial(_only, fn=em, key=f"em_h{h}_valid_only"), "valid"))
     specs.append(MetricSpec("jaccard", pooled_jaccard, "valid"))
     specs.append(MetricSpec("edit", pooled_edit, "valid"))
+    specs.append(MetricSpec("stable_h2", pooled_stable, "valid"))
     specs.append(MetricSpec("fir", pooled_fir, "valid"))
     specs.append(MetricSpec("work", pooled_work, "valid"))
     return specs
