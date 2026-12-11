@@ -1,0 +1,6 @@
+statistic,count
+distinct texts under more than one edit ID,1439
+edit IDs involved,2924
+... all inside one stream,1363
+... across streams of one developer,76
+... across developers,0
