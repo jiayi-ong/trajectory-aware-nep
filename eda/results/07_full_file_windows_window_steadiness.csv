@@ -1,0 +1,4 @@
+statistic,window streams,large ordinary streams
+p25 relative range,0.0,0.0715
+median relative range,0.0123,0.3748
+p75 relative range,0.0258,0.7421

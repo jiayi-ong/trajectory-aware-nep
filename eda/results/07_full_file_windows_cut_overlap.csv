@@ -1,0 +1,4 @@
+flag,start_cut,end_cut_both,cut_tail
+start_cut,290,10,0
+end_cut_both,10,1069,358
+cut_tail,0,358,546

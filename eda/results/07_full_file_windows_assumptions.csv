@@ -1,0 +1,7 @@
+id,statement,test,exceptions,cases,informs,status
+A07.1,edit_full_file is the whole file: no snapshot starts mid-line relative to a neighbour,section 2,290,37740,DE 03-05 (diffs between full files),holds with exceptions
+A07.2,Window streams keep the file length as variable as large ordinary files do,section 3: window streams steadier than the median ordinary stream,40,41,documentation (window mechanism),fails
+A07.3,No inner snapshot is cut off at its end (DE 02's cut-tail rule),section 4,546,31411,DE 02 (cut tails),fails
+A07.4,Cut tails and windows are the same defect,"section 4: cut tails that also start mid-line, as a share of cut tails",546,546,DE 02 (one rule or two),fails
+A07.5,Every stream transition compares two texts with the same window start,section 5,359,34194,DE 03-05 (diffs),fails
+A07.6,y0 and S0 have the same window start,section 5,74,4661,notebook 04 (y0 as state 0),fails
