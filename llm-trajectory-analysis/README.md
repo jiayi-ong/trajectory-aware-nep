@@ -8,10 +8,11 @@ This area runs the trajectory analysis of [`docs/llm-assisted-trajectory-analysi
 |---|---|
 | `configs/` | Run configs. `example.yaml` is the commented template. |
 | `scripts/run.py` | The only entry point. It runs one stage of one run. |
-| `notebooks/run_report.ipynb` | Report template in 13 parts (see [The report notebook](#the-report-notebook)). It reads only `results/<run_id>/`. |
+| `notebooks/run_report.ipynb` | Report template in 13 parts (see [The report notebook](#the-report-notebook)). It reads only `results/<run_id>/`, or its `cumulative/` folder. |
 | `results/<run_id>/` | Aggregate tables, run metadata and the cross-trajectory report, plus `boundary_points.csv`: one row of numeric features per labelled transition. These can be committed. |
+| `results/<run_id>/cumulative/` | The same tables for every run up to this one, each trajectory once (see [Pooling runs](#pooling-runs)). These can be committed. |
 | `findings/<run_id>.md` | The researcher's interpretation of a run. |
-| `../src/nep_traj_analysis/` | The package: decoding, validation, sampling, measures, prompts, requests, statistics, discrimination tests and stages. |
+| `../src/nep_traj_analysis/` | The package: decoding, validation, sampling, measures, prompts, requests, statistics, discrimination tests, pooling and stages. |
 | `../outputs/llm-trajectory-analysis/<run_id>/` | Raw run outputs: row-level, code-bearing and large files. This folder is gitignored and is never committed. |
 
 ## Setup
@@ -51,10 +52,28 @@ Read a few files in `prompts/` after `prepare`, before you spend money on `annot
 | `prepare` | none | `columns.csv`, `validation_flags.csv`, `groups.csv`, `snapshots.csv`, `transitions.csv`, `prompts/<file_key>.txt`, `run.log` | `columns.csv`, `validation_summary.csv`, `run_metadata.yaml` |
 | `annotate` | one per sampled trajectory | `responses.jsonl`, the five `llm_*.csv` tables, `reports/<file_key>.md` | the `annotate` section of `run_metadata.yaml` |
 | `synthesize` | one | `synthesis_prompt.txt`, `synthesis_responses.jsonl` | the aggregate tables, `boundary_points.csv`, `cross_trajectory_report.md` |
+| `pool` (optional) | none | a line in `run.log` | `cumulative/`: the aggregate tables, `boundary_points.csv` and `pool_metadata.yaml`, for every run up to this one |
 
 `run_metadata.yaml` is written to both folders. It holds the full config, the git commit, the dataset checksums, the rule and prompt versions, and a summary of each stage.
 
 Running `prepare` alone with `coverage_ratio: 1.0` gives the deterministic tables for every eligible trajectory at no cost.
+
+## Pooling runs
+
+`--stage pool` recomputes the results tables on all runs to date as one sample, and writes them to `results/<run_id>/cumulative/`. It makes no API calls. Run it after `annotate`, with the config of the newest run:
+
+```
+uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-analysis/configs/run_0002.yaml --stage pool
+```
+
+- **Which runs.** Every run in the raw output folder whose run ID sorts at or before this one, so a pool never changes when later runs are added. The results folders can't simply be merged: their tables are aggregates, from which a trajectory sampled twice can't be removed. So the pool reads the raw run folders, which must be present on the machine.
+- **Only runs that measured the same way.** A run is pooled only if it matches this run's dataset version, eligibility settings (`min_snapshots`, `max_trajectory_chars`, `strata_edges`), rule and vocabulary versions, trajectory prompt and its hash, model and effort. Coverage, seed and budget may differ. Any other run, or one that hasn't finished `annotate`, is skipped; the log and `pool_metadata.yaml` say why.
+- **Each trajectory once.** A trajectory sampled by several runs keeps the answer of the earliest run whose latest answer is `ok`. Without one, it keeps the latest run's answer. `pool_metadata.yaml` lists these trajectories and the run kept for each.
+- **The weights still hold.** Each run draws a simple random sample within each stratum, from the same eligible trajectories. Within a stratum, no trajectory is more likely than another to be in the union, so the response-adjusted weights (`N_h / n_ok,h`) apply to the pooled sample unchanged.
+- **Cost** in `cost_summary.csv` counts every annotate call of every pooled run, including the calls on trajectories sampled twice.
+- **No synthesis.** The pool has no cross-trajectory report: the synthesis model interprets one run at a time.
+- **Provenance.** `pool_metadata.yaml` records the git commit, and whether the repository had uncommitted changes when the stage started. Run it from a clean, committed tree for a traceable record.
+- Like the other stages, `pool` refuses to overwrite: delete `cumulative/` to redo it.
 
 ## Resuming and stopping
 
@@ -72,7 +91,7 @@ Prompts live in `src/nep_traj_analysis/prompts/<name>/`. Every answer is checked
 
 ## The report notebook
 
-`notebooks/run_report.ipynb` has 13 parts:
+`notebooks/run_report.ipynb` has 13 parts. Set `SCOPE` in its first code cell: `"run"` shows one run's sample, and `"cumulative"` shows the pool of [Pooling runs](#pooling-runs). In the cumulative view, part 1 lists the pooled runs, and parts 9, 10 and 12 leave out the synthesis model's text.
 
 1. Run overview: the config, the data and the cost.
 2. Data validation: how often each rule fires, and out of what.
@@ -93,13 +112,14 @@ Prompts live in `src/nep_traj_analysis/prompts/<name>/`. Every answer is checked
 - Transitions of one trajectory are not independent. The 95% intervals therefore come from a trajectory bootstrap (`nep_eval.analysis.bootstrap`), which resamples whole trajectories `N_BOOT` times from the seed `SEED`; both are set in the notebook's first cell.
 - Mann-Whitney p-values (part 6) and likelihood-ratio p-values (part 7) are also shown, with Holm adjustment. They assume independent transitions, so here they are too small.
 - Part 7 combines each pair in a logistic regression and scores it leave-one-trajectory-out, so a two-feature model is not favored just because it fits its own data.
-- The tests describe the answered sample, unweighted. With few trajectories (21 in run_0001), the intervals are wide.
+- The tests describe the answered sample, unweighted. With few trajectories (21 in run_0001, 79 in run_0002's cumulative view), the intervals are wide.
 
 ## What may be committed
 
 - `results/<run_id>/`: aggregate tables, run metadata and the cross-trajectory report. A check at write time refuses any table with code, model rationales or row-level IDs. **Review `cross_trajectory_report.md` before committing it.** It contains model prose: the prompt forbids quoting code, but nothing guarantees that.
 - `results/<run_id>/boundary_points.csv` is the one per-transition table. It holds only the group ID, the model's boundary label and the numeric features of each labelled transition: no transition ID, no code and no prose. The same write-time check applies. It is never sent to the synthesis model and does not appear in the report.
-- `notebooks/<run_id>_report.ipynb`: an executed copy of the report template. It reads only the results folder, so its outputs are aggregates, plus the part 7 scatter plots of `boundary_points.csv`.
+- `results/<run_id>/cumulative/`: the same tables for the pool, checked the same way, plus `pool_metadata.yaml`. It has no model prose.
+- `notebooks/<run_id>_report.ipynb` and `notebooks/<run_id>_cumulative_report.ipynb`: executed copies of the report template, in the run and cumulative views. They read only the results folder, so their outputs are aggregates, plus the part 7 scatter plots of `boundary_points.csv`.
 - `findings/<run_id>.md`: the researcher's interpretation.
 
 Never commit the raw folder, data, credentials or the per-trajectory reports, which contain code-derived prose. A scratch run's results folder can simply be deleted.
@@ -107,6 +127,6 @@ Never commit the raw folder, data, credentials or the per-trajectory reports, wh
 ## Keeping a run
 
 1. Run the three stages.
-2. Copy `notebooks/run_report.ipynb` to `notebooks/<run_id>_report.ipynb`, set `RUN_ID`, and run it.
+2. Copy `notebooks/run_report.ipynb` to `notebooks/<run_id>_report.ipynb`, set `RUN_ID`, and run it. For the cumulative view, run `pool`, then save a copy with `SCOPE = "cumulative"` as `notebooks/<run_id>_cumulative_report.ipynb`.
 3. Write `findings/<run_id>.md` using the five sections of [`eda/README.md`](../eda/README.md#findings-files): question, data read, observations, interpretation, and implications for data engineering. This keeps observation separate from interpretation.
 4. Review `results/<run_id>/cross_trajectory_report.md`, then commit the results folder, the notebook copy and the findings file.

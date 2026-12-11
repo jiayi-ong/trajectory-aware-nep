@@ -408,6 +408,15 @@ The synthesis call (section 6.10) reads the free-text descriptions and proposes 
    The model reports no counts. If the prompt would exceed the context window, the stage stops with a clear error. The raw response goes to `synthesis_responses.jsonl` in the raw folder.
 3. **`cross_trajectory_report.md`** (results folder) embeds the statistics tables verbatim, followed by the synthesis sections, clearly labeled as LLM interpretation. Drill-down references name group IDs and the matching `file_key`. The per-trajectory reports themselves stay in the raw folder, which is local.
 
+### 6.10a Stage `pool` (amended 2026-12-10)
+
+An optional stage, with no API calls, that gives the report a cumulative view: the results tables recomputed on every run up to and including this one, as one sample. Committed results can't be merged for this: they are aggregates, from which a trajectory sampled by two runs can't be removed. The stage therefore reads the raw folders.
+
+1. **Select runs.** Every raw run folder whose run ID sorts at or before this run's. A run is pooled only if it has finished `annotate` and matches this run in the dataset version, `min_snapshots`, `max_trajectory_chars`, `strata_edges`, the rule and vocabulary versions, the trajectory prompt name and hash, the model and the effort. Other runs are skipped and recorded with the reason. This run must have finished `annotate`.
+2. **Each trajectory once.** A group sampled by several runs keeps the rows and answer of the earliest run whose latest answer is `ok`. Without one, it keeps the latest run with any answer, and otherwise the latest run that sampled it. `sampled` is the union of the runs' samples; the runs' populations (`group_id`, `eligible`, `stratum`) must be identical.
+3. **Same statistics.** The step 1 tables of section 6.10 and `boundary_points.csv` are computed by the same code as `synthesize`. The weights of section 6.3 still apply: each run is a stratified simple random sample of the same eligible population, so within a stratum no group is more likely than another to be in the union, and `N_h / n_ok,h` is computed on the pooled answered groups. `cost_summary` counts every annotate attempt of every pooled run.
+4. **Write** `results/<run_id>/cumulative/`: the tables, `boundary_points.csv` and `pool_metadata.yaml` (pooled runs with their sample, answered and supplied counts and cost, skipped runs, duplicate groups and the run kept, the shared settings, provenance). There is no synthesis call and no report. The stage refuses if the folder exists, and changes no run folder.
+
 ### 6.11 Run folders, metadata and what may be committed
 
 Every run has two folders with the same `<run_id>`:
@@ -428,6 +437,8 @@ llm-trajectory-analysis/results/<run_id>/        # CONSOLIDATED: aggregates, plu
   reversals.csv  boundary_features.csv  boundary_points.csv  formatting_rules.csv  formatting_aspects.csv
   outcome_relations.csv  recommendation_actions.csv  uncertainty.csv  cost_summary.csv
   cross_trajectory_report.md
+  cumulative/                                    # optional, written by stage pool (section 6.10a)
+    pool_metadata.yaml  validation_summary.csv  boundary_points.csv  <the step 1 tables>
 ```
 
 **`run_metadata.yaml`** is the one file that describes the run. `run_files.py` writes the same content to both folders.
@@ -459,7 +470,7 @@ stages:                         # each stage adds its own section when it finish
 
 ### 6.12 Report notebook
 
-`llm-trajectory-analysis/notebooks/run_report.ipynb` is a template. Its first cell sets `RUN_ID`. It reads **only** `llm-trajectory-analysis/results/<RUN_ID>/`, so anyone with the repository can run it without raw data. Its saved outputs are aggregates, plus the per-transition scatter plots of `boundary_points.csv` (amended 2026-12-03). To keep a run, save an executed copy as `notebooks/<run_id>_report.ipynb` and commit it with the results folder. The researcher writes the interpretation in `findings/<run_id>.md`, using `eda/README.md`'s five sections, which keeps observation separate from interpretation.
+`llm-trajectory-analysis/notebooks/run_report.ipynb` is a template. Its first cell sets `RUN_ID`. It reads **only** `llm-trajectory-analysis/results/<RUN_ID>/`, so anyone with the repository can run it without raw data. Its saved outputs are aggregates, plus the per-transition scatter plots of `boundary_points.csv` (amended 2026-12-03). To keep a run, save an executed copy as `notebooks/<run_id>_report.ipynb` and commit it with the results folder. (Amended 2026-12-10: the first cell also sets `SCOPE`. `"cumulative"` reads `results/<RUN_ID>/cumulative/` (section 6.10a) instead; parts 9, 10 and 12 then omit the synthesis text, which exists per run only. An executed copy of that view is saved as `notebooks/<run_id>_cumulative_report.ipynb`.) The researcher writes the interpretation in `findings/<run_id>.md`, using `eda/README.md`'s five sections, which keeps observation separate from interpretation.
 
 Each cell answers one question, with a Markdown heading and a table or a simple matplotlib figure. Interpretation goes in the findings file, not the code.
 
@@ -484,12 +495,13 @@ Each cell answers one question, with a Markdown heading and a table or a simple 
 uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-analysis/configs/example.yaml --stage prepare
 uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-analysis/configs/example.yaml --stage annotate
 uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-analysis/configs/example.yaml --stage synthesize
+uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-analysis/configs/example.yaml --stage pool   # optional (6.10a)
 ```
 
 **Portability rules**
 - **Paths.** Only `pathlib` is used. Relative config paths are resolved against the repository root, which is found from the package location, so the working directory does not matter.
 - **Encoding and line endings.** Every text read and write uses `encoding="utf-8"`, because the Windows default code page would corrupt code text. Text files are written with `newline="\n"`.
-- **Prompt hashes.** Prompt files are normalized from CRLF to LF before hashing and sending. With `core.autocrlf=true`, which is set on the development machine, Windows checks them out with CRLF. Without normalization, the hashes and prompts would differ across systems, and a run started on one could not be resumed on the other.
+- **Prompt hashes.** Prompt files are normalized from CRLF to LF before hashing and sending. With `core.autocrlf=true`, which is set on the development machine, Windows checks them out with CRLF. Without normalization, the hashes and prompts would differ across systems, and a run started on one could not be resumed on the other. For the same reason, the committed `cross_trajectory_report.md` is normalized from CRLF to LF when the notebook loads it (amended 2026-12-10); before, its sections could not be found in a Windows checkout.
 - **File names.** Per-group file names use `file_key = "g_" + sha256(group_id)[:16]`. This avoids characters that Windows forbids, reserved names such as `CON`, collisions that differ only in case (macOS and Windows file systems ignore case by default), and long paths. The mapping is kept in `groups.csv`.
 - **Threads, not processes.** This avoids the spawn and fork differences between systems.
 - **Credentials.** The SDK reads `ANTHROPIC_API_KEY`, or a profile from `ant auth login`, the same way on both systems.
