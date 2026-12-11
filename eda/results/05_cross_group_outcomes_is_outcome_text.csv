@@ -1,0 +1,6 @@
+category,is_outcome=False,is_outcome=True,all
+1 equals y0,1,0,1
+2 equals y0 without the completion,84,839,923
+3 contains the completion,309,11,320
+4 other,7612,162,7774
+all,8006,1012,9018

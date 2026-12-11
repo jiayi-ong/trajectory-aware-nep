@@ -1,0 +1,10 @@
+id,statement,test,exceptions,cases,informs,status
+A05.1,"On a shared snapshot whose holders all have an own value, each field's copies are a permutation of those values",section 2: snapshots failing in any field,7,4117,DE 01 (where outcome values come from),holds with exceptions
+A05.2,A shared row carries its own group's outcome_full_file,section 1: rows of groups with an own value,10349,16772,DE 01 (reading the outcome from any row),fails
+A05.3,The four outcome fields of a shared copy come from the same holder,section 3: two-holder snapshots,2985,3391,DE 01 (keeping a row's fields together),fails
+A05.4,A non-own y0 on a shared copy is the own y0 of another holder of the snapshot,section 4: testable copies (copies on snapshots where a holder lacks an own value left out),6,7017,lead 1 (d),holds with exceptions
+A05.5,Elimination returns the hidden own y0,section 5a,16,9155,DE 01 (recovery rule),holds with exceptions
+A05.6,Every group without an own y0 can be recovered by elimination,section 5b: groups not recovered,272,1170,DE 01 (groups with an unknown outcome),fails
+A05.7,A marked snapshot equals another group's y0,section 6: marked snapshots equal to no own y0 in their stream,2726,2727,lead 5,fails
+A05.8,A marked snapshot is the next completion's y0 without the completion,section 6: testable marked snapshots,173,1012,lead 5,fails
+A05.9,The previous state of every exactly inserted completion is marked,section 6: coverage,40,811,lead 5,fails
