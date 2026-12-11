@@ -1,0 +1,6 @@
+id,statement,test,exceptions,cases,informs,status
+A09.1,Clear returns are one kind of event (none falls in classes 1-4),section 2,1940,2630,"DE 04, DE 06 (rollback tag, return present)",fails
+A09.2,No clear return comes from a capture fault,"section 2, class 1",701,2630,"DE 02, DE 04",fails
+A09.3,A clear return stays within one file (its return step is not dissimilar),"section 2, class 2",707,2630,"DE 01, notebook 08",fails
+A09.4,A clear return stays within one session,"section 2, class 3",446,2630,DE 04 (sessions),fails
+A09.5,A clear return restores an earlier state exactly,section 1,2625,2630,documentation (approximate returns),fails
