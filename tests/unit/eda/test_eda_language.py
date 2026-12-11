@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from nep_eda.language import even_sample, snapshot_family, vote_family
+from nep_eda.language import even_sample, parse, snapshot_family, vote_family
 
 PYTHON = "import os\n\n\ndef f(x):\n    return x + 1\n\n\nclass A:\n    pass\n"
 JAVASCRIPT = "import fs from 'fs';\n\nfunction f(x) {\n  return x + 1;\n}\nconst g = () => 2;\n"
@@ -40,3 +40,10 @@ def test_vote_family() -> None:
     votes = vote_family(families).set_index("stream_id")
     assert votes["family"].to_dict() == {0: "python", 1: "unknown", 2: "unknown"}
     assert votes.loc[0, ["n_python", "n_js_ts", "n_tie"]].tolist() == [2, 1, 0]
+
+
+def test_parse_returns_root_node() -> None:
+    root = parse("def f():\n    return 1\n", "python")
+    assert root.type == "module"
+    assert root.children[0].type == "function_definition"
+    assert not root.has_error

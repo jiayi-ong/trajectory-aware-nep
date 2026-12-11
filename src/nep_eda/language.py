@@ -18,6 +18,19 @@ _PARSERS = {
 }
 
 
+
+def parse(text: str, grammar: str) -> Node:
+    """Parses a text with one grammar and returns the root node of its syntax tree.
+
+    Args:
+        text: The code text.
+        grammar: "python", "javascript" or "typescript".
+
+    Returns:
+        The root node. Byte offsets in the tree refer to the text's UTF-8 encoding.
+    """
+    return _PARSERS[grammar].parse(text.encode("utf-8")).root_node
+
 def error_key(text: str, grammar: str) -> tuple[float, int]:
     """Measures how badly one grammar fails on a text.
 
