@@ -1,0 +1,9 @@
+metric,property,check,scenario,estimate,lo,hi,verdict,detail
+simulator,P0,"same seed, identical text",exploratory_churn,,,,pass,
+simulator,P0,"other seed, different text",exploratory_churn,,,,pass,
+simulator,P0,developer regenerated alone matches,exploratory_churn,,,,pass,
+simulator,P0,predictions identical on rerun,exploratory_churn,,,,pass,
+simulator,P0,"calibration: snapshots per trajectory, median",exploratory_churn,4.0,,,info,DECODE target 4.0
+simulator,P0,"calibration: pairs per trajectory, mean",exploratory_churn,6.397,,,info,DECODE target 9.19
+simulator,P0,"calibration: trajectories per developer, mean",exploratory_churn,5.614,,,info,DECODE target 5.0
+simulator,P0,calibration: removal share of first edits,exploratory_churn,0.212,,,info,DECODE target 0.214
