@@ -41,3 +41,24 @@ def own_outcomes(rows: pd.DataFrame) -> pd.DataFrame:
     for field in OUTCOME_FIELDS:
         own[field] = own["outcome_completion_id"].map(unique_tuples[field])
     return own
+
+
+def texts_without(text: str, part: str) -> list[str]:
+    """Every text obtained by removing one occurrence of `part` from `text`.
+
+    Used to undo the insertion of a completion: if y0 is a state P with the completion o inserted, then P is one of
+    `texts_without(y0, o)`. Overlapping occurrences each give one result. The list is in order of position.
+
+    Args:
+        text: The text to remove from, such as y0.
+        part: The text to remove, such as the completion.
+
+    Returns:
+        One text per occurrence of `part`; empty when `part` does not occur.
+    """
+    results = []
+    start = text.find(part)
+    while start != -1:
+        results.append(text[:start] + text[start + len(part):])
+        start = text.find(part, start + 1)
+    return results

@@ -1,7 +1,7 @@
 """Tests for nep_eda.outcomes: a group's own outcome fields, read from rows that no other group holds."""
 import pandas as pd
 
-from nep_eda.outcomes import OUTCOME_FIELDS, own_outcomes
+from nep_eda.outcomes import OUTCOME_FIELDS, own_outcomes, texts_without
 
 
 def make_rows(specs: list[tuple[str, str, str | None, str]]) -> pd.DataFrame:
@@ -37,3 +37,9 @@ def test_null_outcome_is_a_value() -> None:
     assert own.loc["g1", "own_status"] == "unique"
     assert pd.isna(own.loc["g1", "outcome"])
     assert own.loc["g1", "outcome_full_file"] == "A"
+
+
+def test_texts_without_removes_each_occurrence_once() -> None:
+    assert texts_without("ab-ab", "ab") == ["-ab", "ab-"]
+    assert texts_without("aaa", "aa") == ["a", "a"]  # overlapping occurrences each count
+    assert texts_without("abc", "x") == []
