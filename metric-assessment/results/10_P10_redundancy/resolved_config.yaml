@@ -1,0 +1,40 @@
+notebook: 10_P10_redundancy
+seed: 20261211
+n_developers: 40
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+- stable_build
+- rollback_heavy
+policies:
+- next_oracle
+- no_change
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 1000
+confidence: 0.95
+extra:
+  n_policies: 16
+  epsilon: 0.005
+  redundant_rho: 0.9

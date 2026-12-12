@@ -1,0 +1,86 @@
+metric,property,check,scenario,estimate,lo,hi,verdict,detail
+content_f1,P9,coverage (paired),exploratory_churn,0.9175,0.8899875028396185,0.9450124971603815,info,SE ratio 0.96
+content_f1,P9,coverage (single),exploratory_churn,0.95,0.9282055052822966,0.9717944947177033,info,SE ratio 1.02
+durability,P9,coverage (paired),exploratory_churn,0.9375,0.9132938540862037,0.9617061459137963,info,SE ratio 0.92
+durability,P9,coverage (single),exploratory_churn,0.9325,0.9074114069744834,0.9575885930255166,info,SE ratio 0.98
+edit_f1,P9,coverage (paired),exploratory_churn,0.92,0.8928706800674989,0.9471293199325012,info,SE ratio 0.95
+edit_f1,P9,coverage (single),exploratory_churn,0.9325,0.9074114069744834,0.9575885930255166,info,SE ratio 0.99
+exact_match,P9,coverage (paired),exploratory_churn,0.935,0.910347413928758,0.9596525860712422,info,SE ratio 1.01
+exact_match,P9,coverage (single),exploratory_churn,0.955,0.9342695875583721,0.9757304124416278,info,SE ratio 1.08
+exact_within,P9,coverage (paired),exploratory_churn,0.9375,0.9132938540862037,0.9617061459137963,info,SE ratio 0.96
+exact_within,P9,coverage (single),exploratory_churn,0.9325,0.9074114069744834,0.9575885930255166,info,SE ratio 1.04
+fir,P9,coverage (paired),exploratory_churn,0.965,0.9466220240505109,0.9833779759494891,info,SE ratio 1.03
+fir,P9,coverage (single),exploratory_churn,0.9575,0.9373273080626309,0.9776726919373692,info,SE ratio 1.05
+future_at_w,P9,coverage (paired),exploratory_churn,0.9325,0.9074114069744834,0.9575885930255166,info,SE ratio 0.95
+future_at_w,P9,coverage (single),exploratory_churn,0.95,0.9282055052822966,0.9717944947177033,info,SE ratio 0.96
+lead,P9,coverage (paired),exploratory_churn,0.93,0.9044852983556539,0.9555147016443462,info,SE ratio 0.98
+lead,P9,coverage (single),exploratory_churn,0.915,0.8871118304652313,0.9428881695347687,info,SE ratio 0.99
+line_burden,P9,coverage (paired),exploratory_churn,0.95,0.9282055052822966,0.9717944947177033,info,SE ratio 0.99
+line_burden,P9,coverage (single),exploratory_churn,0.9225,0.8957616847950362,0.9492383152049638,info,SE ratio 0.95
+line_jaccard,P9,coverage (paired),exploratory_churn,0.9475,0.925196693070309,0.969803306929691,info,SE ratio 1.03
+line_jaccard,P9,coverage (single),exploratory_churn,0.9475,0.925196693070309,0.969803306929691,info,SE ratio 1.02
+location_f1,P9,coverage (paired),exploratory_churn,0.925,0.8986608656178682,0.9513391343821319,info,SE ratio 0.96
+location_f1,P9,coverage (single),exploratory_churn,0.935,0.910347413928758,0.9596525860712422,info,SE ratio 0.99
+rollback_at_h,P9,coverage (paired),exploratory_churn,0.9175,0.8899875028396185,0.9450124971603815,info,SE ratio 0.93
+rollback_at_h,P9,coverage (single),exploratory_churn,0.9275,0.9015686001149186,0.9534313998850814,info,SE ratio 0.97
+stable_f1,P9,coverage (paired),exploratory_churn,0.935,0.910347413928758,0.9596525860712422,info,SE ratio 0.95
+stable_f1,P9,coverage (single),exploratory_churn,0.9325,0.9074114069744834,0.9575885930255166,info,SE ratio 0.99
+terminal_f1,P9,coverage (paired),exploratory_churn,0.94,0.9162513158259241,0.9637486841740758,info,SE ratio 1.01
+terminal_f1,P9,coverage (single),exploratory_churn,0.95,0.9282055052822966,0.9717944947177033,info,SE ratio 1.03
+unnecessary_lines,P9,coverage (paired),exploratory_churn,0.92,0.8928706800674989,0.9471293199325012,info,SE ratio 0.92
+unnecessary_lines,P9,coverage (single),exploratory_churn,0.9325,0.9074114069744834,0.9575885930255166,info,SE ratio 0.98
+work_reduction,P9,coverage (paired),exploratory_churn,0.95,0.9282055052822966,0.9717944947177033,info,SE ratio 0.98
+work_reduction,P9,coverage (single),exploratory_churn,0.9275,0.9015686001149186,0.9534313998850814,info,SE ratio 0.93
+worsening_rate,P9,coverage (paired),exploratory_churn,0.94,0.9162513158259241,0.9637486841740758,info,SE ratio 0.99
+worsening_rate,P9,coverage (single),exploratory_churn,0.955,0.9342695875583721,0.9757304124416278,info,SE ratio 1.01
+exact_match,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0193; weighting gap -0.0147; max influence 0.38 SE
+line_jaccard,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0011; weighting gap 0.0029; max influence 0.28 SE
+edit_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0132; weighting gap 0.0008; max influence 0.32 SE
+location_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0132; weighting gap 0.0005; max influence 0.31 SE
+content_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0105; weighting gap 0.0013; max influence 0.29 SE
+fir,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.7765861745497115,,,info,MDE 0.0687; weighting gap 0.0059; max influence 0.31 SE
+unnecessary_lines,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.3911225005946351,,,info,MDE 0.2730; weighting gap 0.0288; max influence 0.41 SE
+work_reduction,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0319; weighting gap 0.0073; max influence 0.26 SE
+worsening_rate,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0197; weighting gap 0.0131; max influence 0.31 SE
+stable_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0141; weighting gap 0.0010; max influence 0.39 SE
+future_at_w,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0186; weighting gap 0.0076; max influence 0.22 SE
+exact_within,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0240; weighting gap -0.0093; max influence 0.48 SE
+terminal_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0075; weighting gap -0.0521; max influence 0.56 SE
+lead,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0157; weighting gap 0.0129; max influence 0.22 SE
+durability,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0171; weighting gap 0.0098; max influence 0.24 SE
+rollback_at_h,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.31442800585234776,,,info,MDE 0.0176; weighting gap -0.0064; max influence 0.34 SE
+line_burden,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0190; weighting gap -0.0164; max influence 0.35 SE
+exact_match,P9,design effect,exploratory_churn,1.1627340405438114,,,info,ICC 0.005
+line_jaccard,P9,design effect,exploratory_churn,2.6207620600779764,,,info,ICC 0.046
+edit_f1,P9,design effect,exploratory_churn,1.3954477887668582,,,info,ICC 0.012
+location_f1,P9,design effect,exploratory_churn,1.3666392235570786,,,info,ICC 0.011
+content_f1,P9,design effect,exploratory_churn,1.5575232246386304,,,info,ICC 0.017
+fir,P9,design effect,exploratory_churn,1.2189144715099232,,,info,ICC 0.099
+unnecessary_lines,P9,design effect,exploratory_churn,0.7786728825358056,,,info,ICC -0.100
+work_reduction,P9,design effect,exploratory_churn,1.2394579480716748,,,info,ICC 0.007
+worsening_rate,P9,design effect,exploratory_churn,1.0163887410608436,,,info,ICC 0.001
+stable_f1,P9,design effect,exploratory_churn,0.9311569901671704,,,info,ICC -0.002
+future_at_w,P9,design effect,exploratory_churn,0.7297865613055224,,,info,ICC -0.011
+exact_within,P9,design effect,exploratory_churn,1.0520065458948815,,,info,ICC 0.002
+terminal_f1,P9,design effect,exploratory_churn,2.6717123486747694,,,info,ICC 0.048
+lead,P9,design effect,exploratory_churn,0.921701188302057,,,info,ICC -0.004
+durability,P9,design effect,exploratory_churn,0.9302239791524055,,,info,ICC -0.004
+rollback_at_h,P9,design effect,exploratory_churn,1.5749327323532591,,,info,ICC 0.040
+line_burden,P9,design effect,exploratory_churn,1.2449401225055747,,,info,ICC 0.012
+exact_match,P9,overall,exploratory_churn,,,,pass,paired coverage 0.935; SE ratio 1.01; power 1.00; DEFF 1.16
+line_jaccard,P9,overall,exploratory_churn,,,,pass,paired coverage 0.948; SE ratio 1.03; power 1.00; DEFF 2.62
+edit_f1,P9,overall,exploratory_churn,,,,warn,paired coverage 0.920; SE ratio 0.95; power 1.00; DEFF 1.40
+location_f1,P9,overall,exploratory_churn,,,,pass,paired coverage 0.925; SE ratio 0.96; power 1.00; DEFF 1.37
+content_f1,P9,overall,exploratory_churn,,,,warn,paired coverage 0.917; SE ratio 0.96; power 1.00; DEFF 1.56
+fir,P9,overall,exploratory_churn,,,,warn,paired coverage 0.965; SE ratio 1.03; power 0.78; DEFF 1.22
+unnecessary_lines,P9,overall,exploratory_churn,,,,warn,paired coverage 0.920; SE ratio 0.92; power 0.39; DEFF 0.78
+work_reduction,P9,overall,exploratory_churn,,,,pass,paired coverage 0.950; SE ratio 0.98; power 1.00; DEFF 1.24
+worsening_rate,P9,overall,exploratory_churn,,,,pass,paired coverage 0.940; SE ratio 0.99; power 1.00; DEFF 1.02
+stable_f1,P9,overall,exploratory_churn,,,,pass,paired coverage 0.935; SE ratio 0.95; power 1.00; DEFF 0.93
+future_at_w,P9,overall,exploratory_churn,,,,pass,paired coverage 0.932; SE ratio 0.95; power 1.00; DEFF 0.73
+exact_within,P9,overall,exploratory_churn,,,,pass,paired coverage 0.938; SE ratio 0.96; power 1.00; DEFF 1.05
+terminal_f1,P9,overall,exploratory_churn,,,,pass,paired coverage 0.940; SE ratio 1.01; power 1.00; DEFF 2.67
+lead,P9,overall,exploratory_churn,,,,pass,paired coverage 0.930; SE ratio 0.98; power 1.00; DEFF 0.92
+durability,P9,overall,exploratory_churn,,,,pass,paired coverage 0.938; SE ratio 0.92; power 1.00; DEFF 0.93
+rollback_at_h,P9,overall,exploratory_churn,,,,warn,paired coverage 0.917; SE ratio 0.93; power 0.31; DEFF 1.57
+line_burden,P9,overall,exploratory_churn,,,,pass,paired coverage 0.950; SE ratio 0.99; power 1.00; DEFF 1.24

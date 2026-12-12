@@ -1,0 +1,46 @@
+notebook: 09_P9_estimability
+seed: 20261211
+n_developers: 114
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+policies:
+- realistic(0.8)
+- realistic(0.6)
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- durability
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 500
+confidence: 0.95
+extra:
+  pool_developers: 800
+  sample_developers: 114
+  mc_replicates: 400
+  heterogeneity:
+  - 0.0
+  - 0.5
+  - 1.0
+  heterogeneity_developers: 120
+  heterogeneity_metrics:
+  - edit_f1
+  - fir
+  - stable_f1
+  - durability
+  - line_burden

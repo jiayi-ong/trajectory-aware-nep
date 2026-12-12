@@ -1,0 +1,52 @@
+notebook: 06_P6_horizon
+seed: 20261211
+n_developers: 80
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+- short_traces
+policies:
+- realistic(0.6)
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 500
+confidence: 0.95
+extra:
+  horizons:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  support_margin: 0.05
+  random_censor_share: 0.5
+  informative_censor_share: 0.7
+  km_margin: 0.03
+  budgets:
+  - 2
+  - 5
+  - 10
+  - 20
+  retest_replicates: 20
+  independent_censor_max: 30
