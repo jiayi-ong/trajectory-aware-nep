@@ -1,0 +1,53 @@
+notebook: 02_P2_construct_validity
+seed: 20261211
+n_developers: 114
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+- stable_build
+- rollback_heavy
+policies:
+- next_oracle
+- no_change
+- over_editor
+- wrong_site
+- partial_content
+- stable_oracle
+- transient_chaser
+- anticipator_2
+- hallucinator
+- realistic(0.8)
+- realistic(0.4)
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 1000
+confidence: 0.95
+extra:
+  reference_scenario: exploratory_churn
+  other_scenario_developers: 60
+  margin: 0.02
+  margin_lines: 0.1
+  grid_policies: 20
+  grid_developers: 40
+  policy_bootstrap: 2000

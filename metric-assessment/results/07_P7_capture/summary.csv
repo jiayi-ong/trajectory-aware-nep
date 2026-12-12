@@ -1,0 +1,40 @@
+metric,property,check,scenario,estimate,lo,hi,verdict,detail
+edit_f1,P7,duplicate rate 0.75: edit_f1 (control),exploratory_churn,0.0,0.0,0.0,pass,relative change 0.000
+stable_f1,P7,duplicate rate 0.75: stable_f1,exploratory_churn,0.05933401686181555,0.048469551560966634,0.07022652311174538,warn,relative change 0.134
+stable_f1,P7,"duplicate rate 0.75: stable_f1, gap 1",exploratory_churn,0.026736933629902038,0.019480599246234742,0.03388212898513327,warn,relative change 0.065
+stable_f1,P7,"duplicate rate 0.75: stable_f1, k 3",exploratory_churn,0.027545064953266585,0.0206063690950415,0.03467279694603186,warn,relative change 0.067
+future_at_w,P7,duplicate rate 0.75: future_at_w,exploratory_churn,-0.01083113313758527,-0.0265582146375327,0.004165542303714834,warn,relative change -0.022
+exact_within,P7,duplicate rate 0.75: exact_within,exploratory_churn,-0.012088377357838465,-0.019782490563614995,-0.0029608263894603418,pass,relative change -0.045
+terminal_f1,P7,duplicate rate 0.75: terminal_f1,exploratory_churn,0.0,0.0,0.0,pass,relative change 0.000
+lead,P7,duplicate rate 0.75: lead hit rate,exploratory_churn,-0.04440663416704227,-0.06416079373793199,-0.026359215409040637,warn,relative change -0.077
+lead,P7,duplicate rate 0.75: lead mean (snapshots),exploratory_churn,-0.22781580636823717,-0.25921092992972694,-0.1928102306126061,info,relative change -0.140
+lead_lines,P7,duplicate rate 0.75: lead_lines mean (lines),exploratory_churn,-1.1004201441288206,-1.250192989868479,-0.9335380498713186,info,relative change -0.200
+durability,P7,duplicate rate 0.75: durability,exploratory_churn,-0.015415678390837462,-0.026833455787605643,-0.0046363946053903215,warn,relative change -0.031
+survival,P7,duplicate rate 0.75: survival S(10),exploratory_churn,0.0,0.0,0.0,pass,relative change 0.000
+rollback_at_h,P7,duplicate rate 0.75: rollback_at_h,exploratory_churn,-0.05590754615736229,-0.06919236402461364,-0.04273417268418024,warn,relative change -0.201
+line_burden,P7,duplicate rate 0.75: line_burden,exploratory_churn,0.06980837707983323,0.05545571275703737,0.08429877710544183,warn,relative change 0.131
+edit_f1,P7,drop rate 0.5: edit_f1 (control),exploratory_churn,0.0,0.0,0.0,pass,relative change 0.000
+stable_f1,P7,drop rate 0.5: stable_f1,exploratory_churn,-0.011147909571249837,-0.015088668249110647,-0.006216886492775436,pass,relative change -0.025
+stable_f1,P7,"drop rate 0.5: stable_f1, gap 1",exploratory_churn,-0.013307345430743744,-0.020210950002424097,-0.006199924758222673,warn,relative change -0.032
+stable_f1,P7,"drop rate 0.5: stable_f1, k 3",exploratory_churn,-0.012684970749543334,-0.01987140301924023,-0.005329929687344028,pass,relative change -0.031
+future_at_w,P7,drop rate 0.5: future_at_w,exploratory_churn,-0.04822998397023259,-0.058924278932950026,-0.03583946456079836,warn,relative change -0.096
+exact_within,P7,drop rate 0.5: exact_within,exploratory_churn,-0.01597641565794433,-0.025149903460049448,-0.006678869301065863,warn,relative change -0.059
+terminal_f1,P7,drop rate 0.5: terminal_f1,exploratory_churn,0.0,0.0,0.0,pass,relative change 0.000
+lead,P7,drop rate 0.5: lead hit rate,exploratory_churn,-0.04571400147303095,-0.058139695797351745,-0.030294851767053006,warn,relative change -0.080
+lead,P7,drop rate 0.5: lead mean (snapshots),exploratory_churn,-0.1332460149813628,-0.15715584707325952,-0.10945250189167112,info,relative change -0.082
+lead_lines,P7,drop rate 0.5: lead_lines mean (lines),exploratory_churn,0.34340875729476217,0.15088758233364083,0.5018890170593945,info,relative change 0.062
+durability,P7,drop rate 0.5: durability,exploratory_churn,-0.014907726927861242,-0.026312256257066215,-0.001275425654814514,warn,relative change -0.030
+survival,P7,drop rate 0.5: survival S(10),exploratory_churn,0.0014340101643204317,-0.010849015790241907,0.011797017981850969,pass,relative change 0.002
+rollback_at_h,P7,drop rate 0.5: rollback_at_h,exploratory_churn,0.03530196698626076,0.025459051056501265,0.04518222482825161,warn,relative change 0.127
+line_burden,P7,drop rate 0.5: line_burden,exploratory_churn,0.03985611851427551,0.02660733758470012,0.05334792298512638,warn,relative change 0.075
+durability,P7,overall,exploratory_churn,,,,warn,
+edit_f1,P7,overall,exploratory_churn,,,,pass,
+exact_within,P7,overall,exploratory_churn,,,,warn,
+future_at_w,P7,overall,exploratory_churn,,,,warn,
+lead,P7,overall,exploratory_churn,,,,warn,
+lead_lines,P7,overall,exploratory_churn,,,,info,
+line_burden,P7,overall,exploratory_churn,,,,warn,
+rollback_at_h,P7,overall,exploratory_churn,,,,warn,
+stable_f1,P7,overall,exploratory_churn,,,,warn,
+survival,P7,overall,exploratory_churn,,,,pass,
+terminal_f1,P7,overall,exploratory_churn,,,,pass,
