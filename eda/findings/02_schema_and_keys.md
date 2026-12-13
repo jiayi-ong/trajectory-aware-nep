@@ -1,6 +1,6 @@
 # 02 · Raw schema, keys and field ownership: findings
 
-Date: 2026-12-11. Notebook: [`notebooks/02_schema_and_keys.ipynb`](../notebooks/02_schema_and_keys.ipynb). Tables:
+Date: 2026-12-13. Notebook: [`notebooks/02_schema_and_keys.ipynb`](../notebooks/02_schema_and_keys.ipynb). Tables:
 `results/02_schema_and_keys_*.csv`. Assumptions: `results/02_schema_and_keys_assumptions.csv`.
 
 Numbers without a mark come from the notebook. **[P §n]** marks a published DECODE figure from
@@ -14,10 +14,10 @@ recorded as a checked assumption for cleaning and normalization.
 
 ## 2. Data read
 
-- The two raw Parquet files in `data/raw/decode/`: 53,614 rows, dataset version `881621221ba0…`, which is the same
-  data as the data-engineering notebooks.
-- **All developers**, including those in data-engineering notebook 01's test split. Nothing is fitted or tuned. The
-  one threshold (`OWNERSHIP_MAX_SHARE` = 0.01) was fixed before the run.
+- The two raw Parquet files in `data/raw/decode/`: 53,614 rows, dataset version `881621221ba0…`, which every EDA
+  notebook checks.
+- **All developers**; no split is applied. Nothing is fitted or tuned. The one threshold (`OWNERSHIP_MAX_SHARE` =
+  0.01) is set in the parameters cell, which was committed before the run.
 - Provenance (git commit, packages, settings): `results/02_schema_and_keys_provenance.json`.
 
 ## 3. Observations
@@ -47,7 +47,8 @@ recorded as a checked assumption for cleaning and normalization.
 - Duration measured from the outcome to the last snapshot reproduces the published 1 s, 49.7 min and 283.5 days
   exactly [P §3]. Measured from the first snapshot it does not (0 s, 26.2 min, 247.5 days).
 - (group, snapshot) is unique except for 11 pairs in one group. Their repeated rows differ only in
-  `outcome_timestamp`, and this is also the only group with two outcome timestamps.
+  `outcome_timestamp`, and this is also the only group with two outcome timestamps. The two times are 3 s apart; the
+  outcome text, snippets and every other field are equal.
 - Each group has one developer and one model.
 - 9,057 of 37,740 snapshots (24.0 %) are held by more than one group. Rows repeat snapshots at a share of 29.6 %.
 
@@ -62,6 +63,13 @@ recorded as a checked assumption for cleaning and normalization.
 | `model` | 90 % | 0 | group |
 | `outcome`, `outcome_snippet`, `outcome_full_snippet`, `outcome_full_file` | 99.6–99.9 % | **42.0–42.6 %** | (group, snapshot) pair |
 | `edit_snippet`, `edit_full_snippet` | 81–82 % | 79–80 % | (group, snapshot) pair |
+
+**Snapshot IDs that are also group IDs** (section 10)
+- Both ID columns hold UUIDs from one namespace: 2,270 of the 37,740 snapshot IDs are also group IDs.
+- Every one is held by the developer of the group it names (2,270 of 2,270).
+- None is a row of the group it names (0).
+- None is recorded after that group's acceptance. The acceptance follows the snapshot by a median of 7 s (90th
+  percentile 42 s, maximum 20.6 h). 1,387 are within 9 s and 713 within 10–59 s; 22 are 10 min or more earlier.
 
 **The AI-completion flag**
 - 5,619 rows are flagged, holding 2,727 distinct snapshots.
@@ -88,8 +96,7 @@ recorded as a checked assumption for cleaning and normalization.
    a "trajectory" is a group, and trajectory time starts at `outcome_timestamp`. Confidence: high, from exact matches
    on seven counts and three durations.
 2. **A snapshot is one stored observation, and its timestamp, flag, text and developer are snapshot facts.**
-   Confidence: high. The 83 text differences are the redaction conflicts that data-engineering notebook 01 examined;
-   they are counted here and not read again.
+   Confidence: high. The 83 text differences are counted here; notebook 11 reads them.
 3. **The outcome fields are not group facts.** A group's outcome time and model never change, yet its outcome text
    changes in 42 % of groups. So the outcome text is attached to rows, which is the premise of lead 1. Confidence:
    high for the fact. What the variants are is tested in notebooks 04–05.
@@ -99,10 +106,16 @@ recorded as a checked assumption for cleaning and normalization.
    defined relative to the group's completion. Confidence: medium; tested in notebook 06.
 6. **The developer IDs come from more than one ID scheme.** This is harmless for keys unless one person holds IDs of
    two shapes, which IDs alone cannot show. Confidence: low on the cause.
-7. **One group holds two accepted completions under one ID.** Its 11 snapshots appear twice, under two outcome times.
-   Confidence: low on the reading; the fact is certain.
+7. **One group's acceptance is recorded twice.** Its 11 snapshots appear twice, under outcome times 3 s apart, with the
+   same outcome text. Two different completions would carry different text, so this is one acceptance stored twice.
+   Confidence: medium; the fact is certain.
+8. **A snapshot whose ID is a group ID is the file at the moment that group's completion was requested.** The two IDs
+   share one namespace; the snapshot always belongs to the same developer, is never a row of the group it names, and is
+   always recorded before the acceptance, usually seconds before. Confidence: medium from these facts alone.
+   Notebook 04 tests it against the text (is y0 this snapshot with the completion inserted?) and notebook 05 against
+   `is_outcome`.
 
-## 5. Implications for data engineering
+## 5. Implications
 
 - **Assumptions that hold and can be asserted in the pipeline:**
   - IDs are present;
@@ -114,15 +127,18 @@ recorded as a checked assumption for cleaning and normalization.
 - **No line-ending normalization is needed.** Keep `nep_eval.diffs.split_lines` (LF only); here it agrees with
   `splitlines`.
 - **Treat the outcome fields and the snippets as attributes of the (group, snapshot) pair**, not of the group or the
-  snapshot. Do not take "the" outcome of a group from its first row until notebooks 04–05 name the rule for its own
-  variant.
+  snapshot. A group's own variant is named in notebooks 04–05; it is not its first row.
 - **Do not use `is_outcome` as "this group's completion".**
 - **Name the empty-snippet cases:** null and whitespace-only are distinct.
 - **The final newline is unreliable** (half the files lack one). A normalization rule should decide whether a change
   of only the final newline counts as an edit. Notebook 07 tests whether a missing final newline marks a cut-off file.
 - **Lengths:** measure caps and token budgets in both characters and UTF-8 bytes, since a third of files are not
   ASCII.
-- **The repeated group:** keep the rule of data-engineering notebook 01, one observation per snapshot. Its two outcome
-  times need a decision, because which one is the group's?
+- **The repeated group:** keep one row per (group, snapshot) pair. The two outcome times are 3 s apart; this EDA uses
+  the earlier one.
+- **Request links:** a snapshot whose ID is a group ID ties that group to a state of its file. Notebook 10 uses it to
+  join stream pieces and to place acceptances; notebook 04 to read y0.
+- **For splits (DE):** IDs alone cannot show one person holding IDs of two shapes. Notebook 03 looks for file content
+  shared across developers.
 - **Open question for the researcher:** whether to ask the dataset owners how `user_id` was produced, and whether any
   person has IDs of two shapes.
