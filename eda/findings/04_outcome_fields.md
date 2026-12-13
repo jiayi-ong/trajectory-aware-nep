@@ -1,6 +1,6 @@
 # 04 · The outcome fields, and whether the outcome is y₀: findings
 
-Date: 2026-12-11. Notebook: [`notebooks/04_outcome_fields.ipynb`](../notebooks/04_outcome_fields.ipynb). Tables:
+Date: 2026-12-13. Notebook: [`notebooks/04_outcome_fields.ipynb`](../notebooks/04_outcome_fields.ipynb). Tables:
 `results/04_outcome_fields_*.csv`. Assumptions: `results/04_outcome_fields_assumptions.csv`.
 
 Numbers without a mark come from the notebook. **[P §n]** marks a published DECODE figure from
@@ -15,13 +15,14 @@ tests (a)–(c).
 
 ## 2. Data read
 
-- The raw Parquet files (dataset version `881621221ba0…`), all 53,614 rows, **all developers** (including DE 01's
-  test split).
-- Thresholds fixed before the run: `SEAM_MIN_CHARS` = 3, and the gap ranges `GAP_EDGES_S` (10 s, 1 min, 10 min, 1 h).
+- The raw Parquet files (dataset version `881621221ba0…`), all 53,614 rows, **all developers**; no split is applied.
+- Thresholds, set in the parameters cell committed before the run: `SEAM_MIN_CHARS` = 3, and the gap ranges
+  `GAP_EDGES_S` (10 s, 1 min, 10 min, 1 h).
 - **Definitions.** A row is **unshared** when its snapshot appears in no other group. A group's **own** outcome is the
   tuple of the four fields on its unshared rows, when they agree (`nep_eda.outcomes.own_outcomes`). **y₀** is the own
-  `outcome_full_file`. **P** is the last stream snapshot strictly before `outcome_timestamp`. **S0** is the group's
-  first snapshot.
+  `outcome_full_file`. **P** is the last stream snapshot strictly before `outcome_timestamp`. **S** is the group's
+  request snapshot, the snapshot whose ID is the group's ID (notebook 02, section 10). **S0** is the group's first
+  snapshot. A y₀ is **stale** when S's stream records a different text after S and at or before the acceptance.
 
 ## 3. Observations
 
@@ -60,6 +61,24 @@ have none)
   hour.
 - 50 (4.6 %) are changes without the whole completion. P never equals y₀.
 
+**The y₀ test against the request snapshot S** (1,397 groups with a unique own outcome and an S; median latency from S
+to the acceptance 7 s; S lies in the group's own stream for 886)
+
+| Latency | Not stale | y₀ = S with the completion inserted (or S) |
+|---|---:|---:|
+| < 10 s | 836 | 809 (96.8 %) |
+| 10–59 s | 428 | 408 (95.3 %) |
+| 1–9 min | 76 | 73 (96.1 %) |
+| ≥ 10 min | 8 | 7 |
+| all | 1,348 | **1,297 (96.2 %)** |
+
+- Of the other 51, 19 are one replacement that contains the completion and 32 are changes without the whole
+  completion.
+- **49 y₀ (3.5 %) are stale**: a changed snapshot lies between S and the acceptance. 44 of them are still S with the
+  completion inserted.
+- On the 906 groups that have both S and P, S is P for 803. y₀ is S with the completion inserted for 866 (95.6 %) and
+  P with the completion inserted for 806 (89.0 %).
+
 **Seams.** 11.6 % of groups whose completion occurs in y₀ (530 of 4,560) duplicate at least 3 non-blank characters at
 a seam: 461 at the completion's start and 79 at its end. Among the exact insertions the share is 8.1 % (66 of 811).
 
@@ -80,27 +99,31 @@ a seam: 461 at the completion's start and 79 at its end. Among the exact inserti
 
 ## 4. Interpretation
 
-1. **The outcome is y₀**: the file just after the completion was inserted into the last recorded state, and recorded
-   before the first snapshot. Confidence: high for groups with a close previous state (93.6 % exact at under 10 s).
-   The decline with the gap fits editing that happened between P and the acceptance. The 3,572 groups whose stream
-   starts at the completion cannot be tested this way, and nothing suggests that they differ.
-2. **A group's outcome can be read only from its unshared rows.** On shared rows about 60 % of the values belong to
+1. **y₀ is the request state S with the completion inserted**: the file just after the completion was accepted.
+   Confidence: high. The match is 96.2 % and flat across latency, while the match against P falls with the gap, because
+   P is only the last state that happened to be recorded. The remaining 3.8 % are replacements or partial insertions,
+   which fit an editor that adjusts the completion as it inserts it. Groups without S, and groups whose stream starts
+   at the completion, cannot be tested this way; nothing suggests that they differ.
+2. **A stale y₀ is not a state of the file.** When the developer keeps typing while the completion is requested, the
+   file at the acceptance holds those edits, but y₀ does not. Confidence: high for the fact (49 groups); the reading
+   follows from 1.
+3. **A group's outcome can be read only from its unshared rows.** On shared rows about 60 % of the values belong to
    another completion. Confidence: high. Notebook 05 identifies whose.
-3. **The first snapshot is never y₀.** A trajectory that starts at S0 loses the developer's first edit to the
+4. **The first snapshot is never y₀.** A trajectory that starts at S0 loses the developer's first edit to the
    completion. Confidence: high (2 of 4,661).
-4. **Duplicated seams are part of the accepted state**, mostly a completion that rewrites the start of what was
+5. **Duplicated seams are part of the accepted state**, mostly a completion that rewrites the start of what was
    typed. They are not capture faults. Confidence: medium-high. The measure is exact, but a 3-character overlap can
    also occur by chance.
-5. **`outcome_snippet` and `outcome_full_snippet` are one field** for own values. The snippet is the completion plus
+6. **`outcome_snippet` and `outcome_full_snippet` are one field** for own values. The snippet is the completion plus
    about a line's worth of surrounding text. Confidence: high.
-6. **The paper probably computed its figures on rows as stored**, so its per-trajectory figures may include shuffled
+7. **The paper probably computed its figures on rows as stored**, so its per-trajectory figures may include shuffled
    values. Confidence: low, from two exact matches.
 
-## 5. Implications for data engineering
+## 5. Implications
 
-- **Prepend y₀ as state 0 of every trajectory**, with time `outcome_timestamp`, and keep S0 as state 1. The first edit
-  is y₀ → S0. This gives evaluation one more target per trajectory, the most informative one for "what does the
-  developer do to an AI completion".
+- **y₀ is a state of the file.** Insert it into its stream at the acceptance (notebook 10 places it). Do not insert a
+  stale y₀: it never existed as a state. The step from the state before the acceptance into y₀ is the AI's insertion;
+  the step out of y₀ is the developer's first edit to the completion.
 - **Take each group's outcome from its own (unshared) rows**, never from an arbitrary row such as the first or last.
   For the 1,144 groups without unshared rows, use the recovery rule of notebook 05, or mark the outcome unknown.
 - **Locate the completion inside y₀ by text search.** It is unambiguous for 88.8 % of groups. Use the snippet for the
