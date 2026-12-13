@@ -1,12 +1,13 @@
 # Raw data register: what data engineering must know about the raw DECODE data
 
-Date: 2026-12-11. Dataset version `881621221ba0…` (two Parquet files, 53,614 rows). All developers were read,
-including those that DE 01 puts in its test split. No rule in notebooks 02–09 was tuned to a score.
+Date: 2026-12-13 (notebooks 10–12 and A07.7–A07.8 added). Dataset version `881621221ba0…` (two Parquet files, 53,614 rows). All developers were read,
+including those that DE 01 puts in its test split. No rule in notebooks 02–12 was tuned to a score.
 
-This register collects every assumption that notebooks 02–09 test. Each is tested in code and saved as
+This register collects every assumption that notebooks 02–12 test. Each is tested in code and saved as
 `results/NN_<topic>_assumptions.csv`. The register groups them by the data-engineering decision they inform, and adds
 what DE should do. The numbers are copied from those tables. The notebook and its findings file hold the method and
-the reasoning.
+the reasoning. The final verdicts and the committed decisions built on them are in
+[`consolidated_findings_and_decisions.md`](consolidated_findings_and_decisions.md).
 
 **Status rule** (`nep_eda.results.assumption_status`, the same in every notebook):
 - **holds**: no exception;
@@ -20,27 +21,27 @@ A comparison between two groups counts the excess over the reference rate as exc
 
 1. **The outcome fields of a shared row belong to another group most of the time** (A05.2, 61.7 %). On a shared
    snapshot, each field's copies are the holders' own values, dealt at random and independently per field (A05.1,
-   A05.3). Read a group's outcome only from its unshared rows (`nep_eda.outcomes.own_outcomes`), and recover the rest
-   by elimination (notebook 05 §5).
-2. **The edit snippets of a shared row are dealt the same way** (A06.7, A06.8). Do not use raw snippets on shared
-   rows (46 % of rows).
-3. **`outcome_full_file` is y₀, the file just after the completion was accepted**, and it is never the first snapshot
-   (A04.8: S0 = y₀ in 2 of 4,661 groups). Prepend y₀ as state 0.
-4. **`is_outcome` marks the state just before some completion was accepted**, not the group's completion (A02.10,
-   A05.7–A05.9). Rename it and use it to place AI insertions inside streams.
-5. **About 20 % of groups have no unshared row** (A04.4). Their outcome is recoverable for about 77 % of them (A05.6);
-   262 groups (4.5 %) stay unknown.
-6. **Some "full files" are windows** (A07.1, 290 snapshots in about 40 large-file streams), and **cut tails** are a
-   separate defect (A07.3, A07.4). About 4 % of stream transitions show edits that never happened (A07.5 and
-   notebook 07 §5).
-7. **Merge points interleave files more often than group-kept steps** (A08.1, A08.4). A third of merge-created
-   dissimilar steps return to the earlier file. Flag A-B-A excursions.
-8. **Clear returns are a mix:** a quarter are capture faults, a quarter excursions to another text, a sixth cross a
-   session, and at most a quarter can be reverts (A09.1–A09.4).
-9. **A group is not a session and not a complete record of its file.** 20 % of group steps skip stream states
-   (A03.5), and 24.6 % of groups span a gap of more than a day (A03.6).
-10. **The capture rule (snapshots at least 10 s apart) was not applied everywhere** (A03.3, 5.8 % of transitions). 102
-    ties with different text have an arbitrary order (A03.4).
+   A05.3). Read a group's y₀ from its unshared rows, and recover the rest by elimination (A05.5). Recovered y₀ fit
+   their streams as well as own ones (A10.3). **95.7 % of groups get a y₀** (notebook 10).
+2. **y₀ is a state inside the stream, not before the group's first snapshot.** It fits its place as well as an
+   ordinary snapshot (A10.2). Insert it at `outcome_timestamp`: for 10.4 % of groups, the next snapshot is another
+   group's. The step into y₀ holds the completion (an AI step); the step out of it is the developer's.
+3. **`is_outcome` marks the state just before some completion was accepted** (A05.8, A05.9). Steps out of a marked
+   snapshot with no acceptance in the data look like AI steps (A10.6) and are not targets.
+4. **The edit snippets of a shared row are dealt the same way as the outcome fields** (A06.7, A06.8). Drop the
+   snippet columns.
+5. **Some "full files" are windows or cut-off captures** (A07.1–A07.8): 41 window streams, 76 other mid-line starts,
+   539 cut tails and 2 cut heads, together **2.5 % of snapshots** (notebook 12). Drop them; impute nothing.
+6. **Redaction is inconsistent along a file's history.** A fifth of snapshots hold a tag, and 3.6 % of changed steps
+   hold a flip between a tag and its literal (A11.2). DE's placeholder list misses `<PRIVATE_PHONE>` and
+   `<PRIVATE_EMAIL>`.
+7. **Streams are sound units** (A03.1, A03.7) **but not always one file.** Merge points add dissimilar steps (A08.1),
+   and A-B-A excursions exist (A08.3). Clear returns are a mix of events (A09.1). Exclude those steps as targets.
+8. **A group is not a session and not a complete record of its file** (A03.5, A03.6). Use streams, cut into sessions.
+9. **The capture rule was not applied everywhere** (A03.3). 102 ties with different text have an arbitrary order
+   (A03.4); their steps are not targets.
+10. **All rules together keep 84 % of raw developer steps, plus 3,075 steps added by y₀** (notebook 12). The language
+    mix is kept (A12.2), but files of 10k characters or more keep 12 points less (A12.3).
 
 ## Register by decision
 
@@ -136,6 +137,8 @@ A comparison between two groups counts the excess over the reference rate as exc
 | A07.4 | Cut tails and windows are the same defect | fails | 0 overlap | Two rules, not one. |
 | A07.5 | Every transition compares texts with the same window start | fails | 359 / 34,194 | Do not diff across a moved window. |
 | A07.6 | y₀ and S0 have the same window start | fails | 74 / 4,661 | Exclude or trim y₀ → S0 for these groups. |
+| A07.7 | No inner snapshot is a cut head (mirror of the cut-tail rule) | holds with exceptions | 4 / 31,411 | Drop them like cut tails (`nep_eda.capture.cut_head`). |
+| A07.8 | The mid-line test finds every window stream | holds with exceptions | 2 / 379 large ordinary streams | Nothing: at most 2 streams (4 snapshots) are missed. |
 
 ### File identity (DE 01, next-edit targets)
 
@@ -148,6 +151,25 @@ A comparison between two groups counts the excess over the reference rate as exc
 | A08.5 | No group holds a foreign snapshot between two of its own | holds with exceptions | 62 / 36,678 | Nothing beyond A08.3. |
 | A08.6 | JS/TS steps are dissimilar more often than Python ones | fails | Python is higher | Lead 2 (d) rejected. |
 
+### Accepted completions inside streams (DE 01, next-edit targets)
+
+| ID | Assumption | Status | Measured | What DE should do |
+|---|---|---|---|---|
+| A10.1 | No acceptance shares its timestamp with a snapshot of its stream | holds with exceptions | 15 / 5,831 | Put the event before the tied snapshot (a convention). |
+| A10.2 | y₀ is no more dissimilar from the next snapshot N than stream steps of the same gap | holds | excess 0 / 5,582 | **Insert each resolved y₀ as a state at `outcome_timestamp`.** |
+| A10.3 | Recovered y₀ fit their stream as well as own y₀ | holds | excess 0 / 898 | Elimination confirmed on independent evidence. |
+| A10.4 | Consecutive acceptances in one slot are states of one file | fails (no gap-matched excess: 11 against 13 expected) | 11 / 202 | Keep them as a chain; y₀ → y₀ steps are AI steps, not targets. |
+| A10.5 | The gap from each acceptance to N is shorter than the session cut | fails | 388 / 5,831 | Apply the session cut to y₀ → N as well. |
+| A10.6 | Steps out of a marked snapshot with no acceptance inside look like ordinary steps | fails (weak test) | excess 27 / 568 | Treat them as AI-contaminated: not targets. |
+
+### Redaction (DE 01 normalization, next-edit targets)
+
+| ID | Assumption | Status | Measured | What DE should do |
+|---|---|---|---|---|
+| A11.1 | No stream transition is only a redaction flip | holds with exceptions | 11 / 32,840 changed | Collapse flip-only steps as no edit. |
+| A11.2 | No changed stream transition contains a redaction flip | fails | 1,177 / 32,840 | **Exclude flip + real-change steps as targets** (keep them as history). |
+| A11.3 | Every one-line copy variant of a shared snapshot is a redaction flip | holds | 0 / 83 | Keep the more redacted copy. Add `<PRIVATE_PHONE>` and `<PRIVATE_EMAIL>` to DE's placeholder list. |
+
 ### Returns (DE 04, DE 06, DE 07)
 
 | ID | Assumption | Status | Measured | What DE should do |
@@ -157,6 +179,15 @@ A comparison between two groups counts the excess over the reference rate as exc
 | A09.3 | A clear return stays within one file | fails | 707 / 2,630 | Apply notebook 08's A-B-A flag first. |
 | A09.4 | A clear return stays within one session | fails | 446 / 2,630 | DE 04's within-session margin already excludes these. |
 | A09.5 | A clear return restores an earlier state exactly | fails | 2,625 / 2,630 | The margin measures "closer to", not "back to". |
+
+### All rules together (adequacy)
+
+| ID | Assumption | Status | Measured | What DE should do |
+|---|---|---|---|---|
+| A12.1 | No single rule removes more than 5 % of the raw changed transitions | fails | 1 / 11 rules: the session cut, 7.4 % | Keep the cut (DE 01's unit); every cleaning rule costs at most 3.3 %. |
+| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | 0.5 points | Nothing. |
+| A12.3 | Retention below and above 10k characters differs by at most 5 points | fails | 11.9 points | **Report results by size band**, with and without window streams. |
+| A12.4 | No stream outside the window streams loses more than half | fails | 228 / 2,733 (small streams) | Flag transitions; do not drop streams. |
 
 ### Published figures (documentation)
 
@@ -169,8 +200,8 @@ last-row file minus outcome. The paper probably computed these on rows as stored
 
 ## Not covered here
 
-- Redaction (lead 3), the LLM labels (leads 8–9), and DE's own design choices (split, session cut, collapse rules).
+- A scan for unredacted personal data (lead 3 (c)), the LLM labels (leads 8–9), and DE's own design choices (split,
+  estimand, context length).
 - Questions that need reading code text: design reverts against retyping, and sibling files against one rewritten
   file.
-- The cause of the one-line variants (A02.7, A03.2, the exceptions in A05.1). DE 01 reads them as redaction
-  differences.
+- The meaning of `edit_completion_id` beyond being a snapshot key.

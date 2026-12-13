@@ -12,9 +12,9 @@ This area explores and validates the **raw coding sequences**, before any prepro
 
 The shared `NN_<topic>` prefix links a notebook to its findings and tables. Read `findings/` in order for the full record of the EDA.
 
-## Raw-data validation notebooks (02–09)
+## Raw-data validation notebooks (02–12)
 
-These notebooks check the raw DECODE data directly. Each one reads the raw Parquet files itself: no notebook reads another notebook's output. Every assumption they test is collected in [`findings/raw_data_register.md`](findings/raw_data_register.md), grouped by the data-engineering decision it informs. Start there.
+These notebooks check the raw DECODE data directly. Each one reads the raw Parquet files itself: no notebook reads another notebook's output. Every assumption they test is collected in [`findings/raw_data_register.md`](findings/raw_data_register.md), grouped by the data-engineering decision it informs. The final verdicts and the committed data-engineering decisions are in [`findings/consolidated_findings_and_decisions.md`](findings/consolidated_findings_and_decisions.md). Start there.
 
 | Notebook | Question | Leads (run_0001 §5) |
 |---|---|---|
@@ -26,6 +26,9 @@ These notebooks check the raw DECODE data directly. Each one reads the raw Parqu
 | `07_full_file_windows` | Windows into large files; cut tails | 4 |
 | `08_file_identity` | Do streams interleave files? Signatures, A-B-A returns, the y₀ witness | 2 |
 | `09_returns` | What kinds of events clear returns are | 7 |
+| `10_completion_events` | Where each y₀ sits in its stream, and which steps hold an AI insertion | 1, 5 |
+| `11_redaction` | Do redaction placeholders create edits that never happened? | 3 (a) |
+| `12_cleaning_funnel` | All proposed rules together: what is left, and is anything lost unevenly? | — |
 
 **Configuration.** The first code cell of each notebook (tagged `parameters`) holds every setting as an `UPPER_CASE` constant. The same names are used everywhere: `RAW_DIR`, `RESULTS_DIR`, `SEED`, `EXPECTED_DATASET_VERSION`, `NOTEBOOK`, then the notebook's own thresholds. Each run saves `results/NN_<topic>_provenance.json` with:
 - the settings;
@@ -39,8 +42,11 @@ These notebooks check the raw DECODE data directly. Each one reads the raw Parqu
 | `raw` | `load_raw` (rows and dataset version), `snapshot_table` |
 | `streams` | `build_streams`: streams as connected components of groups that share snapshots |
 | `language` | `snapshot_family`, `even_sample`, `vote_family`, `error_key`, `parse` |
-| `outcomes` | `own_outcomes` (a group's outcome from its unshared rows), `texts_without` |
-| `capture` | `starts_mid_line` (windows), `cut_tail` (DE 02's rule) |
+| `outcomes` | `own_outcomes` (a group's outcome from its unshared rows), `texts_without`, `shared_copies`, `leftover`, `recover_by_elimination` |
+| `events` | `resolve_outcomes` (one y₀ per group: own, recovered or representative), `place_events`, `transition_events` |
+| `capture` | `starts_mid_line` (windows), `cut_tail` (DE 02's rule), `cut_head` (its mirror) |
+| `transitions` | `similarity`, `kept_pairs` (kept vs merge-created), `capture_flagged`, `return_steps` (A-B-A returns) |
+| `redaction` | `flip_kind`, `classify_change` (redaction flips between two texts) |
 | `results` | `save_table` (refuses long text and ID-shaped values), `assumption_status`, `save_provenance` |
 
 **Running.** `PYTHONUTF8=1 uv run --extra notebooks --extra parsing jupyter-execute --inplace eda/notebooks/NN_<topic>.ipynb`. Each notebook runs in under 10 minutes on a laptop; 09 is the slowest. Two runs give byte-identical result tables.
