@@ -28,11 +28,14 @@ def fingerprint_inputs(
     The whole model block is included, so model.quantization is fingerprinted.
     The runtime fields batch_size, devices, max_attempts, expected_exceptions,
     progress_interval_s, chunk_records and lock_timeout_min are left out on
-    purpose: they may change on resume. batch_size and devices are recorded
-    per session in sessions.jsonl instead.
+    purpose: they may change on resume, and each session records them in
+    sessions.jsonl instead.
     """
     prompt = get_prompt(config.prompt)
     return {
+        # Every record carries condition_id, so a resume under another
+        # condition would mix two labels in one run.
+        "condition_id": config.condition_id,
         "dataset_sha": dataset_sha,
         # The manifest describes the dataset version and normalization, so a
         # changed manifest is a changed input even if the data file is equal.

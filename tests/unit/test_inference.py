@@ -25,7 +25,7 @@ from nep_eval.anchors import ScheduledItem, build_schedule
 from nep_eval.config import DecodingConfig, InferenceConfig, ModelConfig
 from nep_eval.generators.dummy import DummyExpectedError
 from nep_eval.inference.environment import describe_environment
-from nep_eval.inference.inputs import load_selected
+from nep_eval.inference.inputs import check_config, load_selected
 from nep_eval.inference.progress import progress_counts, progress_line, wait_for_workers
 from nep_eval.inference.run_dir import create_run_dir, fingerprint_for, load_run, start_session, verify_run_dir
 from nep_eval.inference.work import WorkItem, remaining_work, shard
@@ -74,6 +74,7 @@ def open_session(
     cfg: InferenceConfig, run_dir: Path, run_id: str, session_id: str
 ) -> tuple[list[ScheduledItem], list[WorkItem]]:
     """Runs the run folder steps and starts a session. Returns the schedule and the remaining work."""
+    check_config(cfg)  # refuses an invalid config before the run folder is created
     schedule = schedule_of(cfg)
     fingerprint, inputs = fingerprint_for(cfg, schedule)
     if run_dir.exists():
@@ -156,8 +157,11 @@ def test_serial_run_completes_all(tmp_path: Path) -> None:
     schedule, _ = read_jsonl(run_dir / "schedule.jsonl")
     assert len(schedule) == 6
     [session], _ = read_jsonl(run_dir / "sessions.jsonl")
-    assert {"session_id", "started_utc", "host", "batch_size", "devices", "n_items", "truncated_files",
-            "environment", "git_commit"} <= set(session)
+    assert {"session_id", "started_utc", "host", "n_items", "truncated_files", "environment",
+            "git_commit"} <= set(session)
+    runtime_fields = ["batch_size", "devices", "max_attempts", "expected_exceptions", "progress_interval_s",
+                      "chunk_records", "lock_timeout_min"]
+    assert {k: session[k] for k in runtime_fields} == {k: getattr(make_config(tmp_path), k) for k in runtime_fields}
     assert (session["session_id"], session["n_items"]) == ("S1", 6)
     assert sorted(p.name for p in (run_dir / "observations").iterdir()) == ["S1-w00-c0000.jsonl"]
     worker = json.loads((run_dir / "workers" / "S1-w00.json").read_text(encoding="utf-8"))
@@ -174,7 +178,7 @@ def test_fingerprint_mismatch_raises(tmp_path: Path) -> None:
 
 
 def test_resume_rules(tmp_path: Path) -> None:
-    """Runtime fields may change on resume; a changed quantization is refused and named as "model"."""
+    """Runtime fields may change on resume; a changed quantization or condition_id is refused and named."""
     cfg = make_config(tmp_path)
     run_dir = tmp_path / "runs" / "r1"
     run_serial(cfg, run_dir, "r1", "S1")
@@ -186,6 +190,9 @@ def test_resume_rules(tmp_path: Path) -> None:
     q = dataclasses.replace(cfg, model=dataclasses.replace(cfg.model, quantization="8bit"))
     with pytest.raises(IntegrityError, match="model"):
         verify_run_dir(run_dir, *fingerprint_for(q, schedule_of(q)), schedule_of(q))
+    c = dataclasses.replace(cfg, condition_id="c2")
+    with pytest.raises(IntegrityError, match="condition_id"):
+        verify_run_dir(run_dir, *fingerprint_for(c, schedule_of(c)), schedule_of(c))
 
 
 def test_create_refuses_existing_dir(tmp_path: Path) -> None:
@@ -480,3 +487,6 @@ def test_resume_retries_failed_keys_at_batch_size_one(tmp_path: Path) -> None:
         ("t1:0", 0, 1, "completed"), ("t1:0", 1, 1, "failed"), ("t1:1", 0, 1, "completed")]
     assert [r["batch_size"] for r in resumed] == [1, 1, 1]
     assert completed_outputs(run_dir) == EXPECTED_OUTPUTS
+    # run_config.yaml keeps max_attempts=1; only the session lines show the change.
+    sessions, _ = read_jsonl(run_dir / "sessions.jsonl")
+    assert [s["max_attempts"] for s in sessions] == [1, 2]

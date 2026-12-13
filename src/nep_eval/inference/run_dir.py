@@ -15,17 +15,15 @@ from nep_eval.anchors import ScheduledItem
 from nep_eval.config import InferenceConfig, load_config, save_config
 from nep_eval.data import file_sha256
 from nep_eval.inference.fingerprint import compute_fingerprint, fingerprint_inputs
-from nep_eval.inference.inputs import check_config
 from nep_eval.provenance import REPO_DIR, collect_provenance
 from nep_eval.store import IntegrityError, append_records, read_jsonl
 
 
 def fingerprint_for(config: InferenceConfig, schedule: list[ScheduledItem]) -> tuple[str, dict]:
-    """Checks the config, then computes the run fingerprint and its inputs (spec 7.6).
+    """Computes the run fingerprint and its inputs (spec 7.6).
 
-    check_config runs first, so an invalid config (sampling with batch_size
-    above 1, or an expected exception that does not import) is refused before
-    the run folder is created or the LOCK is taken.
+    It does not check the config. The caller runs check_config first, so an
+    invalid config is refused before the run folder is created.
 
     Args:
         config: The inference config.
@@ -33,11 +31,7 @@ def fingerprint_for(config: InferenceConfig, schedule: list[ScheduledItem]) -> t
 
     Returns:
         (fingerprint, inputs): the SHA-256 hex string and the dict it hashes.
-
-    Raises:
-        ValueError: On an invalid config.
     """
-    check_config(config)
     dataset_sha = file_sha256(Path(config.dataset_path))
     manifest_sha = file_sha256(Path(config.manifest_path))
     dummy_sha = None
@@ -129,8 +123,9 @@ def start_session(
 ) -> None:
     """Appends one line for a new session to sessions.jsonl (design 6.2).
 
-    The line records the runtime settings that may change on resume, so that
-    every session of a run can be told apart later.
+    The line records every runtime field (design 6.5.1). These fields are not
+    fingerprinted and may change on resume, while run_config.yaml keeps only
+    the values the run was created with.
 
     Args:
         run_dir: The run folder.
@@ -146,6 +141,11 @@ def start_session(
         "host": socket.gethostname(),
         "batch_size": config.batch_size,
         "devices": config.devices,
+        "max_attempts": config.max_attempts,
+        "expected_exceptions": config.expected_exceptions,
+        "progress_interval_s": config.progress_interval_s,
+        "chunk_records": config.chunk_records,
+        "lock_timeout_min": config.lock_timeout_min,
         "n_items": n_items,
         "truncated_files": truncated_files,
         "environment": environment,
