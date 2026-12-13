@@ -16,6 +16,7 @@ from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
+import nbformat
 import pandas as pd
 import pytest
 import yaml
@@ -84,7 +85,8 @@ def ci_outputs() -> Path:
     5. scoring_v1.ipynb on ci_cap3 with the no-change baseline.
     6. scoring_v1.ipynb on ci_cap3_2w with the model predictions.
     7. analysis_v1.ipynb over the three scored folders, with 200 bootstrap
-       replicates instead of 2000 to keep the test fast.
+       replicates instead of 2000 to keep the test fast. Its executed copy is
+       saved in the analysis folder, as a person would save it.
     8. cases.ipynb on one example of ci_cap3. Its outputs hold code, so the
        executed copy stays in memory and is never written.
     """
@@ -101,7 +103,8 @@ def ci_outputs() -> Path:
     # 6. The two-device run scored with the model predictions.
     execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_cap3_2w"'})
     # 7. The analysis of the three scored folders, written to outputs/ci/analysis/ci.
-    execute_notebook(ANALYSIS_NB, {"N_REPLICATES = 2000": "N_REPLICATES = 200"})
+    executed = execute_notebook(ANALYSIS_NB, {"N_REPLICATES = 2000": "N_REPLICATES = 200"})
+    nbformat.write(executed, ANALYSIS / "analysis.ipynb")
     # 8. The cases notebook with its defaults. It writes no file.
     execute_notebook(CASES_NB)
     return CI_ROOT
@@ -317,8 +320,24 @@ def test_analysis_outputs(ci_outputs: Path) -> None:
     settings = json.loads((ANALYSIS / "settings.json").read_text(encoding="utf-8"))
     assert settings["N_REPLICATES"] == 200  # the test's replacement reached the notebook
     assert len(pd.read_csv(ANALYSIS / "selection.csv")) == 3
+    metadata = json.loads((ANALYSIS / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["notebook_version"] == "analysis_v1"
     for name, columns in TABLE_COLUMNS.items():
         assert list(analysis_table(name).columns) == columns, name
+
+
+def test_analysis_outputs_hold_no_home_path(ci_outputs: Path) -> None:
+    """Analysis outputs may be committed, so no file names the local home folder.
+
+    The home folder is searched as written by Windows, with forward slashes,
+    and as escaped inside a JSON string.
+    """
+    home = str(Path.home())
+    forms = {home, Path.home().as_posix(), json.dumps(home)[1:-1]}
+    for path in sorted(p for p in ANALYSIS.rglob("*") if p.is_file()):
+        content = path.read_bytes()
+        found = [form for form in forms if form.encode("utf-8") in content]
+        assert not found, f"{path.relative_to(ANALYSIS)} holds {found}"
 
 
 def test_identical_runs_differ_by_zero(ci_outputs: Path) -> None:

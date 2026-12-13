@@ -49,7 +49,7 @@ def evidence_for(config: ScoringConfig, identity: dict) -> dict[str, pd.DataFram
 
 
 def metadata_for(config: ScoringConfig, run_id: str, condition_id: str, **run_overrides: object) -> dict:
-    """Returns the R1 metadata dict, with the same keys the scoring notebook writes."""
+    """Returns a scoring_metadata.json dict, with the same keys the scoring notebook writes (design 6.6.2)."""
     identity = scoring_identity(config)
     scoring_id = make_scoring_id("scoring_v1", identity)
     run = {"condition_id": condition_id, "model_id": "m", "revision": "r", "precision": "fp16",

@@ -1,8 +1,44 @@
-"""Preparing the analysis output folder (design 6.7.1)."""
+"""Preparing the analysis output folder and checking what goes into it (design 6.7.1, 6.7.10)."""
 
 from pathlib import Path
 
+from nep_eval.scoring.tables import TEXT_ALLOWED_COLUMNS
+
 ALLOWED_EXISTING = {"analysis.ipynb", ".ipynb_checkpoints"}
+
+# The text columns an analysis table may hold (design 6.4): the scored tables'
+# ID, status and reason columns, plus condition labels, metric output names,
+# populations, breakdown names and cells, flip classes and a fixed reason
+# string. Analysis reads only code-free files, so none of them can hold code.
+# The notebook passes this set to assert_code_free; the scored tables keep the
+# stricter default.
+ANALYSIS_ALLOWED_COLUMNS: frozenset[str] = TEXT_ALLOWED_COLUMNS | frozenset(
+    {"label", "label_a", "label_b", "output", "population", "by", "cell",
+     "conventional", "novel", "class", "design_effect_reason"})
+
+
+def shareable_path(path: Path, repo: Path) -> str:
+    """Writes a path so that it names no local folder.
+
+    Analysis outputs, and the executed notebook saved beside them, may be
+    committed, so they must not hold absolute local paths.
+
+    Args:
+        path: The path to write.
+        repo: The repository root.
+
+    Returns:
+        The path relative to repo when it is inside repo ("." for repo
+        itself); otherwise, when it is inside the home folder, the path with
+        the home folder written as "~"; otherwise the path unchanged. All
+        with forward slashes.
+    """
+    path, repo, home = path.resolve(), repo.resolve(), Path.home().resolve()
+    if path.is_relative_to(repo):
+        return path.relative_to(repo).as_posix()
+    if path.is_relative_to(home):
+        return "~/" + path.relative_to(home).as_posix()
+    return path.as_posix()
 
 
 def prepare_analysis_dir(path: Path) -> None:

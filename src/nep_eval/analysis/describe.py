@@ -100,7 +100,7 @@ def rank_table(pooled: pd.DataFrame, info: dict[str, dict], metric_names: list[s
 
     A "lower" metric ranks the smallest value first. Ties take the average
     rank. An unavailable value, a missing label and a metric with direction
-    "descriptive" (no better or worse, R11) give NaN.
+    "descriptive" (no better or worse, design 6.7.7) give NaN.
 
     Returns:
         A table with one row per label and one column per metric name.

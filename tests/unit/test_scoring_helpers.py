@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from nep_eval.analysis.output import ANALYSIS_ALLOWED_COLUMNS
 from nep_eval.anchors import ScheduledItem, build_schedule
 from nep_eval.config import MetricEntry, ScoringConfig
 from nep_eval.data import load_trajectories
@@ -46,7 +47,7 @@ def test_scoring_id_stable_and_sensitive(cfg: ScoringConfig) -> None:
 
 
 def test_scoring_id_ignores_explicit_defaults(cfg: ScoringConfig) -> None:
-    """An empty params dict and the metric's default params give the same scoring ID (R4)."""
+    """An empty params dict and the metric's default params give the same scoring ID (design 6.3: the resolved scoring config)."""
     implicit = dataclasses.replace(cfg, metrics=[MetricEntry("stable_f1", {})])
     explicit = dataclasses.replace(cfg, metrics=[MetricEntry("stable_f1", {"k": 2})])  # 2 is the default k
     assert (make_scoring_id("scoring_v1", scoring_identity(implicit))
@@ -98,6 +99,17 @@ def test_assert_code_free_rejects_text_column() -> None:
     assert_code_free(pd.DataFrame({"example_id": ["a"], "status": ["ok"], "n": [1]}), "evidence")
     # An object column of True and None holds no text, so it passes.
     assert_code_free(pd.DataFrame({"hit": pd.Series([True, None], dtype=object)}), "evidence")
+
+
+def test_assert_code_free_analysis_allow_list_is_scoped() -> None:
+    """The analysis allow-list admits its label columns; the default check for scored tables still refuses them."""
+    analysis_table = pd.DataFrame({"label": ["ci_cap3"], "metric_name": ["em_h1"], "value": [0.5]})
+    with pytest.raises(ValueError, match="label"):
+        assert_code_free(analysis_table, "examples")
+    assert_code_free(analysis_table, "coverage", allowed=ANALYSIS_ALLOWED_COLUMNS)
+    with pytest.raises(ValueError, match="prompt_text"):
+        assert_code_free(pd.DataFrame({"label": ["a"], "prompt_text": ["x"]}), "coverage",
+                         allowed=ANALYSIS_ALLOWED_COLUMNS)
 
 
 def _record(item: ScheduledItem, status: str, **fields: object) -> dict:

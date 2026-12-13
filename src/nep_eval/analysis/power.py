@@ -33,7 +33,7 @@ def mde_row(se: float | None, alpha: float, power: float, family_size: int) -> d
     mde_nominal uses alpha, the threshold of Holm's last step (optimistic);
     mde_bonferroni uses alpha / |F|, the threshold of Holm's first step
     (conservative). |F| is the Holm family size: the number of tests whose
-    paired interval status is "ok" (controller ruling R6).
+    paired interval status is "ok" (paired_tests.md, section 6).
 
     Args:
         se: The SE from replicate_se, or None.

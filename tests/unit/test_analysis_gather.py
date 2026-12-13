@@ -11,7 +11,7 @@ from nep_eval.analysis.gather import (
     condition_labels, load_evidence, load_examples, metric_info, read_scoring_metadata,
     scan_scored, select_scored,
 )
-from nep_eval.analysis.output import prepare_analysis_dir
+from nep_eval.analysis.output import prepare_analysis_dir, shareable_path
 
 METRICS_USED = ["edit_f1", "stable_f1_k3"]
 
@@ -145,6 +145,14 @@ def test_prepare_analysis_dir(tmp_path: Path) -> None:
     (other / "notes.txt").write_text("x")
     with pytest.raises(FileExistsError, match="notes.txt"):
         prepare_analysis_dir(other)
+
+
+def test_shareable_path(tmp_path: Path) -> None:
+    """Paths are written relative to the repository, or with the home folder as ~, never absolute."""
+    repo = tmp_path / "repo"
+    assert shareable_path(repo, repo) == "."
+    assert shareable_path(repo / "outputs" / "ci" / "analysis", repo) == "outputs/ci/analysis"
+    assert shareable_path(Path.home() / "data" / "scored", repo) == "~/data/scored"
 
 
 def test_metric_info_refuses_changed_registry_version(root: Path) -> None:

@@ -152,7 +152,7 @@ def common_support_ids(examples: pd.DataFrame, key: str, params: Mapping[str, ob
     This returns E_n alone. The notebook intersects it with the paired
     populations from paired_ids, I_c(A,B) and I_n(A,B), to get the
     common-support population I_c & I_n & E_n, where & is set intersection
-    (controller ruling R9).
+    (ranking_flips.md, section 4).
 
     Args:
         examples: An examples table (example_id, available_follow_up).

@@ -86,7 +86,7 @@ def test_rank_table_orients_lower_is_better() -> None:
     ranks = rank_table(pooled, info, ["fir", "edit_f1", "dm"])
     assert ranks.loc["a", "fir"] == 1 and ranks.loc["b", "fir"] == 2 and math.isnan(ranks.loc["c", "fir"])
     assert ranks.loc["c", "edit_f1"] == 1 and ranks.loc["a", "edit_f1"] == 2.5   # tie: average rank
-    assert ranks["dm"].isna().all()                                              # R11
+    assert ranks["dm"].isna().all()                                              # design 6.7.7
 
 
 def test_kendall_tau_table() -> None:

@@ -24,19 +24,11 @@ EXAMPLE_COLUMNS: dict[str, str] = {
     "n_ref_blocks": "Int64", "work_needed": "Int64",
 }
 
-# The text columns of the analysis tables (design 6.7.10): condition labels,
-# metric and output names, populations, breakdown names and cells, flip classes
-# and fixed reason strings. Analysis reads only code-free files, so none of
-# them can hold code.
-ANALYSIS_TEXT_COLUMNS: frozenset[str] = frozenset(
-    {"label", "label_a", "label_b", "output", "population", "by", "cell",
-     "conventional", "novel", "class", "design_effect_reason"})
-
 # The only string columns a code-free table may hold: IDs, statuses and reasons.
 # Evidence tables add status, reason and metric_name (design 6.4).
 TEXT_ALLOWED_COLUMNS: frozenset[str] = frozenset(
     {name for name, dtype in EXAMPLE_COLUMNS.items() if dtype == "string"}
-    | {"status", "reason", "metric_name"} | ANALYSIS_TEXT_COLUMNS)
+    | {"status", "reason", "metric_name"})
 
 # Record fields copied unchanged into the examples row of a completed example.
 _RECORD_FIELDS = (
@@ -186,7 +178,8 @@ def texts_table(
                               "raw_output": "string", "predicted": "string"})
 
 
-def assert_code_free(table: pd.DataFrame, name: str) -> None:
+def assert_code_free(table: pd.DataFrame, name: str,
+                     allowed: frozenset[str] = TEXT_ALLOWED_COLUMNS) -> None:
     """Refuses a code-free table that has a text column outside the allow-list.
 
     A text column is a pandas string column, or an object column that holds
@@ -195,16 +188,19 @@ def assert_code_free(table: pd.DataFrame, name: str) -> None:
     Args:
         table: The table about to be written.
         name: The table's name, used in the error message.
+        allowed: The text columns the table may hold. The default is the
+            allow-list of the scored tables; the analysis passes its own
+            (nep_eval.analysis.output.ANALYSIS_ALLOWED_COLUMNS).
 
     Raises:
-        ValueError: Naming every string or object column not in TEXT_ALLOWED_COLUMNS.
+        ValueError: Naming every string or object column not in allowed.
     """
     # An object column counts as text only if it holds a str. Evidence tables
     # can hold object columns of True, False and None, which carry no code.
     text_columns = [c for c in table.columns
                     if isinstance(table[c].dtype, pd.StringDtype)
                     or (table[c].dtype == object and table[c].map(lambda v: isinstance(v, str)).any())]
-    bad = [c for c in text_columns if c not in TEXT_ALLOWED_COLUMNS]
+    bad = [c for c in text_columns if c not in allowed]
     if bad:
         raise ValueError(f"table {name!r} has text columns that may hold code: {bad}; "
-                         f"allowed: {sorted(TEXT_ALLOWED_COLUMNS)}")
+                         f"allowed: {sorted(allowed)}")

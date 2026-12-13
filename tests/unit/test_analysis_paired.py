@@ -172,7 +172,7 @@ def test_flip_support() -> None:
 
 def assert_censoring_matches(key: str, params: dict) -> None:
     """A row is censored exactly when its follow-up is below min_follow_up(key, params)."""
-    follow_up = {item.example_id: len(item.futures) for item in INPUTS}  # R2
+    follow_up = {item.example_id: len(item.futures) for item in INPUTS}  # = available_follow_up (ranking_flips.md, section 4)
     table = evidence_table(METRICS[key], INPUTS, params)
     rows = table[table["status"].isin(["ok", "censored"])]
     short = rows["example_id"].map(follow_up) < min_follow_up(key, params)
