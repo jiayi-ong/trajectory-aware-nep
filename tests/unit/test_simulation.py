@@ -181,6 +181,27 @@ def test_reference_table_has_one_row_per_next_change(clean_trajectories: list) -
     assert all(rho[0] == 1.0 for rho in references["rho"])
 
 
+@pytest.mark.parametrize("generic_line_rate", [0.0, 0.5])
+def test_a_latent_no_change_is_a_textual_no_change(generic_line_rate: float) -> None:
+    """A step changes the text exactly when it changes the latent state.
+
+    Churn-heavy settings (rollbacks, restores and partial edits) with and without
+    repeated generic lines: a rollback or restore must never leave identical text
+    behind a changed state, and an idle capture must never change the text.
+    """
+    scenario = Scenario(
+        name="churn",
+        event_probs={"add_planned": 0.4, "add_transient": 0.25, "rollback": 0.15, "restore": 0.05,
+                     "modify": 0.05, "idle": 0.1},
+        code=CodeStyle(generic_line_rate=generic_line_rate),
+    )
+    trajectories = simulate_dataset(scenario, 20, SEED)
+    steps = [(t.states[i] == t.states[i + 1], t.texts[i] == t.texts[i + 1])
+             for t in trajectories for i in range(len(t.states) - 1)]
+    assert sum(same_state for same_state, _ in steps) > 0  # some idle steps exist
+    assert all(same_state == same_text for same_state, same_text in steps)
+
+
 def test_scenario_lengths_and_operations_match_their_settings() -> None:
     """Recovered rates sit within Monte Carlo tolerance of the scenario settings."""
     scenario = replace(CLEAN, developer_heterogeneity=0.0)

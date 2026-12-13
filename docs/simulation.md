@@ -280,7 +280,7 @@ These are scenario settings. The last one decides how much persistence can matte
 | Stable and transient filters, and `p_next_transient`, split next-step changes as stated | `test_simulation.py` |
 | Text retention equals latent retention when there are no repeated lines | `test_simulation.py` |
 | Recovered lengths and operation shares match their settings | `test_simulation.py` |
-| A latent "no change" transition is a textual "no change", and the reverse (0 mismatches in 5 scenarios, 60 developers each) | review check, 2026-12-13 |
+| A step changes the text exactly when it changes the latent state, with and without repeated generic lines | `test_simulation.py` |
 
 ## 6. Limitations
 
