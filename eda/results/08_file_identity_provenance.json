@@ -14,7 +14,7 @@
     ],
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "493fe8a19b27c0112b4f096b32a1e08b0135d1c4",
+  "git_commit": "f508ed010b605a63980761005c26d822efd48594",
   "git_dirty": true,
   "packages": {
     "matplotlib": "3.11.2",
@@ -50,5 +50,5 @@
     "RETURN_SIM": 0.9,
     "SEED": 20261211
   },
-  "timestamp_utc": "2026-12-11T07:07:10.829257+00:00"
+  "timestamp_utc": "2026-12-13T05:49:08.097437+00:00"
 }
