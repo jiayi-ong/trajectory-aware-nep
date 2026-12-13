@@ -160,9 +160,9 @@ Analysis refuses a scored metric whose registry version has changed since it was
 
 ## 5. Running an analysis
 
-1. Download the folders you need from Drive `scored/` into one local folder.
+1. Download the scored folders you need from Drive `scored/` into `outputs/scored/` in the repository, keeping the layout `<run_id>/<scoring_id>/`. `outputs/` is gitignored. Analysis reads only `scoring_metadata.json`, `examples.parquet` and `evidence/` of each folder, so you need not download `texts.parquet`, which holds code.
 2. Copy `evaluation/notebooks/analysis_v1.ipynb` to `evaluation/analyses/<analysis_id>/analysis.ipynb`, with a dated ID such as `20261220_model_ranking`.
-3. In the copy's first cell, set `ANALYSIS_ID`, `ANALYSIS_DIR` (`REPO / "evaluation" / "analyses" / ANALYSIS_ID`), `SCORED_ROOT` (the local folder from step 1) and `SELECT` or `SELECT_IDS`. Review the other settings: `CONVENTIONAL`, `NOVEL`, `PAIRS`, `N_REPLICATES`, `BOOTSTRAP_SEED`, `ALPHA`, `SESOI`, `BREAKDOWNS`.
+3. In the copy's first cell, set `ANALYSIS_ID`, `ANALYSIS_DIR` (`REPO / "evaluation" / "analyses" / ANALYSIS_ID`), `SCORED_ROOT` (`REPO / "outputs" / "scored"`, the folder from step 1) and `SELECT` or `SELECT_IDS`. Review the other settings: `CONVENTIONAL`, `NOVEL`, `PAIRS`, `N_REPLICATES`, `BOOTSTRAP_SEED`, `ALPHA`, `SESOI`, `BREAKDOWNS`.
 4. Run the copy top to bottom, **in its own folder**. The folder must not exist yet, or must hold only that notebook copy. Earlier results are never overwritten.
 5. Write `findings.md` by hand, in the format of [`eda/README.md`](../eda/README.md#findings-files). Keep what was observed apart from what it is taken to mean.
 
@@ -205,6 +205,8 @@ Never commit:
 - datasets;
 - an executed `cases.ipynb`, because its outputs contain code;
 - anything under `outputs/` (gitignored).
+
+`.gitignore` ignores every folder named `runs/` or `scored/`, and every file named `texts.parquet`, wherever they are in the repository. A dataset is ignored only inside the top-level `data/` folder or an `outputs/` folder.
 
 ## 8. Manual Colab acceptance checklist
 

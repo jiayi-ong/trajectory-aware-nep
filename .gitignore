@@ -9,3 +9,9 @@ __pycache__/
 # Raw evidence of the metric-assessment notebooks: regenerated exactly from
 # the saved config, seed and commit.
 metric-assessment/results/*/raw/
+# Evaluation pipeline data that holds code from the dataset or the model:
+# inference runs, scored folders (their texts.parquet) and any loose
+# texts.parquet. They live on Drive and must never be committed.
+**/runs/
+**/scored/
+texts.parquet
