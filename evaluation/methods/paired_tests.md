@@ -40,7 +40,7 @@ Formulas are written in plain text. Every symbol used in this note is listed her
 | `γ` | The setting `CONFIDENCE`, for example 0.95. |
 | `q_x` | The `x`-quantile of the defined `Δ*`, for example `q_0.025`. |
 | `p` | The two-sided bootstrap p-value of one test. |
-| `F`, `\|F\|` | The Holm **family** (the set of tests adjusted together) and its size. |
+| `F`, `\|F\|` | The Holm **family**, the set of tests adjusted together (the tests whose paired interval status is `ok`, section 6), and its size. |
 | `α` | The setting `ALPHA`, the family-wise error rate. |
 | `p_holm` | The Holm-adjusted p-value of one test. |
 | `K` | The number of selected conditions. |
@@ -172,16 +172,26 @@ What the code (`bootstrap_p`) does in detail:
 
 [established, approximately] The p-value and the interval agree: `p < 1 − γ` roughly when the `γ` percentile interval excludes 0. It is only rough because of interpolation between replicates and ties at 0. But the reported interval is **not** adjusted for multiplicity, while the decision "resolved" uses the Holm-adjusted p-value (section 6). An interval can exclude 0 for a difference that is not resolved.
 
-**How precise p is.** [established]
+**The resolution of the p-value.** [established] A bootstrap p-value can only take a limited set of values, and its tail rests on a limited number of replicates.
 
-- `p` moves in steps of `2 / B_def`. With `B = 2000`, the smallest non-zero p is 0.001. `p = 0` means that no replicate fell on the far side of 0; read it as "below about `1 / B_def`".
+- `p` moves in steps of `2 / B_def`. When every replicate is defined, `B_def = B` and the smallest non-zero p is `2 / B`: 0.001 with `B = 2000`. `p = 0` means that no replicate fell on the far side of 0; read it as "below about `1 / B_def`".
 - `p` has Monte Carlo error from the finite number of replicates. Since `p` is twice a share, its standard error is about `√(p · (2 − p) / B_def)`: about 0.007 near `p = 0.05` with `B = 2000`. A p-value close to a threshold could fall on the other side with another `BOOTSTRAP_SEED`. The seed is fixed for reproducibility, not to make a decision more certain.
-- Holm's strictest step compares `p` with `α/|F|` (section 6). At that threshold only about `B · α / (2 · |F|)` replicates are expected on the far side of 0. With `B = 2000`, `α = 0.05` and `|F| = 12`, that is about 4 replicates, so the decision rests on a handful of them.
-- When `2 / B_def ≥ α / |F|`, a test can pass Holm's first step only with `p = 0`. With `B = 2000` and `α = 0.05`, this happens from `|F| = 50` tests on. Large families therefore need more replicates: at least `B > 2 · |F| / α`, and several times more for a stable tail.
+- Holm's strictest step compares `p` with `α / |F|` (section 6). At that threshold, about `B · α / (2 · |F|)` replicates are expected on the far side of 0, and the decision rests on them.
+- When `2 / B_def ≥ α / |F|`, a test can pass Holm's first step only with `p = 0`, because a difference is resolved only when `p_holm` is strictly below `α`.
+
+Two illustrations, with `B = 2000` and `α = 0.05`:
+
+- `|F| = 12`: `α / |F| = 0.0042`. About `2000 × 0.05 / 24 = 4.2` replicates are expected beyond 0 at the strictest step, so the decision there rests on about four replicates.
+- `|F| = 50`: `α / |F| = 0.001`, the same as the smallest non-zero p, `2 / B`. A test with `p = 0.001` gets `50 × 0.001 = 0.05` at the first step, which is not below `α`. So at that step only `p = 0` passes.
+
+[design choice] Part 6 of the notebook therefore prints `|F|`, `α / |F|` and `2 / B`. It prints a warning when `α / |F| < 20 / B`, that is, when fewer than about 10 replicates are expected beyond 0 at the strictest step. The warning suggests `N_REPLICATES ≥ 20 · |F| / α`: 4800 for `|F| = 12` and 20 000 for `|F| = 50`. The default stays `N_REPLICATES = 2000` (design 6.7.1). With that default and `α = 0.05`, the warning appears for every family of 6 tests or more, so most real analyses will show it.
 
 ## 6. Holm's step-down procedure
 
-**The family.** [design choice, design 6.7.7 and design 9 call 8] The family `F` holds every (pair, metric) test of one analysis: each pair in `PAIRS` with each tested metric in `CONVENTIONAL + NOVEL`, whose paired difference is available (status `ok`, section 7) and therefore has a p-value. An unavailable difference has no p-value. It is reported as not resolved, with its reason, and is not part of `F` (design 11).
+**The family.** [design choice, design 6.7.7 and design 9 call 8] The family `F` holds every (pair, metric) test of one analysis whose paired interval status is `ok` (section 7). These are exactly the tests with a defined p-value. The candidates are each pair in `PAIRS` with each tested metric in `CONVENTIONAL + NOVEL`.
+
+- A test whose status is `unavailable` has no p-value. It is still reported, with its reason. It counts as not resolved, and it is outside `F` (design 11).
+- `|F|` is the number of tests in `F`. The same `|F|` sets the strictest Holm threshold `α / |F|` and the Bonferroni-level minimum detectable effect in `power_and_mde.md` (`mde_row`'s `family_size`).
 
 [assumption] Leaving unavailable differences out does not bias the family. Availability depends on how many clusters carry the metric, not on the sign or size of the difference.
 

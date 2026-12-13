@@ -34,7 +34,7 @@ Formulas are written in plain text. Every symbol used in this note is listed her
 | `available_follow_up(i)` | The number of observed states after example `i`'s anchor: `num_steps − 1 − anchor`, where `num_steps` is the number of states in the trajectory and `anchor` is the anchor's 0-based position. It is at least 1 and depends only on the trajectory. |
 | `min_follow_up(n)` | The smallest available follow-up at which metric `n` is not censored (section 4). |
 | `E_n` | The **common-support set** of `n` (section 4). |
-| `Δ_c(I_c ∩ E_n)` | `Δ_c` recomputed on the examples of `I_c` that are also in `E_n`. |
+| `Δ_c(I_c ∩ I_n ∩ E_n)` | `Δ_c` recomputed on the examples that are in `I_c`, in `I_n` and in `E_n` (section 4). |
 | `K` | The number of selected conditions. |
 | `τ` | Kendall's rank correlation between the rankings under two metrics (section 6). |
 
@@ -93,7 +93,12 @@ How to read it [descriptive]:
 
 ## 4. The common-support control
 
-**The problem.** A novel metric is often defined on fewer examples than a conventional one. For example, stable F1 needs at least `k` observed future states (`k` is its stability-length parameter), so examples near the end of their trajectory are censored. A flip can then come from the change of examples rather than from the change of metric (design 7.1).
+**The problem.** A novel metric is often defined on fewer examples than a conventional one, for two reasons that are the same in both arms:
+
+- **Follow-up.** Stable F1 needs at least `k` observed future states (`k` is its stability-length parameter), so examples near the end of their trajectory are censored.
+- **Validity.** A `valid` novel metric leaves out every example where either arm's output is invalid. A `scheduled` conventional metric, such as exact match, keeps those examples and counts an invalid output as a miss.
+
+A flip can then come from the change of examples rather than from the change of metric (design 7.1).
 
 **The set `E_n`.** [design choice, design 6.7.8]
 
@@ -113,17 +118,27 @@ Every scheduled example has at least one observed next state, so `E_n = S` for i
 
 [established, checked by a unit test] Each evidence function censors a row by comparing the available follow-up with a fixed threshold. It does not look at the prediction. So `E_n` is the same set in both arms. A unit test checks, on the CI fixture, that the table agrees with the `censored` statuses in every metric's evidence.
 
-**The control.** Recompute the conventional difference on the examples of its own paired population that are also in `E_n`:
+**The control.** Recompute the conventional difference on the examples that are in its own paired population, in the novel metric's paired population, and in `E_n`:
 
-`Δ_c(I_c ∩ E_n) = s_c · (c_A − c_B)`
+`Δ_c(I_c ∩ I_n ∩ E_n) = s_c · (c_A − c_B)`
 
-Here each arm's value pools its own evidence rows whose `example_id` is in `I_c ∩ E_n`. Everything else is as in `paired_tests.md`, with the same `W`. The flips table reports `n_common_support = |I_c ∩ E_n|`.
+Here each arm's value pools its own evidence rows whose `example_id` is in `I_c ∩ I_n ∩ E_n`. Everything else is as in `paired_tests.md`, with the same `W`. The flips table reports `n_common_support = |I_c ∩ I_n ∩ E_n|`.
+
+What each set does:
+
+- `E_n` removes the examples that `n` censors for lack of follow-up.
+- `I_n` removes the examples that `n`'s population rule leaves out. For a `valid` novel metric, these are the examples where either arm's output is invalid. When `n` is `scheduled`, `I_n = S` and this set changes nothing.
+- `I_c` keeps the conventional metric's own rule. When `c` and `n` are both `valid`, `I_c = I_n`.
+
+All three sets are the same in both arms. `E_n` depends only on the trajectory. `I_c` and `I_n` are built from both arms' validity together (`paired_tests.md`, section 3). So the restriction treats both arms alike.
+
+[design choice] Design 6.7.8 restricts to `I_c ∩ E_n`. This pipeline also intersects `I_n`, so that a flip driven by invalid outputs is labelled population-driven too.
 
 **The population-driven rule.** A flip is **population-driven** when
 
-`point flip of (Δ_c, Δ_n)   and   sign(Δ_c(I_c ∩ E_n)) = sign(Δ_n)`
+`point flip of (Δ_c, Δ_n)   and   sign(Δ_c(I_c ∩ I_n ∩ E_n)) = sign(Δ_n)`
 
-In words: on the examples where `n` is not censored, the conventional metric already orders the pair as `n` does. The disagreement on the full populations then comes from which examples are counted, not from what is measured.
+In words: on the examples that `n` can score, as far as validity and follow-up go, the conventional metric already orders the pair as `n` does. The disagreement on the full populations then comes from which examples are counted, not from what is measured.
 
 - When there is no point flip, the label is false.
 - When any of the three differences is undefined, the label is undefined.
@@ -131,20 +146,21 @@ In words: on the examples where `n` is not censored, the conventional metric alr
 
 What the label is and is not [design choice]:
 
-- It uses point estimates only. `Δ_c(I_c ∩ E_n)` is not tested and is not in the Holm family. A small restricted difference with `n`'s sign can itself be noise.
-- "Not population-driven" means that, on `n`'s follow-up population, `c` still disagrees with `n`. The change of metric then matters there, within the limits of the next section.
+- It uses point estimates only. `Δ_c(I_c ∩ I_n ∩ E_n)` is not tested and is not in the Holm family. A small restricted difference with `n`'s sign can itself be noise.
+- "Not population-driven" means that, on the examples `n` can score (as far as validity and follow-up go), `c` still disagrees with `n`. The change of metric then matters there, within the limits of the next section.
 
 ## 5. Its limit: restrictions that depend on the prediction
 
-The control aligns one thing: the follow-up restriction. Other differences between the populations of `c` and `n` remain.
+The control aligns the two restrictions that are shared by both arms: validity (through `I_n`) and follow-up (through `E_n`). Other differences between what `c` and `n` count remain.
 
 - **Eligibility that depends on the prediction** (design 6.7.8). Some novel metrics count only examples, or blocks, where the arm's own prediction has a certain property:
   - durability needs at least one predicted edit block;
   - rollback at H needs predicted blocks that are present in the next state;
   - line burden needs predicted added lines.
 
-  These sets differ between the arms. There is no single set to restrict `c` to without making each arm's value depend on the other arm's predictions (`paired_tests.md`, section 3). So the control does not cover them. A flip between edit F1 and durability can still come from durability counting only the examples where each model proposed an edit.
-- **Validity, when `c` and `n` have different population rules.** A `scheduled` conventional metric, such as exact match, counts an invalid output as a miss. A `valid` novel metric leaves that example out. `I_c ∩ E_n` keeps these examples for `c`, so part of a flip between such metrics can come from invalid outputs. The coverage table shows how many there are. Unlike the prediction-dependent sets above, the set of examples valid in both arms is shared by the arms, so it could also be intersected. The control, as designed, does not do this.
+  These sets are arm-specific: they differ between the arms. There is no single set to restrict `c` to without making each arm's value depend on the other arm's predictions (`paired_tests.md`, section 3). So the control does not cover them. A flip between edit F1 and durability can still come from durability counting only the examples where each model proposed an edit.
+
+  Validity is different. It also depends on the predictions, but the set of examples valid in both arms is one set shared by the arms. That is why the control can intersect `I_n`, and does.
 - **Weighting.** Each metric is a ratio of sums with its own denominator. Even on the same examples, `c` and `n` weight them differently: for example by the number of predicted and reference blocks, or equally per example. The control aligns which examples count, not how much each counts. Weighting is part of each metric's definition, so a flip that survives the control can come from it.
 
 ## 6. Why rank correlation over a few conditions is descriptive only
@@ -177,9 +193,9 @@ The inferential unit is therefore the pair: the paired difference, its Holm-reso
 
 Every number in this section is invented to show the arithmetic. None is a result.
 
-**Setup.** One pair (A, B). `c` is edit F1 and `n` is stable F1 with `k = 2`; both are higher-is-better. `|S| = 1000` examples and `B = 2000` replicates.
+**Setup.** One pair (A, B). `c` is exact match at offset `h = 1`, a `scheduled` metric. `n` is stable F1 with `k = 2`, a `valid` metric. Both are higher-is-better. `|S| = 1000` examples and `B = 2000` replicates.
 
-- `Δ_c = +0.030` (A is better under edit F1), with `p_holm = 0.010`: resolved at `α = 0.05`.
+- `Δ_c = +0.030` (A is better under exact match), with `p_holm = 0.010`: resolved at `α = 0.05`.
 - `Δ_n = −0.020` (B is better under stable F1), with `p_holm = 0.300`: not resolved.
 
 **Point flip.** `Δ_c · Δ_n = 0.030 × (−0.020) = −0.0006`, which is below 0. So there is a point flip.
@@ -190,10 +206,19 @@ Every number in this section is invented to show the arithmetic. None is a resul
 
 The same rule on a tiny case: `Δ*_c = (+1, +1, −1, undefined)` and `Δ*_n = (−1, +1, −1, +1)`. Replicates 1 to 3 are defined in both, so `|J| = 3`. Only replicate 1 has opposite signs. Flip support = 1/3.
 
-**Common support.** `min_follow_up` for stable F1 is `k = 2`. Say 820 examples have at least 2 observed future states, so `|E_n| = 820`. Edit F1 is a `valid` metric: say `|I_c| = 900` examples are valid in both arms, and `|I_c ∩ E_n| = 740` of them are in `E_n`.
+**Common support.** The three sets:
 
-- **Case 1:** `Δ_c(I_c ∩ E_n) = −0.004`. Its sign matches `Δ_n`, so the flip is **population-driven**. On the examples with enough follow-up, edit F1 already favours B, slightly. A's edge under edit F1 must lie in the other 900 − 740 = 160 examples, near the end of their trajectories, which stable F1 cannot score. The value −0.004 is not tested, so it may be noise.
-- **Case 2:** `Δ_c(I_c ∩ E_n) = +0.025`. Its sign differs from `Δ_n`, so the flip is not population-driven. On the same examples, edit F1 still favours A. The flip then comes from the change of metric, or from the differences listed in section 5, not from follow-up.
+- Exact match is `scheduled`, so `I_c = S`, with 1000 examples.
+- Stable F1 is `valid`. Say 900 examples are valid in both arms, so `|I_n| = 900`. The other 1000 − 900 = 100 have an invalid output in at least one arm.
+- `min_follow_up` for stable F1 is `k = 2`. Say 820 examples have at least 2 observed future states, so `|E_n| = 820`.
+- Say 740 examples are in all three, so `n_common_support = |I_c ∩ I_n ∩ E_n| = 740`. Of the 1000 − 740 = 260 left out, 100 are left out for validity and 900 − 740 = 160 for follow-up (valid in both, but too close to the end of their trajectory).
+
+Then two possible outcomes:
+
+- **Case 1:** `Δ_c(I_c ∩ I_n ∩ E_n) = −0.004`. Its sign matches `Δ_n`, so the flip is **population-driven**. On the examples that stable F1 can score, exact match already favours B, slightly. A's edge under exact match must lie in the 260 examples left out. These include the 100 with an invalid output, which exact match counts as misses. The value −0.004 is not tested, so it may be noise.
+- **Case 2:** `Δ_c(I_c ∩ I_n ∩ E_n) = +0.025`. Its sign differs from `Δ_n`, so the flip is not population-driven. On the same examples, exact match still favours A. The flip then comes from the change of metric, or from the differences that section 5 leaves in place, not from validity or follow-up.
+
+**Why `I_n` matters here.** Design 6.7.8's original restriction, `I_c ∩ E_n = S ∩ E_n`, would keep all 820 examples in `E_n`. That includes 820 − 740 = 80 examples with an invalid output in at least one arm. Suppose B's outputs are the invalid ones there. Exact match counts them as B's misses, so it could still favour A on those 820 examples, say `+0.012`. The flip would then look as if it did not come from the population, although it came from invalid outputs that stable F1 never scores.
 
 ## 9. Assumptions
 
@@ -204,7 +229,7 @@ The same rule on a tiny case: `Δ*_c = (+1, +1, −1, undefined)` and `Δ*_n = (
 ## Where it is computed
 
 - `nep_eval.analysis.flips`: `point_flip`, `classify_flip`, `flip_support`, `min_follow_up`, `common_support_ids`, `population_driven`.
-- `nep_eval.analysis.paired.oriented_paired_estimate`: the restricted difference `Δ_c(I_c ∩ E_n)`.
+- `nep_eval.analysis.paired`: `paired_ids` for `I_c` and `I_n`, and `oriented_paired_estimate` for the restricted difference `Δ_c(I_c ∩ I_n ∩ E_n)`.
 - `nep_eval.analysis.describe`: `rank_table`, `kendall_tau_table`.
 
 ## References

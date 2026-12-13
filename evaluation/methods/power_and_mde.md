@@ -22,7 +22,7 @@ Formulas are written in plain text. Every symbol used in this note is listed her
 | `B` (written alone) | The number of bootstrap replicates (`N_REPLICATES`). |
 | `Δ*` | The bootstrap replicates of `Δ_m` (`paired_tests.md`, section 5). |
 | `B_def` | The number of defined replicates in `Δ*`. |
-| `F`, `\|F\|` | The Holm family and its size (`paired_tests.md`, section 6). |
+| `F`, `\|F\|` | The Holm family, the tests whose paired interval status is `ok`, and its size (`paired_tests.md`, section 6). |
 | `α` | The setting `ALPHA`: the family-wise rate of type I errors (section 1). |
 | `β` | The rate of type II errors at a given true difference (section 1). |
 | `1 − β` | The power; the setting `TARGET_POWER`. |
@@ -66,6 +66,8 @@ The MDE is the true difference that the test would resolve with probability `1 �
 - `mde_nominal`, at `α`: the threshold of Holm's last step, so an optimistic value;
 - `mde_bonferroni`, at `α / |F|`: the threshold of Holm's first step, so a conservative value.
 
+`|F|` here is the same family size Holm uses: the number of tests whose paired interval status is `ok` (`paired_tests.md`, section 6). Tests that are unavailable are not counted. The notebook passes this `|F|` to `mde_row` as `family_size`.
+
 [established] A difference with `p < α / |F|` is always resolved under Holm, and one with `p ≥ α` never is. So the effect that Holm resolves with power `1 − β` lies between the two MDEs.
 
 The MDE is a planning quantity based on the normal approximation. The actual decision uses the bootstrap p-value, which need not match a normal test exactly.
@@ -81,7 +83,9 @@ When `SESOI[m]` is set, the power to resolve a true difference `δ = SESOI[m]` i
 - The first term is resolving in the right direction. The second is resolving in the wrong direction. It is tiny unless `|δ| / SE` is small.
 - At `δ = 0` the formula gives `α`, as it should.
 - The code (`power_normal`) uses `|δ|`, so the sign of `δ` does not matter. Written with `δ` instead of `|δ|`, the formula gives the same value, because swapping the sign of `δ` swaps the two terms.
-- [established] Under Holm, the real threshold of each test lies between `α / |F|` and `α`. Power computed at `α` is therefore an upper bound for the Holm-adjusted test, and power computed at `α / |F|` a lower bound. The notebook states which level its `power_at_sesoi` column uses.
+[design choice] The `power_at_sesoi` column is computed at the nominal two-sided `α` (`ALPHA`), and the notebook says so. The MDE, by contrast, is given at both `α` and `α / |F|` (section 2).
+
+[established] Under Holm, the real threshold of each test lies between `α / |F|` and `α`. So `power_at_sesoi` is an upper bound, an optimistic value, for the Holm-adjusted test. Power at `α / |F|` would be the lower bound. Section 9 shows how far apart the two can be.
 
 ## 4. Projecting the MDE to more developers
 
@@ -200,7 +204,7 @@ How they relate:
 
 Every number in this section is invented to show the arithmetic. None is a result.
 
-**Setup.** One pair and the metric edit F1. The defined replicates give `SE = 0.012`. `α = 0.05`, `TARGET_POWER = 0.80`, `|F| = 12` (2 pairs × 6 metrics), and `n = C = 114` developers.
+**Setup.** One pair and the metric edit F1. The defined replicates give `SE = 0.012`. `α = 0.05`, `TARGET_POWER = 0.80`, and `n = C = 114` developers. The family has `|F| = 12` tests with status `ok` (2 pairs × 6 metrics, none unavailable).
 
 **MDE.**
 
@@ -211,8 +215,8 @@ Every number in this section is invented to show the arithmetic. None is a resul
 **Power at a SESOI of 0.02.**
 
 - `|δ| / SE = 0.02 / 0.012 = 1.667`.
-- At `α`: `Φ(1.667 − 1.960) + Φ(−1.667 − 1.960) = Φ(−0.293) + Φ(−3.627) = 0.3846 + 0.0001 = 0.385`.
-- At `α / |F|`: 0.115.
+- At `α`, the reported `power_at_sesoi`: `Φ(1.667 − 1.960) + Φ(−1.667 − 1.960) = Φ(−0.293) + Φ(−3.627) = 0.3846 + 0.0001 = 0.385`.
+- At `α / |F|`, the lower bound, which is not reported: `z_{1 − 0.00208} = 2.8653`, so `Φ(1.6667 − 2.8653) + Φ(−1.6667 − 2.8653) = Φ(−1.1986) + Φ(−4.5320) = 0.1153 + 0.0000 = 0.115`.
 
 **Projection.**
 
@@ -231,7 +235,7 @@ For an MDE of 0.02 at `α`: `n' = 114 × (0.03362 / 0.02)² = 114 × 2.826 = 322
 - The mean cluster size is `2000 / 114 = 17.5`, so Kish's relation gives `ICC ≈ (4.0 − 1) / (17.5 − 1) = 0.18`.
 - `n_eff = 500` lies between `C = 114` and `|I_m| = 2000`, as it should.
 
-**Reading.** The MDE (0.034 to 0.044) is above the SESOI (0.02), and the power at the SESOI is only 0.12 to 0.38. A non-resolved edit F1 difference in this pair would say little about true differences of 0.02. Detecting them with power 0.80 would take about 323 to 564 developers, under the projection's assumptions.
+**Reading.** The MDE (0.034 to 0.044) is above the SESOI (0.02). The reported power at the SESOI is only 0.385, and that is the optimistic end: at the strictest Holm step it falls to 0.115. A non-resolved edit F1 difference in this pair would say little about true differences of 0.02. Detecting them with power 0.80 would take about 323 to 564 developers, under the projection's assumptions.
 
 ## 10. What these numbers do not show
 
