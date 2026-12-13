@@ -49,33 +49,38 @@ def boot_weights(labels: list[str], n_replicates: int, seed: int, *keys: int) ->
     return weight_matrix(len(labels), n_replicates, rng_for(seed, BOOT, *keys))
 
 
-def replicates(run: MetricRun, output: str, labels: list[str], weights: np.ndarray
-               ) -> np.ndarray:
-    """Replicate values of one output: fast for ratios of sums, row-wise otherwise."""
+def replicates(run: MetricRun, output: str, labels: list[str], weights: np.ndarray,
+               cluster: str = "developer_id") -> np.ndarray:
+    """Replicate values of one output: fast for ratios of sums, row-wise otherwise.
+
+    cluster is the table column whose values are the labels (the resampled unit).
+    """
     pool = METRICS[run.key].pool
     try:
-        components = cluster_components(run.table, pool, run.params, output)
+        components = cluster_components(run.table, pool, run.params, output, cluster=cluster)
     except AssertionError:
-        return rowwise_replicates(run.table, pool, run.params, output, labels, weights)
+        return rowwise_replicates(run.table, pool, run.params, output, labels, weights,
+                                  cluster=cluster)
     indexed = components.set_index("cluster").reindex(labels, fill_value=0.0)
     return ratio_replicates(indexed["numerator"].to_numpy(float),
                             indexed["denominator"].to_numpy(float), weights)
 
 
 def estimate(run: MetricRun, output: str, labels: list[str], weights: np.ndarray,
-             confidence: float) -> Estimate:
+             confidence: float, cluster: str = "developer_id") -> Estimate:
     """The output's value with its cluster-bootstrap percentile interval."""
-    values = replicates(run, output, labels, weights)
+    values = replicates(run, output, labels, weights, cluster=cluster)
     lo, hi, undefined = percentile_interval(values, confidence)
     return Estimate(run.pooled[output].value, lo, hi, undefined, values)
 
 
 def paired_estimate(run_a: MetricRun, run_b: MetricRun, output: str, labels: list[str],
-                    weights: np.ndarray, confidence: float) -> Estimate:
+                    weights: np.ndarray, confidence: float, cluster: str = "developer_id"
+                    ) -> Estimate:
     """A - B with a paired interval; a replicate is undefined if either arm is."""
     a, b = run_a.pooled[output].value, run_b.pooled[output].value
     diff = None if a is None or b is None else a - b
-    values = (replicates(run_a, output, labels, weights)
-              - replicates(run_b, output, labels, weights))
+    values = (replicates(run_a, output, labels, weights, cluster=cluster)
+              - replicates(run_b, output, labels, weights, cluster=cluster))
     lo, hi, undefined = percentile_interval(values, confidence)
     return Estimate(diff, lo, hi, undefined, values)
