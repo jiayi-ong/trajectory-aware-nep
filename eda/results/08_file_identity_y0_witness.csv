@@ -3,6 +3,7 @@ group snapshots (groups with an own y0),45250
 far from y0,7163
 groups with a snapshot far from y0,994
 inner group snapshots,36678
+"inner, with both group neighbours close to y0 (testable)",11136
 sandwiched,62
 groups with a sandwiched snapshot,54
 groups with an own y0,4661

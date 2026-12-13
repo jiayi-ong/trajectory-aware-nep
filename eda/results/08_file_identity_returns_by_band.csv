@@ -1,0 +1,9 @@
+band,kind,steps,with_a_return,return share
+0-0.4,kept,468,68,0.1453
+0-0.4,merge-created,169,55,0.3254
+0.4-0.5,kept,383,57,0.1488
+0.4-0.5,merge-created,136,48,0.3529
+0.5-0.6,kept,384,61,0.1589
+0.5-0.6,merge-created,99,26,0.2626
+0.6-0.8,kept,1206,172,0.1426
+0.6-0.8,merge-created,228,42,0.1842

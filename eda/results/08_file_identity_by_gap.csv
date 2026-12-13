@@ -1,11 +1,11 @@
 gap_range,kind,transitions,dissimilar_share
-<1 min,kept,15327,0.0048
-<1 min,merge-created,2050,0.0127
-1-9 min,kept,8435,0.0164
-1-9 min,merge-created,958,0.0616
-10-59 min,kept,2424,0.0615
-10-59 min,merge-created,351,0.151
-1-23 h,kept,1605,0.1371
-1-23 h,merge-created,289,0.301
->=1 day,kept,1129,0.2533
->=1 day,merge-created,193,0.4508
+<1 min,kept,15004,0.0047
+<1 min,merge-created,1957,0.0128
+1-9 min,kept,8262,0.0163
+1-9 min,merge-created,928,0.0625
+10-59 min,kept,2380,0.0613
+10-59 min,merge-created,326,0.1534
+1-23 h,kept,1572,0.1368
+1-23 h,merge-created,270,0.3148
+>=1 day,kept,1111,0.2556
+>=1 day,merge-created,190,0.4579

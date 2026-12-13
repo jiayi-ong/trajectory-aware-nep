@@ -1,3 +1,8 @@
-kind,dissimilar_steps,with_a_return,clean transitions,returns per clean transition
-kept,867,135,28920,0.0047
-merge-created,312,107,3841,0.0279
+kind,shape,no return,returns,all
+kept,deletion,86,47,133
+kept,insertion,94,5,99
+kept,other,546,73,619
+merge-created,deletion,14,17,31
+merge-created,insertion,18,5,23
+merge-created,other,170,81,251
+all,,928,228,1156

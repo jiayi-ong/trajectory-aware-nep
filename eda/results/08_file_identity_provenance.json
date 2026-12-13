@@ -14,7 +14,7 @@
     ],
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "f508ed010b605a63980761005c26d822efd48594",
+  "git_commit": "ec9181cff083ad5c8c38ef226091a838dfe8f6a6",
   "git_dirty": true,
   "packages": {
     "matplotlib": "3.11.2",
@@ -31,8 +31,6 @@
   "platform": "Windows-10-10.0.26300-SP0",
   "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
   "settings": {
-    "CUT_TAIL_MIN_LINES": 5,
-    "CUT_TAIL_RESTORE_SHARE": 0.9,
     "EXPECTED_DATASET_VERSION": "881621221ba0",
     "FAMILY_PER_STREAM": 5,
     "GAP_EDGES_S": [
@@ -44,11 +42,27 @@
       Infinity
     ],
     "LOW_SIM": 0.5,
+    "LOW_SIM_LEVELS": [
+      0.4,
+      0.5,
+      0.6
+    ],
     "NOTEBOOK": "08_file_identity",
     "RAW_DIR": "data/raw/decode",
     "RESULTS_DIR": "eda/results",
     "RETURN_SIM": 0.9,
-    "SEED": 20261211
+    "SEED": 20261211,
+    "SHAPE_CONTAINMENT": 0.8,
+    "SIM_BANDS": [
+      0.0,
+      0.4,
+      0.5,
+      0.6,
+      0.8
+    ],
+    "TRUNC_MAX_K": 7,
+    "TRUNC_MIN_LINES": 5,
+    "TRUNC_RESTORE_SHARE": 0.9
   },
-  "timestamp_utc": "2026-12-13T05:49:08.097437+00:00"
+  "timestamp_utc": "2026-12-13T17:33:29.428857+00:00"
 }
