@@ -56,14 +56,24 @@ MIN_FOLLOW_UP_RULES: dict[str, Rule] = {
 }
 
 
+def _undefined(delta: float | None) -> bool:
+    """True when a difference is undefined: None, or NaN.
+
+    A table column turns None into NaN. A NaN must stay undefined: compared
+    with 0 it is neither smaller nor larger, so it would read as "no flip".
+    """
+    return delta is None or bool(np.isnan(delta))
+
+
 def point_flip(delta_c: float | None, delta_n: float | None) -> bool | None:
     """Whether the two oriented differences point in opposite directions.
 
     ranking_flips.md, section 1: a point flip holds if and only if
     Delta_c * Delta_n < 0. It is undefined (None) when either difference is
-    undefined or exactly 0, because there is then no direction to compare.
+    undefined (None or NaN) or exactly 0, because there is then no direction
+    to compare.
     """
-    if delta_c is None or delta_n is None or delta_c == 0 or delta_n == 0:
+    if _undefined(delta_c) or _undefined(delta_n) or delta_c == 0 or delta_n == 0:
         return None
     return bool(delta_c * delta_n < 0)
 
@@ -73,7 +83,8 @@ def classify_flip(resolved_c: bool, resolved_n: bool, delta_c: float | None,
     """The flip class of one (pair, c, n) row, from the two Holm-resolved statuses.
 
     ranking_flips.md, section 2. An unavailable difference counts as not
-    resolved, so the caller passes False for it.
+    resolved, so the caller passes False for it. An undefined difference
+    (None or NaN) has no direction, through point_flip.
 
     Returns:
         "confirmed flip", "agreement", "resolved under c only",
@@ -170,12 +181,12 @@ def population_driven(delta_c: float | None, delta_c_restricted: float | None,
         delta_n: Delta_n on I_n.
 
     Returns:
-        None when any input is None or the point flip is undefined; False when
-        there is no point flip; otherwise whether the restricted difference has
-        delta_n's sign. A restricted difference of exactly 0 has no sign, so it
-        does not match.
+        None when any input is undefined (None or NaN) or the point flip is
+        undefined; False when there is no point flip; otherwise whether the
+        restricted difference has delta_n's sign. A restricted difference of
+        exactly 0 has no sign, so it does not match.
     """
-    if delta_c is None or delta_c_restricted is None or delta_n is None:
+    if _undefined(delta_c) or _undefined(delta_c_restricted) or _undefined(delta_n):
         return None
     flip = point_flip(delta_c, delta_n)
     if flip is None:

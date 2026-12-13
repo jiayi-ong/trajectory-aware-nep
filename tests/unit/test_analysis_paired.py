@@ -218,6 +218,19 @@ def test_population_driven() -> None:
     assert population_driven(0.0, -0.05, -0.2) is None  # point flip undefined
 
 
+def test_nan_difference_is_undefined_like_none() -> None:
+    """A NaN difference, as a table turns None into, is undefined, never "no flip"."""
+    nan = float("nan")
+    assert point_flip(nan, -0.2) is None and point_flip(0.1, np.float64("nan")) is None
+    assert classify_flip(False, False, nan, -0.2) == "neither resolved"
+    assert classify_flip(True, False, 0.1, nan) == "resolved under c only"
+    with pytest.raises(AssertionError):  # resolved differences must have a direction, as with None
+        classify_flip(True, True, nan, -0.2)
+    assert population_driven(nan, -0.05, -0.2) is None
+    assert population_driven(0.1, nan, -0.2) is None
+    assert population_driven(0.1, -0.05, nan) is None
+
+
 def test_mde_row_and_projection() -> None:
     row = mde_row(0.01, 0.05, 0.8, 10)
     assert row == {"mde_nominal": pytest.approx(mde(0.01, 0.05, 0.8)),
