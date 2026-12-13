@@ -1,7 +1,7 @@
 statistic,count
-inner snapshots,31411
-cut heads,4
-streams with a cut head,3
-cut heads that also start mid-line,2
-cut heads that are also cut tails,0
-stream transitions into or out of a cut head,8
+inner snapshots,31339
+truncated at the start,29
+streams with one,14
+of them also starting mid-line,17
+of them in window streams,8
+of them also truncated at the end,3

@@ -1,0 +1,4 @@
+class,snapshots,streams,median_chars
+0: only the last line is shorter,127,67,10050.0
+1-4 lines also missing,158,92,10721.0
+>= 5 lines also missing,293,153,11236.0
