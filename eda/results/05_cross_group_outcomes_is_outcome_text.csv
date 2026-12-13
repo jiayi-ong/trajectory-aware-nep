@@ -1,6 +1,6 @@
-category,is_outcome=False,is_outcome=True,all
-1 equals y0,1,0,1
-2 equals y0 without the completion,84,839,923
-3 contains the completion,309,11,320
-4 other,7612,162,7774
-all,8006,1012,9018
+category,"marked, a request","marked, not a request",unmarked,all
+1 equals y0,0,0,1,1
+2 equals y0 without the completion,839,0,84,923
+3 contains the completion,7,4,309,320
+4 other,77,85,7612,7774
+all,923,89,8006,9018

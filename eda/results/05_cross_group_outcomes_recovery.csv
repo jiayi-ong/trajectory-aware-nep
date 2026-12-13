@@ -1,5 +1,5 @@
-field,groups without an own value,recovered,conflict,still unknown,rounds,recheck: snapshots not a permutation
-outcome,1170,919,0,251,7,1
-outcome_snippet,1170,919,0,251,7,0
-outcome_full_snippet,1170,919,0,251,7,0
-outcome_full_file,1170,898,10,262,7,10
+field,groups without an own value,recovered,conflict,still unknown,rounds,snapshots giving no candidate,contradicted in the consistency pass,recovered and kept
+outcome,1170,919,0,251,7,0,0,919
+outcome_snippet,1170,919,0,251,7,0,0,919
+outcome_full_snippet,1170,919,0,251,7,0,0,919
+outcome_full_file,1170,898,10,262,7,3,6,892
