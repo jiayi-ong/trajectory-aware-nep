@@ -1,4 +1,4 @@
-# 07 · Windows and cut tails in the "full" files: findings
+# 07 · Windows, cut tails and cut heads in the "full" files: findings
 
 Date: 2026-12-11. Notebook: [`notebooks/07_full_file_windows.ipynb`](../notebooks/07_full_file_windows.ipynb).
 Tables: `results/07_full_file_windows_*.csv`. Assumptions: `results/07_full_file_windows_assumptions.csv`.
@@ -8,7 +8,8 @@ Lead 4 is in `run_0001.md` §5 (branch `feat/llm-trajectory-analysis`). **DE 02*
 
 ## 1. Question
 
-Is `edit_full_file` (and `outcome_full_file`) always the whole file? Are some snapshots windows, or cut off at the end?
+Is `edit_full_file` (and `outcome_full_file`) always the whole file? Are some snapshots windows, or cut off at the end
+or at the start?
 
 ## 2. Data read
 
@@ -50,6 +51,16 @@ characters and 1,687 lines.
 - 1,092 go into or out of a cut tail.
 - y₀ and S0 differ in window start for 74 of 4,661 groups (median y₀ 18.3k characters).
 
+**Cut heads** (section 6, added 2026-12-13: the mirror of the cut-tail rule, `nep_eda.capture.cut_head`, same settings)
+- 4 of 31,411 inner snapshots, in 3 streams. 2 of them also start mid-line (already windows). None is a cut tail.
+- 8 stream transitions go into or out of a cut head.
+
+**Windows the mid-line test could miss** (section 7, added 2026-12-13)
+- The first line changes in every step of the median window stream, and in no step of the median large ordinary
+  stream.
+- 66 of the 379 large ordinary streams are as steady in length as window streams (relative range at most 2.58 %). Only
+  **2** of them also change their first line in most steps, and they hold 4 snapshots.
+
 ## 4. Interpretation
 
 1. **Some "full files" are windows into larger files**: about 1 % of snapshots, concentrated in about 40 streams of
@@ -63,6 +74,11 @@ characters and 1,687 lines.
 4. **Both defects create changes that never happened** in about 4 % of stream transitions (1,451 of 34,194): edits
    at the file's top or bottom that the developer did not make. Confidence: high for the count of affected
    transitions. How much of each diff is spurious was not measured.
+5. **Cut heads are negligible** (4 snapshots, 2 of them windows). The capture fault acts at the end of the file.
+   Confidence: high for the count under this rule.
+6. **The mid-line test finds almost every window stream.** At most 2 small streams that start on a line boundary
+   could be missed. Confidence: medium-high. A window that never moves its first line would still be missed, but it
+   would also produce no phantom edits at the top.
 
 ## 5. Implications for data engineering
 
@@ -70,6 +86,8 @@ characters and 1,687 lines.
   mid-line relative to a neighbour (section 2). Also flag window streams (section 3).
 - **Do not diff across a moved window start.** Either drop those 359 transitions as targets, or diff only the lines
   both windows cover. The second is more work: align, then trim the non-overlapping top and bottom.
+- **Treat the 2 cut heads that are not windows like cut tails** (`nep_eda.capture.cut_head`). They are too few to
+  need their own handling.
 - **Keep DE 02's cut-tail handling.** This notebook reproduces its count to within 7 % with independent code. The
   transitions into and out of cut tails (1,092) should be excluded as targets, as DE 02 proposes.
 - **The y₀ → S0 step** (notebook 04's proposed state 0): exclude or trim it for the 74 groups whose y₀ and S0 differ
