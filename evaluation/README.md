@@ -196,7 +196,7 @@ May be committed:
 - the executed copy `analysis.ipynb`;
 - the notebook templates (outputs cleared) and `cases.ipynb` (outputs cleared).
 
-Committed analysis outputs hold no absolute local paths. The notebook prints paths through `shareable_path`, and `settings.json` and `selection.csv` store paths relative to the repository. Tracebacks or warnings in an executed copy can still print library paths, so **read the executed copy before committing it**.
+The notebook prints paths, and writes them into `settings.json`, through `shareable_path`. A path inside the repository is written relative to it, a path inside the home folder starts with `~`, and any other path is cut to its final folder name. `selection.csv` names each scored folder only by its `scored_key`. Tracebacks or warnings in an executed copy can still print library paths, so **read the executed copy before committing it**.
 
 Never commit:
 

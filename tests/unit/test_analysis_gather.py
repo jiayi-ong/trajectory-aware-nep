@@ -165,6 +165,19 @@ def test_shareable_path(tmp_path: Path) -> None:
     assert shareable_path(Path.home() / "data" / "scored", repo) == "~/data/scored"
 
 
+def test_shareable_path_outside_repo_and_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A path outside both the repository and the home folder is cut to its final folder name.
+
+    Examples are a scored root on another drive or on Colab's Drive mount.
+    tmp_path may itself sit inside the real home folder, so the test puts the
+    home folder beside the repository instead.
+    """
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    repo = tmp_path / "repo"
+    assert shareable_path(tmp_path / "content" / "drive" / "nep-eval" / "scored", repo) == "scored"
+    assert shareable_path(Path.home() / "data" / "scored", repo) == "~/data/scored"  # the home branch still applies
+
+
 def test_metric_info_refuses_changed_registry_version(root: Path) -> None:
     index = scan_scored(root)
     metadata = read_scoring_metadata(Path(index.iloc[0]["path"]))

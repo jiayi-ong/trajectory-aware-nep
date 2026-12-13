@@ -29,7 +29,7 @@ SELECTION_ALLOWED_COLUMNS: frozenset[str] = ANALYSIS_ALLOWED_COLUMNS | frozenset
 
 
 def shareable_path(path: Path, repo: Path) -> str:
-    """Writes a path so that it names no local folder.
+    """Writes a path without its absolute local part.
 
     Analysis outputs, and the executed notebook saved beside them, may be
     committed, so they must not hold absolute local paths.
@@ -41,15 +41,18 @@ def shareable_path(path: Path, repo: Path) -> str:
     Returns:
         The path relative to repo when it is inside repo ("." for repo
         itself); otherwise, when it is inside the home folder, the path with
-        the home folder written as "~"; otherwise the path unchanged. All
-        with forward slashes.
+        the home folder written as "~"; otherwise only its final folder name,
+        for example "scored" for a folder on another drive or on Colab's
+        Drive mount. All with forward slashes. Folder names below repo or
+        below the home folder are kept as they are.
     """
     path, repo, home = path.resolve(), repo.resolve(), Path.home().resolve()
     if path.is_relative_to(repo):
         return path.relative_to(repo).as_posix()
     if path.is_relative_to(home):
         return "~/" + path.relative_to(home).as_posix()
-    return path.as_posix()
+    # Outside both, nothing marks which part is local, so only the last part is kept.
+    return path.name
 
 
 def prepare_analysis_dir(path: Path) -> None:

@@ -422,6 +422,25 @@ def test_flip_classes_and_unavailable_rows(ci_outputs: Path) -> None:
     assert with_durability["point_flip"].isna().all() and with_durability["population_driven"].isna().all()
 
 
+def test_single_condition_analysis_skips_the_forest_plot(ci_outputs: Path) -> None:
+    """With one selected condition there is no pair: the forest plot is skipped with a note, and no warning is shown.
+
+    An empty plot would make matplotlib warn about identical y limits, and
+    the warning text holds a temporary path inside the home folder.
+    """
+    single = CI_ROOT / "analysis" / "ci_single"
+    executed = execute_notebook(ANALYSIS_NB, {
+        'ANALYSIS_ID = "ci"': 'ANALYSIS_ID = "ci_single"',
+        'SELECT = {"scoring_version": "scoring_v1"}': 'SELECT = {"run_id": "ci_cap3", "predictions": "model"}',
+        "N_REPLICATES = 2000": "N_REPLICATES = 200"})
+    texts = [output.get("text", "") for cell in executed.cells if cell.cell_type == "code" for output in cell.outputs]
+    assert any("there is no forest plot" in text for text in texts)
+    assert not any("ylims" in text for text in texts)
+    assert len(pd.read_csv(single / "selection.csv")) == 1
+    assert not (single / "figures" / "paired_differences.png").exists()
+    assert (single / "figures" / "example_values.png").exists()  # Part 4 still draws its figure
+
+
 def test_analysis_outputs_hold_no_code(ci_outputs: Path) -> None:
     """No line of fixture code (10 characters or more) appears in any analysis table or JSON file."""
     lines = {line.strip() for t in load_trajectories(FIXTURE) for s in t.steps
