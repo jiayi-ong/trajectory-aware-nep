@@ -9,7 +9,7 @@ from pathlib import Path
 from tqdm import tqdm
 
 from nep_eval.anchors import ScheduledItem
-from nep_eval.inference.session import write_lock
+from nep_eval.inference.session import RunLockedError, refresh_lock
 from nep_eval.inference.work import remaining_work
 from nep_eval.store import read_observations
 
@@ -74,8 +74,8 @@ def wait_for_workers(
 
     Every interval_s, and once more after the last worker exits, this sets
     bar.n to completed + failed + skipped, refreshes the bar, refreshes LOCK
-    and appends a progress line to logs/progress.log. Only this parent
-    process writes LOCK; the workers never touch it.
+    with refresh_lock and appends a progress line to logs/progress.log. Only
+    this parent process writes LOCK; the workers never touch it.
 
     Args:
         processes: The started worker processes; processes[w] runs worker w.
@@ -88,6 +88,8 @@ def wait_for_workers(
         bar: A tqdm bar whose total is the number of scheduled keys.
 
     Raises:
+        RunLockedError: If LOCK names another session. Every worker is
+            stopped first.
         RuntimeError: After every worker has exited, naming each worker
             whose exit code is not 0.
     """
@@ -97,7 +99,16 @@ def wait_for_workers(
         counts = progress_counts(run_dir, schedule, max_attempts)
         bar.n = counts["completed"] + counts["failed"] + counts["skipped"]
         bar.refresh()
-        write_lock(run_dir, session_id, datetime.now(timezone.utc))
+        try:
+            refresh_lock(run_dir, session_id, datetime.now(timezone.utc))
+        except RunLockedError:
+            # Another session took over the run. Raising alone would leave the workers
+            # generating the same keys as that session, so they are stopped first.
+            for process in processes:
+                process.terminate()
+            for process in processes:
+                process.join()
+            raise
         append_line(run_dir / "logs" / "progress.log",
                     progress_line(run_id, session_id, counts, time.perf_counter() - start))
         if not running:

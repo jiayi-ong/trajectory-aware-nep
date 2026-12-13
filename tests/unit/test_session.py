@@ -13,6 +13,7 @@ from nep_eval.inference.session import (
     new_run_id,
     new_session_id,
     observation_path,
+    refresh_lock,
     release_lock,
     write_lock,
 )
@@ -48,6 +49,26 @@ def test_lock_rules(tmp_path: Path) -> None:
 
 def test_check_lock_without_lock_file_is_ok(tmp_path: Path) -> None:
     check_lock(tmp_path, "A", NOW, 30)
+
+
+def test_refresh_lock_renews_own_heartbeat(tmp_path: Path) -> None:
+    """While LOCK names this session (or is absent), refresh_lock writes a new heartbeat."""
+    write_lock(tmp_path, "A", NOW)
+    refresh_lock(tmp_path, "A", NOW + timedelta(minutes=5))
+    lock = json.loads((tmp_path / "LOCK").read_text(encoding="utf-8"))
+    assert lock["session_id"] == "A" and lock["heartbeat_utc"] == (NOW + timedelta(minutes=5)).isoformat()
+    (tmp_path / "LOCK").unlink()
+    refresh_lock(tmp_path, "A", NOW + timedelta(minutes=6))
+    assert json.loads((tmp_path / "LOCK").read_text(encoding="utf-8"))["session_id"] == "A"
+
+
+def test_refresh_lock_stops_when_another_session_took_over(tmp_path: Path) -> None:
+    """If LOCK names another session, refresh_lock raises and leaves that session's LOCK unchanged."""
+    write_lock(tmp_path, "B", NOW)  # B found A's heartbeat stale and took the lock
+    before = (tmp_path / "LOCK").read_text(encoding="utf-8")
+    with pytest.raises(RunLockedError, match=r"(?s)session B.*took over.*must stop"):
+        refresh_lock(tmp_path, "A", NOW + timedelta(minutes=1))
+    assert (tmp_path / "LOCK").read_text(encoding="utf-8") == before
 
 
 def _write_obs(path: Path, records: list[dict]) -> None:

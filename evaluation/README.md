@@ -74,10 +74,12 @@ The config has two groups of fields:
 
 ### The `LOCK` message
 
-A session writes `runs/<run_id>/LOCK` with its session ID and a heartbeat time, and refreshes it while it runs: after every batch with one device, and every `progress_interval_s` seconds by the parent process when several devices are listed. It removes the file at the end. If you start a second session on the same run while the first heartbeat is newer than `lock_timeout_min`, the notebook stops with a message that names the other session. Then:
+A session writes `runs/<run_id>/LOCK` with its session ID and a heartbeat time, and refreshes it while it runs: once right before generation starts (after the model loads), then after every batch with one device, and every `progress_interval_s` seconds by the parent process when several devices are listed. It removes the file at the end. If you start a second session on the same run while the first heartbeat is newer than `lock_timeout_min`, the notebook stops with a message that names the other session. Then:
 
 - wait for that session to finish; or
 - if you know that session is dead (for example a closed Colab runtime), delete the `LOCK` file on Drive and start again.
+
+Every refresh (`refresh_lock`) first reads `LOCK`. If it names another session, that session took over the run, for example because loading the model took longer than `lock_timeout_min` and the lock looked stale. The refreshing session then stops with an error that says so; with several devices, the parent stops its worker processes first. Make sure only one session works on the run before you resume it.
 
 The lock is soft, because Drive has no atomic lock. If two sessions race anyway, their files stay separate, and scoring stops on the duplicate completed key and names both files. The fix is manual: delete one session's observation files.
 

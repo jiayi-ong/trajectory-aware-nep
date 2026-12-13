@@ -69,6 +69,34 @@ def write_lock(run_dir: Path, session_id: str, now_utc: datetime) -> None:
     (run_dir / "LOCK").write_text(json.dumps(lock), encoding="utf-8")
 
 
+def refresh_lock(run_dir: Path, session_id: str, now_utc: datetime) -> None:
+    """Writes a new heartbeat to LOCK, after checking that this session still holds it.
+
+    Another session takes the lock when this session's heartbeat looks stale,
+    for example while a slow model load runs. Every heartbeat checks for that,
+    so the two sessions do not go on generating the same keys. A missing LOCK
+    is written again.
+
+    Args:
+        run_dir: The run folder.
+        session_id: This session's ID.
+        now_utc: The heartbeat time.
+
+    Raises:
+        RunLockedError: If LOCK names another session. LOCK is left unchanged.
+    """
+    lock_path = run_dir / "LOCK"
+    if lock_path.exists():
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        if lock["session_id"] != session_id:
+            raise RunLockedError(
+                f"{lock_path} now names session {lock['session_id']} on host {lock['host']}, not this session "
+                f"{session_id}: another session took over the run, so this session must stop. Make sure only one "
+                f"session works on the run before you resume it."
+            )
+    write_lock(run_dir, session_id, now_utc)
+
+
 def check_lock(run_dir: Path, session_id: str, now_utc: datetime, timeout_min: float) -> None:
     """Refuses to start when another session holds a fresh LOCK.
 

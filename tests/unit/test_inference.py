@@ -15,6 +15,7 @@ import dataclasses
 import io
 import json
 import multiprocessing
+from datetime import datetime, timezone
 from multiprocessing.process import BaseProcess
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from nep_eval.inference.environment import describe_environment
 from nep_eval.inference.inputs import check_config, load_selected
 from nep_eval.inference.progress import progress_counts, progress_line, wait_for_workers
 from nep_eval.inference.run_dir import create_run_dir, fingerprint_for, load_run, start_session, verify_run_dir
+from nep_eval.inference.session import RunLockedError, write_lock
 from nep_eval.inference.work import WorkItem, remaining_work, shard
 from nep_eval.inference.worker import (
     RECORD_KEYS, make_context, next_attempt, process_batch, run_worker, split_attempts, start_generator,
@@ -391,6 +393,20 @@ def test_wait_for_workers_reports_failed_worker(tmp_path: Path) -> None:
         wait_for_workers(processes, run_dir, "r1", "S1", schedule, cfg.max_attempts, 0.05, bar)
     assert "worker 0" not in str(error.value)
     assert not any(p.is_alive() for p in processes)
+
+
+def test_wait_for_workers_stops_when_another_session_took_over(tmp_path: Path) -> None:
+    """If LOCK names another session, the parent stops its workers, leaves that LOCK alone and raises."""
+    cfg = make_config(tmp_path, devices=["cpu", "cpu"])
+    run_dir = tmp_path / "runs" / "r1"
+    schedule, work = open_session(cfg, run_dir, "r1", "S1")
+    write_lock(run_dir, "S2", datetime.now(timezone.utc))  # S2 found S1's heartbeat stale and took the lock
+    processes = start_workers(cfg, run_dir, "r1", "S1", work)
+    bar = tqdm(total=len(schedule), file=io.StringIO())
+    with pytest.raises(RunLockedError, match="S2"):
+        wait_for_workers(processes, run_dir, "r1", "S1", schedule, cfg.max_attempts, 0.05, bar)
+    assert not any(p.is_alive() for p in processes)  # stopped, so the two sessions do not generate the same keys
+    assert json.loads((run_dir / "LOCK").read_text(encoding="utf-8"))["session_id"] == "S2"
 
 
 def test_progress_counts(tmp_path: Path) -> None:
