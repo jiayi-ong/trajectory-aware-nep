@@ -1,10 +1,10 @@
 id,statement,test,exceptions,cases,informs,status
-A06.1,EF is a block of whole lines of its snapshot (unshared rows),section 2,593,25960,DE 03 (locating the snippet),fails
-A06.2,ES is a verbatim substring of its snapshot (unshared rows),section 2,7895,25960,DE 03 (locating the snippet),fails
-A06.3,Every line of ES is a line of EF (unshared rows),section 2,270,25960,DE 03,fails
-A06.4,ES is exactly the lines of EF changed relative to the own outcome_snippet,section 3,6598,25960,lead 6; DE 03 (recomputing ES),fails
+A06.1,EF is a block of whole lines of its snapshot (unshared rows),section 2,593,25960,snippets (locating),fails
+A06.2,ES is a verbatim substring of its snapshot (unshared rows),section 2,7895,25960,snippets (locating),fails
+A06.3,Every line of ES is a line of EF (unshared rows),section 2,270,25960,snippets,fails
+A06.4,ES is exactly the lines of EF changed relative to the own outcome_snippet,section 3,6598,25960,lead 6; snippets (recomputing ES),fails
 A06.5,ES is made of whole changed hunks of EF,section 3: categories 3-5,4168,25960,lead 6,fails
-A06.6,EF is the completion region carried from y0 or from the previous snapshot,section 4: equal from either,2804,18809,DE 03 (recomputing EF),fails
-A06.7,A shared row's EF belongs to its own group,section 5: snapshots with a letter other than SS,2137,2655,DE 01 (snippets on shared rows),fails
-A06.8,A copy's ES lines are found in its own copy's EF rather than only in the other copy's,section 5,1575,5286,DE 01 (snippets on shared rows),fails
+A06.6,EF is the completion region carried from y0 or from the previous snapshot,section 4: equal from either,2804,18809,snippets (recomputing EF),fails
+A06.7,A shared row's EF belongs to its own group,section 5: snapshots with a letter other than SS,2137,2655,snippets on shared rows,fails
+A06.8,A copy's ES lines are found in its own copy's EF rather than only in the other copy's,section 5,1575,5286,snippets on shared rows,fails
 A06.9,"Some raw reading of 'empty terminal snippet' gives the published 1,121",section 1: readings that differ,1,1,documentation,fails

@@ -1,6 +1,6 @@
 # 06 · The edit snippets: findings
 
-Date: 2026-12-11. Notebook: [`notebooks/06_edit_snippets.ipynb`](../notebooks/06_edit_snippets.ipynb). Tables:
+Date: 2026-12-13. Notebook: [`notebooks/06_edit_snippets.ipynb`](../notebooks/06_edit_snippets.ipynb). Tables:
 `results/06_edit_snippets_*.csv`. Assumptions: `results/06_edit_snippets_assumptions.csv`.
 
 **ES** is `edit_snippet` and **EF** is `edit_full_snippet`. Own value, holder and copy are defined as in
@@ -14,8 +14,7 @@ What are ES and EF? Can they be recomputed from the file texts? Does a row's sni
 
 ## 2. Data read
 
-- The raw Parquet files (dataset version `881621221ba0…`), all rows, **all developers** (including DE 01's test
-  split).
+- The raw Parquet files (dataset version `881621221ba0…`), all rows, **all developers**; no split is applied.
 - Sections 2–4 use **unshared rows of groups with an own value** (25,960 rows with both snippets), because shared rows
   carry other groups' snippets (section 5).
 - `GIT_SAMPLE_SIZE` = 300 rows, drawn with `SEED`, are re-diffed with `git diff --histogram`.
@@ -81,14 +80,14 @@ What are ES and EF? Can they be recomputed from the file texts? Does a row's sni
    reading. Confidence: high for the mismatch. Its cause, possibly the 10-minute truncation or a reporting slip, is
    untested.
 
-## 5. Implications for data engineering
+## 5. Implications
 
 - **Do not use raw ES/EF on shared rows** (46 % of rows). The options, in order of fidelity:
   1. assign each shared copy's snippet to the holder whose tracked region it matches (section 5's letters), then
      re-attach it;
   2. recompute EF and ES for every (group, snapshot) from y₀ and the file texts, accepting about 15–25 % disagreement
      with the raw values where both exist;
-  3. drop the snippets and work from full files, as DE's current design does.
+  3. drop the snippets and work from full files.
 - **If snippets are kept on unshared rows,** treat null ES as "missing", not "no change". Store ES as a list of lines,
   not a substring: 30 % of values are not contiguous in the file.
 - **Do not reuse the paper's "terminal snippet" subset definition** without stating that it cannot be reproduced
