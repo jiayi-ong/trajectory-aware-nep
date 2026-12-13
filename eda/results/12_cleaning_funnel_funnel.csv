@@ -1,0 +1,9 @@
+stage,rule,snapshots,"y0 states, own","y0 states, recovered","y0 states, representative",states,sessions with 2 or more states,transitions,changed transitions,"transitions, change"
+0,raw stream snapshots,37740,0,0,0,37740,2783,34194,32840,0
+1,drop window streams,37411,0,0,0,37411,2742,33906,32554,-288
+2,drop other snapshots that start mid-line,37335,0,0,0,37335,2742,33830,32480,-76
+3,drop cut tails and cut heads,36794,0,0,0,36794,2742,33289,31941,-541
+4,insert resolved y0 states,36794,4616,885,22,42317,3492,38812,37484,5523
+5,cut sessions at 6.95 h,36794,4616,885,22,42317,4682,36385,35057,-2427
+6,collapse exact repeats,36794,4616,885,22,40989,4674,35057,35057,-1328
+7,collapse flip-only steps,36794,4616,885,22,40974,4673,35042,35042,-15

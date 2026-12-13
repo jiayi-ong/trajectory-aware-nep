@@ -1,0 +1,64 @@
+{
+  "dataset": {
+    "files": [
+      {
+        "name": "train-00000-of-00002.parquet",
+        "rows": 26807,
+        "sha256": "bf8a331feb34b4eee09b25498d3c6ef7708adaf66bbc8ba3ac951b2306dbcc56"
+      },
+      {
+        "name": "train-00001-of-00002.parquet",
+        "rows": 26807,
+        "sha256": "259e00156e9106a9e59cd837cabdafeee96d0e2b99b73cd003cd56b407ca9467"
+      }
+    ],
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "cc77cddbe9e41aff67c7871012303edc1072584f",
+  "git_dirty": true,
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "CUT_TAIL_MIN_LINES": 5,
+    "CUT_TAIL_RESTORE_SHARE": 0.9,
+    "EXPECTED_DATASET_VERSION": "881621221ba0",
+    "FAMILY_PER_STREAM": 5,
+    "LARGE_FILE_CHARS": 10000,
+    "LOW_SIM": 0.5,
+    "MAX_RETENTION_GAP": 0.05,
+    "MAX_RULE_SHARE": 0.05,
+    "MAX_STREAM_LOSS": 0.5,
+    "NOTEBOOK": "12_cleaning_funnel",
+    "PLACEHOLDERS": [
+      "<PRIVATE_PERSON>",
+      "<SECRET>",
+      "<PRIVATE_DATE>",
+      "<KEY>",
+      "<EMAIL>",
+      "<PRIVATE_ADDRESS>",
+      "<ACCOUNT_NUMBER>",
+      "<PRIVATE_URL>",
+      "<PRIVATE_PHONE>",
+      "<PRIVATE_EMAIL>"
+    ],
+    "RAW_DIR": "data/raw/decode",
+    "RESULTS_DIR": "eda/results",
+    "RETURN_SIM": 0.9,
+    "SEED": 20261211,
+    "SESSION_CUT_S": 25020,
+    "WINDOW_STREAM_SHARE": 0.5
+  },
+  "timestamp_utc": "2026-12-13T06:02:44.061600+00:00"
+}

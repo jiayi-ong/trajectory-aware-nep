@@ -1,0 +1,9 @@
+statistic,count
+window streams,41
+snapshots in window streams,329
+other snapshots that start mid-line,76
+cut tails (outside the above),539
+cut heads (outside the above),2
+events,5831
+events with a resolved y0,5582
+events in window streams,61

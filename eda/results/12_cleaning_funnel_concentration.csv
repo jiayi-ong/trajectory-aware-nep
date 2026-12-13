@@ -1,0 +1,12 @@
+statistic,value
+streams with a raw changed transition,2774.0
+"lost transitions (raw changed minus targets, per stream, at least 0)",5154.0
+share of losses in the top 1 % of streams,0.2301
+share of losses in the top 10 % of streams,0.643
+share of raw changed transitions in those top 10 %,0.4684
+share of losses in window streams,0.0555
+other streams that lose more than half,228.0
+their raw changed transitions,975.0
+their targets (lost if these streams were dropped),427.0
+their median stream retention,0.0
+their median raw changed transitions,3.0
