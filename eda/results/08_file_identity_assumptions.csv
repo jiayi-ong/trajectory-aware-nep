@@ -1,8 +1,8 @@
 id,statement,test,exceptions,cases,informs,status
-A08.1,Merge-created transitions are dissimilar no more often than kept ones (clean transitions),"section 1, excess",195,3671,stream forming (merge points),fails
-A08.2,Consecutive stream snapshots share at least one top-level name,section 2: signature breaks among defined Jaccards,444,31217,documentation (weak evidence of identity),fails
-A08.3,A dissimilar step is never followed by a return to the text before it,section 3: returns among dissimilar clean steps,228,1156,A-B-A (flag for DE),fails
-A08.3b,"A dissimilar step that is later undone is a deletion or an insertion (one file), not other text",section 3: returns after a step of shape 'other',154,228,A-B-A (flag for DE),fails
-A08.4,Merge-created transitions have no more A-B-A returns than kept ones,"section 3, excess",87,3671,stream forming (merge points),fails
+A08.1,Merge-created transitions are dissimilar no more often than kept ones (clean transitions),"section 1, excess",211,3753,stream forming (merge points),fails
+A08.2,Consecutive stream snapshots share at least one top-level name,section 2: signature breaks among defined Jaccards,460,31605,documentation (weak evidence of identity),fails
+A08.3,A dissimilar step is never followed by a return to the text before it,section 3: returns among dissimilar clean steps,278,1269,A-B-A (flag for DE),fails
+A08.3b,"A dissimilar step that is later undone is a deletion or an insertion (one file), not other text",section 3: returns after a step of shape 'other',191,278,A-B-A (flag for DE),fails
+A08.4,Merge-created transitions have no more A-B-A returns than kept ones,"section 3, excess",98,3753,stream forming (merge points),fails
 A08.5,No group holds a snapshot of another file between two snapshots of its own file,section 4: sandwiched snapshots,62,11136,documentation (groups as one file),holds with exceptions
 A08.6,Kept JS/TS transitions are dissimilar more often than kept Python ones (lead 2),section 5: 1 if not,1,1,lead 2 (d),fails

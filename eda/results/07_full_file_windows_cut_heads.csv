@@ -1,7 +1,7 @@
 statistic,count
 inner snapshots,31339
-truncated at the start,29
-streams with one,14
-of them also starting mid-line,17
-of them in window streams,8
-of them also truncated at the end,3
+truncated at the start,9
+streams with one,4
+of them also starting mid-line,8
+of them in window streams,2
+of them also truncated at the end,0

@@ -1,4 +1,4 @@
 family,1 capture fault,2a back from a dissimilar text: a block undone,2b back from a dissimilar text: other text,3 across a long pause,4 quick self-correction,5 unexplained,"clear returns per 1,000 states"
-js_ts,102,32,94,155,16,164,73.5
-python,675,163,432,273,69,452,92.2
+js_ts,88,32,103,157,16,167,73.5
+python,487,193,491,294,76,523,92.2
 unknown,0,0,1,0,1,1,230.8

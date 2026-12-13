@@ -1,13 +1,13 @@
 side,max_k,snapshots,runs,streams,used here
-tail,1,524,507,213,False
-tail,2,727,597,230,False
-tail,5,1033,650,241,False
-tail,7,1183,661,244,True
-tail,10,1256,656,244,False
-tail,20,1422,648,244,False
-head,1,11,10,9,False
-head,2,15,12,11,False
-head,5,23,14,13,False
-head,7,29,15,14,True
-head,10,29,15,14,False
-head,20,29,15,14,False
+tail,1,339,330,139,False
+tail,2,543,421,160,False
+tail,5,850,481,173,False
+tail,7,974,493,176,True
+tail,10,1055,491,176,False
+tail,20,1217,487,177,False
+head,1,2,2,1,False
+head,2,6,4,3,False
+head,5,9,5,4,False
+head,7,9,5,4,True
+head,10,9,5,4,False
+head,20,9,5,4,False

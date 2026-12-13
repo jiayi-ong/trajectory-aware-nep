@@ -16,7 +16,7 @@ The shared `NN_<topic>` prefix links a notebook to its findings and tables. Read
 
 ## Raw-data validation notebooks (02–12)
 
-These notebooks check the raw DECODE data directly. Each one reads the raw Parquet files itself: no notebook reads another notebook's output. Every assumption they test is collected in [`findings/raw_data_register.md`](findings/raw_data_register.md), grouped by the data-engineering decision it informs. The final verdicts and the committed data-engineering decisions are in [`findings/consolidated_findings_and_decisions.md`](findings/consolidated_findings_and_decisions.md). Start there.
+These notebooks check the raw DECODE data directly. Each one reads the raw Parquet files itself: no notebook reads another notebook's output. Every assumption they test is collected in [`findings/raw_data_register.md`](findings/raw_data_register.md), grouped by topic, with what each implies. The verdicts, the EDA's data-level decisions and the flags for data engineering are in [`findings/consolidated_findings_and_decisions.md`](findings/consolidated_findings_and_decisions.md). Start there.
 
 | Notebook | Question | Leads (run_0001 §5) |
 |---|---|---|

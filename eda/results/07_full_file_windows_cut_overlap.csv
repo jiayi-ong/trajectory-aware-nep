@@ -1,5 +1,5 @@
 flag,start_cut,end_cut_both,trunc_tail,trunc_head
-start_cut,291,10,5,17
-end_cut_both,10,1159,581,1
-trunc_tail,5,581,1183,3
-trunc_head,17,1,3,29
+start_cut,291,10,5,8
+end_cut_both,10,1159,561,0
+trunc_tail,5,561,974,0
+trunc_head,8,0,0,9

@@ -65,8 +65,8 @@ review.
    hidden value also counts as a flip; the rule's limits keep out the easiest false matches, and the count moves by
    about 5 % with them.
 3. **The copies of a snapshot differ only in how one line is redacted.** Confidence: high.
-4. **Redaction is incomplete as well as inconsistent.** Every tag-to-literal flip shows a value that another
-   snapshot hides. This notebook does not measure how much personal data is left. Confidence: high that it exists.
+4. **Redaction is incomplete as well as inconsistent.** A tag-to-literal flip shows a value that another
+   snapshot hides, unless the step is a real edit of the hidden value. This notebook does not measure how much personal data is left. Confidence: high that it exists.
 
 ## 5. Implications
 

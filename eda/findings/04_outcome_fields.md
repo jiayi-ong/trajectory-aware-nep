@@ -109,7 +109,7 @@ a seam: 461 at the completion's start and 79 at its end. Among the exact inserti
    follows from 1.
 3. **A group's outcome can be read only from its unshared rows.** On shared rows about 60 % of the values belong to
    another completion. Confidence: high. Notebook 05 identifies whose.
-4. **The first snapshot is never y₀.** A trajectory that starts at S0 loses the developer's first edit to the
+4. **The first snapshot is almost never y₀.** A trajectory that starts at S0 loses the developer's first edit to the
    completion. Confidence: high (2 of 4,661).
 5. **Duplicated seams are part of the accepted state**, mostly a completion that rewrites the start of what was
    typed. They are not capture faults. Confidence: medium-high. The measure is exact, but a 3-character overlap can

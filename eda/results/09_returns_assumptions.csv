@@ -1,7 +1,7 @@
 id,statement,test,exceptions,cases,informs,status
-A09.1,Clear returns are one kind of event (none falls in classes 1-4),section 2,2013,2630,returns (for DE),fails
-A09.2,No clear return undoes a capture fault,"section 2, class 1",777,2630,capture defects; returns (for DE),fails
-A09.3,A clear return's last step is not dissimilar,"section 2, classes 2a and 2b",722,2630,A-B-A (for DE),fails
-A09.3b,A dissimilar return step undoes a block of one file (not other text),"section 2, class 2b among 2a and 2b",527,722,file identity,fails
-A09.4,A clear return spans no long pause,"section 2, class 3",428,2630,sessions (for DE),fails
+A09.1,Clear returns are one kind of event (none falls in classes 1-4),section 2,1939,2630,returns (for DE),fails
+A09.2,No clear return undoes a capture fault,"section 2, class 1",575,2630,capture defects; returns (for DE),fails
+A09.3,A clear return's last step is not dissimilar,"section 2, classes 2a and 2b",820,2630,A-B-A (for DE),fails
+A09.3b,A dissimilar return step undoes a block of one file (not other text),"section 2, class 2b among 2a and 2b",595,820,file identity,fails
+A09.4,A clear return spans no long pause,"section 2, class 3",451,2630,sessions (for DE),fails
 A09.5,A clear return restores an earlier state exactly,section 1,2625,2630,documentation (approximate returns),fails

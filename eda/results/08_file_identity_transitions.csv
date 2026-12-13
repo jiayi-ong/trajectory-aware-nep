@@ -1,5 +1,5 @@
 kind,capture_flagged,transitions,dissimilar,dissimilar share
-kept,False,28329,851,0.03
-kept,True,1883,123,0.0653
-merge-created,False,3671,305,0.0831
-merge-created,True,311,38,0.1222
+kept,False,28636,935,0.0327
+kept,True,1576,39,0.0247
+merge-created,False,3753,334,0.089
+merge-created,True,229,9,0.0393

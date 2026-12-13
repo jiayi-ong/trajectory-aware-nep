@@ -4,7 +4,7 @@ A10.2,"Joined by time, overlapping linked pieces give steps no more dissimilar t
 A10.3,No acceptance shares its timestamp with a snapshot of its stream,section 3: ties,15,5831,ordering of y0,holds with exceptions
 A10.4,The request state is unchanged until the acceptance (no stale y0),section 3: stale among events with S in the stream,111,2017,y0 (stale),fails
 A10.5,y0 is no more dissimilar from the next snapshot N than kept steps of the same gap,section 4: excess over the gap-matched kept-step rate,14,5469,y0 as a state,holds with exceptions
-A10.6,An inserted y0 shows no capture defect against P and N,section 4: any capture check,92,5469,capture defects (y0),fails
+A10.6,An inserted y0 shows no capture difference against P and N,section 4: any capture check,92,5469,capture defects (y0),fails
 A10.7,Consecutive acceptances in one slot are no more dissimilar than kept steps of the same gap,section 5: excess over the gap-matched kept-step rate,0,192,several y0 in a row,holds
 A10.8,The gap from each acceptance to the next snapshot is below the gap valley (7.15 h),section 3,385,5831,sessions (for DE),fails
 A10.9,Steps out of a marked snapshot that is no group's request look like ordinary developer steps,section 6: excess pure insertions over the ordinary rate,22,260,step labels,fails

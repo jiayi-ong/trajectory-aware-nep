@@ -20,9 +20,10 @@ end or at their start?
 - Settings, in the parameters cell committed before the run:
   - **truncation** (`nep_eda.capture.truncation_runs`): a state loses at least `TRUNC_MIN_LINES` = 5 non-blank lines
     at one end; a state at most `TRUNC_MAX_K` = 7 states later holds at least `TRUNC_RESTORE_SHARE` = 90 % of them
-    again, in order; every state from the cut up to the restore is truncated; a run of more than one state must start
-    with a mid-line cut. `TRUNC_MAX_K` is set with the table of run lengths in view; the counts at 1, 2, 5, 10 and 20
-    are reported, and `TRUNC_MIN_LINES` at 3 and 10;
+    again, in order and as copies the cut state lacks; every state from the cut up to the restore is truncated; the
+    first state of a run must end (or start) mid-line. `TRUNC_MAX_K` is set with the table of run lengths in view;
+    the counts at 1, 2, 5, 10 and 20 are reported, `TRUNC_MIN_LINES` at 3 and 10, and the counts without the mid-line
+    signature;
   - `WINDOW_STREAM_SHARE` = 0.5 (also 0.3 and 0.7);
   - large ordinary streams: median file of at least `LARGE_FILE_CHARS` = 10,000 characters;
   - the aligned-start search: `ALIGN_LINES` = 5, `ALIGN_MIN_MATCH` = 3.
@@ -53,29 +54,32 @@ characters and 1,687 lines.
 
 | `TRUNC_MAX_K` | 1 | 2 | 5 | **7** | 10 | 20 |
 |---|---:|---:|---:|---:|---:|---:|
-| Snapshots | 524 | 727 | 1,033 | **1,183** | 1,256 | 1,422 |
-| Streams | 213 | 230 | 241 | **244** | 244 | 244 |
+| Snapshots | 339 | 543 | 850 | **974** | 1,055 | 1,217 |
+| Streams | 139 | 160 | 173 | **176** | 176 | 177 |
 
-- Runs by length (limit 20): 447 of 1 state, 83 of 2, then 28, 27, 14, 13, 12 for 3 to 7, and 24 runs spread over
+- Runs by length (limit 20): 289 of 1 state, 84 of 2, then 29, 25, 14, 13, 10 for 3 to 7, and 23 runs spread over
   8 to 19.
-- With `TRUNC_MIN_LINES` 3 and 10: 1,259 and 1,044 snapshots.
-- 2,154 snapshots (1,710 cuts) lose at least 5 lines at their end; 661 of these cuts are restored within 7 states.
-- The 1,183 truncated snapshots: 90 % have no final newline; median 10.3k characters; **only 5 also start mid-line**;
-  581 also end mid-line against both neighbours.
+- With `TRUNC_MIN_LINES` 3 and 10: 1,026 and 861 snapshots.
+- **Without the mid-line signature**, 1,534 snapshots in 731 runs would count at the end: the signature leaves out
+  560 snapshots that lose whole lines and get them back.
+- 2,154 snapshots (1,710 cuts) lose at least 5 lines at their end; 731 of these cuts are restored within 7 states,
+  493 of them after a mid-line cut.
+- The 974 truncated snapshots: 96 % have no final newline; median 10.5k characters; **only 5 also start mid-line**;
+  561 also end mid-line against both neighbours.
 
-**Ending mid-line against both neighbours, outside truncation runs: 578 snapshots**
+**Ending mid-line against both neighbours, outside truncation runs: 598 snapshots**
 
 | Lines missing after the shortened last line | Snapshots | Streams |
 |---|---:|---:|
-| 0 (only the last line is shorter) | 127 | 67 |
+| 0 (only the last line is shorter) | 129 | 67 |
 | 1–4 | 158 | 92 |
-| 5 or more | 293 | 153 |
+| 5 or more | 311 | 157 |
 
-**Truncated at the start:** 29 snapshots in 14 streams; 17 also start mid-line, 8 are in window streams.
+**Truncated at the start:** 9 snapshots in 4 streams; 8 also start mid-line, 2 are in window streams.
 
 **Steps that show changes that never happened** (34,194 stream steps)
-- 359 cross a moved window start; 1,880 go into or out of a truncated snapshot; **2,194 (6.4 %) do either**.
-- 956 more touch a snapshot of the 578 above.
+- 359 cross a moved window start; 1,479 go into or out of a truncated snapshot; **1,805 (5.3 %) do either**.
+- 998 more touch a snapshot of the 598 above.
 - y₀ and S0 differ in window start for 74 of 4,661 groups (median y₀ 18.3k characters).
 
 **Windows the neighbour test could miss**
@@ -91,27 +95,28 @@ characters and 1,687 lines.
 2. **The window budget is not one fixed number of characters, bytes or lines.** It varies from stream to stream. A
    per-stream or token-based budget is a hypothesis this notebook cannot test (no tokenizer).
 3. **Truncation at the end is a different defect.** It cuts the file short, usually inside a line, and the file comes
-   back a few states later; it does not move the window start (5 of 1,183 overlap). Confidence: high for the
-   separation. Runs of one state also fit a deletion that is undone at once, so the count is an upper bound for that
-   part; cuts that are never restored are not seen at all.
-4. **451 snapshots that lack lines after a shortened last line** fit a cut the rule does not catch, but they cannot
+   back a few states later; it does not move the window start (5 of 974 overlap). Confidence: high for the
+   separation. A restored cut that loses whole lines fits an undone deletion as well as a cut, so the rule leaves it
+   as an edit (560 snapshots); cuts that are never restored are not seen at all. The count of capture cuts is
+   therefore conservative.
+4. **469 snapshots that lack lines after a shortened last line** fit a cut the rule does not catch, but they cannot
    be told from an edit. Confidence: medium.
-5. **Truncation at the start is negligible** (29 snapshots, more than half of them windows). Confidence: high under
-   this rule.
-6. **Capture defects create changes that never happened in about 6 % of stream steps** (2,194): lines added or removed
+5. **Truncation at the start is negligible** (9 snapshots, nearly all of them windows). Confidence: high under this
+   rule.
+6. **Capture defects create changes that never happened in about 5 % of stream steps** (1,805): lines added or removed
    at the top or bottom that the developer did not touch. Confidence: high for the count of affected steps. How much
    of each diff is spurious was not measured.
 
 ## 5. Implications
 
 - **For capture defects (EDA decision):** the windows (291 snapshots starting mid-line) and the truncated snapshots
-  (1,183 at the end, 29 at the start) are capture defects. Steps into or out of them (2,194) do not show the
+  (974 at the end, 9 at the start) are capture defects. Steps into or out of them (1,805) do not show the
   developer's edits. Notebook 12 applies this.
-- **For targets (DE):** the 578 snapshots that end mid-line against both neighbours, and the 956 steps that touch
+- **For targets (DE):** the 598 snapshots that end mid-line against both neighbours, and the 998 steps that touch
   them, are flagged, with the class of section 5. The EDA does not drop them.
 - **For y₀:** the 74 groups whose y₀ and S0 differ in window start have a step out of y₀ that is not the developer's
-  edit (notebook 10 checks y₀ against both its neighbours).
-- **For strata (DE):** report results with and without window streams, because their files are the largest and their
+  edit; either text may be the window (notebook 12 checks y₀ against the snapshots it keeps).
+- **Window streams (EDA decision):** they stay, as a stratum; their snapshots that start mid-line are dropped like
+  any other (notebook 12).
+- **For strata (DE):** report results with and without window streams, because their files are large and their
   edits are seen only through the window.
-- **Open question for the researcher:** should window streams be kept at all? They are about 1 % of streams, but they
-  are the largest files, which may matter for any file-size stratum.

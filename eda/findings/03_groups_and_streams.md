@@ -114,11 +114,12 @@ connected set of groups that share snapshots; notebook 10 joins some streams fur
 
 - **Streams are the unit of the file's history** (joined further by request links in notebook 10).
 - **For splits (DE):** keep each developer cluster of section 9 on one side of a developer-disjoint split. At 5 shared
-  lines that is 84 developers in 30 clusters, a fifth of the rows. The level is DE's choice.
+  lines that is 84 developers in 30 clusters, a fifth of the rows. The level is DE's choice: at 1 shared line, 551
+  developers fall into one cluster.
 - **For sessions (DE):** if streams are cut into sessions, the gap valley at 6–8 h (7.15 h at Scott's bandwidth) is
   where the data puts the break.
-- **Ties:** collapse exact repeats. For the 102 tied pairs with different text, the order is arbitrary. Either keep
-  both and flag them, or treat the pair as one step whose internal order is unknown.
+- **Ties (for DE):** an exact repeat carries no edit; whether to collapse repeats is DE's choice. For the 102 tied
+  pairs with different text, the order is arbitrary; notebook 12 flags their steps as "order unknown".
 - **Do not treat a group transition as one edit.** Map it to its stream interval (20 % skip states). For time-based
   features, use stream gaps, not group gaps.
 - **Do not treat a group as a session.** 24.6 % of groups contain a gap of more than 24 h. Any "trajectory-level"

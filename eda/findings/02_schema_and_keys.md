@@ -134,8 +134,8 @@ recorded as a checked assumption for cleaning and normalization.
   of only the final newline counts as an edit. Notebook 07 tests whether a missing final newline marks a cut-off file.
 - **Lengths:** measure caps and token budgets in both characters and UTF-8 bytes, since a third of files are not
   ASCII.
-- **The repeated group:** keep one row per (group, snapshot) pair. The two outcome times are 3 s apart; this EDA uses
-  the earlier one.
+- **The repeated group:** keep one row per (group, snapshot) pair. The two outcome times are 3 s apart and every other field
+  agrees; this EDA uses the earlier one, by convention.
 - **Request links:** a snapshot whose ID is a group ID ties that group to a state of its file. Notebook 10 uses it to
   join stream pieces and to place acceptances; notebook 04 to read y0.
 - **For splits (DE):** IDs alone cannot show one person holding IDs of two shapes. Notebook 03 looks for file content

@@ -37,36 +37,37 @@ from another text, a return after a long pause, a quick self-correction, or some
 
 | Class | Rule | Clear returns | Share |
 |---|---|---:|---:|
-| 1 capture fault | the return step is capture-flagged, or the excursion is one state and its step out is | 777 | 29.5 % |
-| 2a back from a dissimilar text: a block undone | return step below 0.5 similarity, shape deletion or insertion | 195 | 7.4 % |
-| 2b back from a dissimilar text: other text | return step below 0.5 similarity, shape "other" | 527 | 20.0 % |
-| 3 across a long pause | the excursion contains a pause of at least 7.15 h | 428 | 16.3 % |
-| 4 quick self-correction | a one-state excursion undone within 120 s | 86 | 3.3 % |
-| 5 unexplained | none of the above | 617 | 23.5 % |
+| 1 capture fault | the return step is capture-flagged, or the excursion is one state and its step out is | 575 | 21.9 % |
+| 2a back from a dissimilar text: a block undone | return step below 0.5 similarity, shape deletion or insertion | 225 | 8.6 % |
+| 2b back from a dissimilar text: other text | return step below 0.5 similarity, shape "other" | 595 | 22.6 % |
+| 3 across a long pause | the excursion contains a pause of at least 7.15 h | 451 | 17.1 % |
+| 4 quick self-correction | a one-state excursion undone within 120 s | 93 | 3.5 % |
+| 5 unexplained | none of the above | 691 | 26.3 % |
 
 **Sensitivity**
 
 | Setting | Values | Effect |
 |---|---|---|
-| `CLEAR_MARGIN` | 0.02 / 0.05 / 0.10 | 3,552 / 2,630 / 1,897 clear returns; class 1 at 28–29 %; class 5 from 29.0 % to 20.5 %; class 2 from 22.8 % to 32.9 % |
-| `LONG_PAUSE_S` | 6.10 / 7.15 / 8.11 h | class 3: 434 / 428 / 425 |
-| `QUICK_S` | 60 / 120 / 300 s | class 4: 41 / 86 / 139 |
+| `CLEAR_MARGIN` | 0.02 / 0.05 / 0.10 | 3,552 / 2,630 / 1,897 clear returns; class 1 at 20–22 %; class 5 from 31.7 % to 23.2 %; class 2 from 25.6 % to 37.7 % |
+| `LONG_PAUSE_S` | 6.10 / 7.15 / 8.11 h | class 3: 459 / 451 / 448 |
+| `QUICK_S` | 60 / 120 / 300 s | class 4: 45 / 93 / 157 |
 
 **By time scale and family**
-- Capture faults come mostly within 10 minutes of the target (530 of 777); returns from other text mostly after
-  7.15 h or more (238 of 527); unexplained returns within an hour (569 of 617).
-- Of the 812 returns after a one-state excursion, 326 are capture faults.
-- Python has 92.2 clear returns per 1,000 states and JS/TS 73.5. Python's excess is in capture faults (675 against
-  102) and returns from other text (432 against 94); unexplained returns are about 20 per 1,000 states in both.
+- Capture faults come mostly within 10 minutes of the target (417 of 575); returns from other text most often after
+  7.15 h or more (257 of 595); unexplained returns within an hour (639 of 691).
+- Of the 812 returns after a one-state excursion, 229 are capture faults.
+- Python has 92.2 clear returns per 1,000 states and JS/TS 73.5. Per 1,000 states, Python's excess is in capture
+  faults (21.8 against 11.5) and returns from a dissimilar text (30.5 against 17.6); unexplained returns are about
+  22 per 1,000 states in both.
 
 ## 4. Interpretation
 
 1. **Clear returns mix at least five kinds of event**, and a margin alone cannot tell them apart. Lead 7 is
    confirmed. Confidence: high for the mix; the split moves by a few points with the margin and does not depend on
    the pause.
-2. **About 30 % of clear returns undo a capture defect** (notebook 07): a window move or truncation changes much of
+2. **About a fifth of clear returns undo a capture defect** (notebook 07): a window move or truncation changes much of
    the file, and the next good capture "returns". Confidence: high.
-3. **About 27 % come back from a dissimilar text.** Three quarters of these replace most of the text, which fits the
+3. **About 31 % come back from a dissimilar text.** Nearly three quarters of these replace most of the text, which fits the
    A-B-A excursions to another text of notebook 08; the rest put back a removed or added block. Confidence: medium.
 4. **The unexplained quarter is not a count of design reverts.** Reverts can also fall in classes 2a and 3, and class
    5 holds other edits too; only reading the code would separate them. Confidence: high for this limit.
@@ -79,8 +80,9 @@ from another text, a return after a long pause, a quick self-correction, or some
 
 - **For returns (DE):** a rollback tag or "return present" stratum built on the margin mixes these classes. The EDA
   reports the class of each clear return; which classes count as a rollback is DE's choice.
-- **For capture defects:** class 1 disappears once notebook 07's capture defects are dropped (notebook 12).
-- **For sessions (DE):** class 3 (428) are returns that span notebook 03's gap valley; a margin within sessions
+- **For capture defects:** class 1 returns end at, or step around, a snapshot that notebook 07's rules flag, and
+  notebook 12 drops those snapshots. Returns are not recounted after the drops.
+- **For sessions (DE):** class 3 (451) are returns that span notebook 03's gap valley; a margin within sessions
   would not see them.
 - **Report return rates by family only by class.** The raw Python excess is capture and interleaving.
 - **Open question for the researcher:** should quick multi-state self-corrections be their own class? That needs a
