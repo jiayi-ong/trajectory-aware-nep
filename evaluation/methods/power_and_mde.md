@@ -255,7 +255,7 @@ For an MDE of 0.02 at `α`: `n' = 114 × (0.03362 / 0.02)² = 114 × 2.826 = 322
 
 ## Where it is computed
 
-- `nep_assess.stats.inference`: `mde`, `power_normal`, `design_effect`, and `kish_icc` for the relation between `DEFF` and `ICC`.
+- `nep_assess.stats.inference`: `mde`, `power_normal`, `design_effect`.
 - `nep_eval.analysis.power`: `replicate_se`, `mde_row`, `projected_mde`.
 
 ## References

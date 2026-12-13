@@ -41,6 +41,12 @@ class PolicySpec:
             before stable_k). A change whose fate is not observed is
             eligible for neither filter.
         stable_k: The k of the stable and transient filters.
+        p_next_transient: Probability of including an eligible next-step
+            change that the developer undoes before stable_k (its fate must
+            be observed). None means p_next. When set, p_next applies to the
+            other next-step changes: lasting ones and those whose fate is not
+            yet observed. This separates a model's recall of lasting edits
+            from its recall of edits that are soon undone (notebook 10).
         p_future: Probability of including each eligible future change.
         future_offsets: Offsets j >= 2. A change is eligible when its unit
             first changes at offset j and then stays for future_k snapshots.
@@ -62,6 +68,7 @@ class PolicySpec:
     p_next: float = 0.0
     next_filter: str = "all"
     stable_k: int = 2
+    p_next_transient: float | None = None
     p_future: float = 0.0
     future_offsets: tuple[int, ...] = ()
     future_k: int = 2
@@ -77,7 +84,8 @@ class PolicySpec:
         assert self.next_filter in ("all", "stable", "transient"), self.next_filter
         assert self.invalid_mode in ("random", "on_miss"), self.invalid_mode
         assert all(j >= 2 for j in self.future_offsets), "future offsets start at 2"
-        for p in (self.p_next, self.p_future, self.p_wrong_site, self.p_corrupt,
+        transient = self.p_next if self.p_next_transient is None else self.p_next_transient
+        for p in (self.p_next, transient, self.p_future, self.p_wrong_site, self.p_corrupt,
                   self.p_abstain, self.invalid_rate):
             assert 0.0 <= p <= 1.0, f"{self.name}: probability {p} outside [0, 1]"
 
@@ -202,14 +210,19 @@ def predict(spec: PolicySpec, traj: SimTrajectory, a: int, scenario: Scenario,
     u_next = uniforms(NEXT, n_units)
     for unit_id, before, after in sorted(next_set):
         k_end = a + spec.stable_k
+        observed = k_end <= last  # the change's fate within k is observed
+        undone = observed and not stays(traj, unit_id, after, a + 1, k_end)
         if spec.next_filter == "all":
             eligible = True
-        elif k_end > last:
-            eligible = False  # the change's fate within k is not observed
+        elif not observed:
+            eligible = False
         else:
-            stable = stays(traj, unit_id, after, a + 1, k_end)
-            eligible = stable if spec.next_filter == "stable" else not stable
-        if eligible and u_next[unit_id] < spec.p_next:
+            eligible = undone if spec.next_filter == "transient" else not undone
+        p = spec.p_next
+        if undone and spec.p_next_transient is not None:
+            p = spec.p_next_transient
+        # The same uniform serves both probabilities, so common random numbers hold.
+        if eligible and u_next[unit_id] < p:
             chosen.append((unit_id, before, after, "next"))
     u_future = uniforms(FUTURE, n_units)
     for j in spec.future_offsets:
@@ -288,20 +301,3 @@ def predict(spec: PolicySpec, traj: SimTrajectory, a: int, scenario: Scenario,
     else:
         invalid = u_invalid < spec.invalid_rate
     return Prediction(None if invalid else text, tuple(changes), abstained)
-
-
-def random_policy_grid(n: int, root_seed: int) -> list[PolicySpec]:
-    """n policies with independently drawn settings, for criterion and redundancy checks.
-
-    Ranges: p_next in [0.2, 1], p_future in [0, 0.6] (offsets 2 and 3),
-    hallucinations in [0, 2], p_wrong_site and p_corrupt in [0, 0.5].
-    """
-    rng = rng_for(root_seed, MODEL, name_code("policy_grid"))
-    grid = []
-    for i in range(n):
-        grid.append(PolicySpec(
-            name=f"grid_{i:02d}", p_next=float(rng.uniform(0.2, 1.0)),
-            p_future=float(rng.uniform(0.0, 0.6)), future_offsets=(2, 3),
-            hallucinations=float(rng.uniform(0.0, 2.0)),
-            p_wrong_site=float(rng.uniform(0.0, 0.5)), p_corrupt=float(rng.uniform(0.0, 0.5))))
-    return grid

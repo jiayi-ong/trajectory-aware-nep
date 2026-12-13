@@ -37,8 +37,4 @@ bootstrap_replicates: 1000
 confidence: 0.95
 extra:
   reference: realistic(0.6)
-  random_invalid_rate: 0.3
   on_miss_invalid_rate: 0.5
-  margin: 0.02
-  margin_lines: 0.1
-  retest_replicates: 20

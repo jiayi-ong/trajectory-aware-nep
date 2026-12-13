@@ -2,13 +2,12 @@
 
 ## Question
 
-At DECODE's test-split size (114 developers), is each metric's cluster-bootstrap interval honest? How large is its design effect and its power? Does its value depend on weighting, or on single developers?
+At DECODE's test-split size (114 developers), is each metric's cluster-bootstrap interval honest? How large is its design effect, and how much power does it have to separate two models?
 
 ## Data
 
 - **Bootstrap world:** 800 simulated developers on `exploratory_churn`, scored once under `realistic(0.8)` and `realistic(0.6)`. The pool value is the truth.
 - 400 replicate datasets of 114 developers, drawn with replacement; 500 cluster-bootstrap replicates each.
-- Heterogeneity dose: developer heterogeneity 0, 0.5 and 1, at 120 developers.
 - 17 metrics. Survival and LeadLines are excluded, because their primary outputs are not ratios of sums.
 
 ## Observations
@@ -19,10 +18,8 @@ At DECODE's test-split size (114 developers), is each metric's cluster-bootstrap
   - SE ratio 0.92–1.03 (mean about 0.97);
   - bias at most 0.004.
 - **Design effect:**
-  - 2.6–2.7 for Jaccard and terminal F1, where an example-level interval would cover only 0.77;
-  - 0.73–1.6 for the others;
-  - ICC at most 0.05;
-  - only weakly increasing with developer heterogeneity.
+  - 2.6–2.7 for Jaccard and terminal F1: an interval that treats examples as independent would be too narrow by a factor of about 1.6;
+  - 0.73–1.6 for the others.
 - **Power** for the 0.8 vs 0.6 difference at 114 developers:
 
   | Metric | Power | MDE | True difference |
@@ -31,8 +28,6 @@ At DECODE's test-split size (114 developers), is each metric's cluster-bootstrap
   | FIR | 0.78 | 0.069 | 0.067 |
   | unnecessary lines | 0.39 | | |
   | rollback | 0.31 | | 0.009 |
-- **Weighting:** the micro and developer-mean values agree within 0.03, except terminal F1, with a gap of 0.05.
-- **Influence:** no developer moves an estimate by more than 0.56 SE.
 - **Verdicts:**
   - Warn: edit F1 and content F1 (coverage), FIR and unnecessary lines (power), rollback (both).
   - Pass: the others.
@@ -45,8 +40,8 @@ At DECODE's test-split size (114 developers), is each metric's cluster-bootstrap
 
 ## Implications
 
-- Report BCa or studentized cluster intervals, or widen to 96%, for model comparisons at about 114 developers.
+- For model comparisons at about 114 developers, report 96% intervals, or read a difference whose 95% interval only just excludes 0 with caution.
 - Never use example-level intervals. Jaccard and terminal F1 would undercover badly.
 - Pool FIR and unnecessary lines across all available splits, or report them as descriptive rather than as a comparison criterion.
-- Report terminal F1 with the trajectory-length distribution, or weight by developer.
+- Report terminal F1 with the trajectory-length distribution: its value depends on how far an example is from the end.
 - Run a row-wise bootstrap Monte Carlo for survival and LeadLines before using them in model comparisons.

@@ -42,11 +42,10 @@ extra:
   support_margin: 0.05
   random_censor_share: 0.5
   informative_censor_share: 0.7
-  km_margin: 0.03
+  censor_margin: 0.03
   budgets:
   - 2
   - 5
   - 10
   - 20
-  retest_replicates: 20
-  independent_censor_max: 30
+  censor_replicates: 20

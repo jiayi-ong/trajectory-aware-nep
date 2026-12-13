@@ -1,7 +1,11 @@
-"""Inference helpers: verdict rules, equivalence, multiplicity, proportions and design.
+"""Inference helpers: verdict rules, equivalence, multiplicity, proportions, design effect and power.
 
 Every rule here is written down before the notebooks run (the plan's
-"declared before results" rule); the notebooks only apply them.
+"declared before results" rule); the notebooks only apply them. The
+metric-assessment notebooks apply no multiplicity correction: each verdict
+stands for one declared check, and the notebooks say so. The evaluation
+analysis (evaluation/notebooks/analysis_v1.ipynb) uses `bootstrap_p` and
+`holm` for its paired tests (evaluation/methods/paired_tests.md).
 """
 
 from collections.abc import Sequence
@@ -79,11 +83,6 @@ def design_effect(var_cluster: float, var_iid: float) -> float:
     return var_cluster / var_iid
 
 
-def kish_icc(deff: float, mean_cluster_size: float) -> float:
-    """The ICC implied by DEFF = 1 + (m - 1) * ICC (Kish), m the mean cluster size."""
-    return (deff - 1) / (mean_cluster_size - 1)
-
-
 def mde(se: float, alpha: float = 0.05, power: float = 0.8) -> float:
     """Minimum detectable difference of a two-sided z-test: (z_{1-a/2} + z_power) * SE."""
     return float((norm.ppf(1 - alpha / 2) + norm.ppf(power)) * se)
@@ -94,12 +93,3 @@ def power_normal(delta: float, se: float, alpha: float = 0.05) -> float:
     z = norm.ppf(1 - alpha / 2)
     shift = abs(delta) / se
     return float(norm.cdf(shift - z) + norm.cdf(-shift - z))
-
-
-def jackknife_ratio(numerator: np.ndarray, denominator: np.ndarray) -> np.ndarray:
-    """Leave-one-cluster-out values of a ratio of sums (NaN when undefined)."""
-    num = numerator.sum() - numerator
-    den = denominator.sum() - denominator
-    out = np.full(len(numerator), np.nan)
-    np.divide(num, den, out=out, where=den != 0)
-    return out

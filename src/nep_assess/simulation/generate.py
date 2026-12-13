@@ -3,7 +3,8 @@
 Typical use, one cell each in a notebook:
 
     trajectories = simulate_dataset(scenario, n_developers, seed)
-    inputs, truth = predict_dataset(trajectories, policy("next_oracle"), scenario, seed)
+    inputs, truth, predictions = predict_dataset(trajectories, policy("next_oracle"),
+                                                 scenario, seed)
     references = reference_table(trajectories)
 
 Every anchor a = 0 .. T-2 of every trajectory is one example, so a trajectory

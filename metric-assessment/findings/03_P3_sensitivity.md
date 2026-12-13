@@ -2,7 +2,7 @@
 
 ## Question
 
-Does each metric respond to a graded change in the skill it claims to measure, monotonically and by a large amount relative to its noise? Does it stay blind to changes it should ignore?
+Does each metric respond to a graded change in the skill it claims to measure, monotonically and beyond its noise? Does it stay blind to changes it should ignore?
 
 ## Data
 
@@ -18,7 +18,7 @@ Does each metric respond to a graded change in the skill it claims to measure, m
 
 ## Observations
 
-- **Monotonicity:** every declared direction is monotone in its dose (Spearman ±1). Responsiveness is high: z from 10 to 190.
+- **Monotonicity:** every declared direction is monotone in its dose (Spearman ±1), and every declared change has a 95% interval that excludes 0.
 - **Declared blind spots hold:**
   - FIR, unnecessary lines and worsening rate do not respond to recall.
   - Content F1 does not respond to placement.

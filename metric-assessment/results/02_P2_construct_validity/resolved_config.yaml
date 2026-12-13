@@ -48,6 +48,3 @@ extra:
   other_scenario_developers: 60
   margin: 0.02
   margin_lines: 0.1
-  grid_policies: 20
-  grid_developers: 40
-  policy_bootstrap: 2000

@@ -56,21 +56,6 @@ def cluster_components(table: pd.DataFrame, pool: Pool, params: Mapping[str, obj
     return components
 
 
-def align_components(*components: pd.DataFrame) -> tuple[list[str], list[np.ndarray]]:
-    """Puts several component tables on the union of their clusters (missing = 0).
-
-    Returns:
-        (cluster labels, [numerator, denominator, numerator, denominator, ...]).
-    """
-    labels = sorted(set().union(*(set(c["cluster"]) for c in components)))
-    arrays: list[np.ndarray] = []
-    for c in components:
-        indexed = c.set_index("cluster").reindex(labels, fill_value=0.0)
-        arrays.extend([indexed["numerator"].to_numpy(float),
-                       indexed["denominator"].to_numpy(float)])
-    return labels, arrays
-
-
 def weight_matrix(n_clusters: int, n_replicates: int, rng: np.random.Generator) -> np.ndarray:
     """w[b, c]: how often cluster c is drawn in replicate b (n_clusters draws each)."""
     draws = rng.integers(0, n_clusters, size=(n_replicates, n_clusters))
