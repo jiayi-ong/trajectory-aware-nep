@@ -1,10 +1,12 @@
 """Tests for M6, stable next-edit micro-F1 (docs/metric-definitions.md, section 4)."""
 
+import pandas as pd
 import pytest
 
 from metric_fixtures import make_input, score
 from nep_eval.diffs import Block, extract_blocks
 from nep_eval.metrics.base import MetricInput
+from nep_eval.metrics.registry import METRICS, resolve_params
 
 
 def test_a_perfect_next_edit_can_lose_to_its_stable_part() -> None:
@@ -61,3 +63,26 @@ def test_an_adjacent_follow_up_edit_keeps_the_block_stable() -> None:
     table, pooled = score("stable_f1", [item], k=2)
     assert table.iloc[0]["n_stable_ref"] == 1
     assert pooled["stable_f1"].value == pytest.approx(1.0)
+
+
+def test_pooling_ignores_censored_rows_and_rows_without_a_valid_prediction() -> None:
+    """Only the two ok rows are pooled: M = 1, P = 1 + 3 = 4, S = 1 + 0 = 1, R = 2.
+
+    Stable precision = 1/4, recall = 1/1, F1 = 2 * 1 / (4 + 1) = 2/5, and
+    prevalence = 1/2. The censored row's predicted block is not counted.
+    """
+    rows = pd.DataFrame({
+        "status": ["ok", "ok", "censored", "unavailable"],
+        "n_pred_blocks": [1, 3, 1, None],
+        "n_ref_blocks": [1, 1, None, None],
+        "n_stable_ref": [1, 0, None, None],
+        "match_credit": [1.0, 0.0, None, None],
+    })
+    definition = METRICS["stable_f1"]
+    pooled = definition.pool(rows, resolve_params(definition, {"k": 2}))
+    assert pooled["stable_precision"].value == pytest.approx(1 / 4)
+    assert pooled["stable_recall"].value == pytest.approx(1.0)
+    assert pooled["stable_f1"].value == pytest.approx(2 / 5)
+    assert pooled["stable_f1"].denominator == 5
+    assert pooled["stable_f1"].n_eligible == 2
+    assert pooled["stable_reference_prevalence"].value == pytest.approx(1 / 2)

@@ -125,3 +125,24 @@ def test_pooled_common_support_hand_values() -> None:
     assert table.loc["A", "value"] == pytest.approx(2 / 5)
     assert table.loc["B", "n_support"] == 1 and table.loc["B", "value"] == pytest.approx(1.0)
     assert table["reason"].isna().all()
+
+
+def test_pooled_common_support_columns_and_unavailable_value() -> None:
+    """The table keeps its columns, and an undefined value stays NaN with its reason, never 0.
+
+    The novel metric is ok only for e1, where edit F1 has no predicted and no
+    reference blocks, so 2 * 0 / (0 + 0) is undefined. On all its rows edit F1
+    would be 2 * 1 / (1 + 1) = 1, so the support alone makes it unavailable.
+    """
+    edit = pd.DataFrame({"example_id": ["e1", "e2"], "status": ["ok", "ok"], "is_valid": [True, True],
+                         "match_credit": [0.0, 1.0], "n_pred_blocks": [0, 1], "n_ref_blocks": [0, 1]})
+    novel = pd.DataFrame({"example_id": ["e1", "e2"], "status": ["ok", "censored"]})
+    info = {"edit_f1": {"key": "edit_f1", "params": {}, "primary": "edit_f1"}}
+    table = pooled_common_support({"A": {"stable_f1_k3": novel, "edit_f1": edit}}, info,
+                                  ["stable_f1_k3"], ["edit_f1"])
+    assert list(table.columns) == ["label", "novel", "conventional", "n_support", "value", "numerator",
+                                   "denominator", "n_eligible", "reason"]
+    row = table.iloc[0]
+    assert (row["n_support"], row["n_eligible"], row["denominator"]) == (1, 1, 0.0)
+    assert math.isnan(row["value"])
+    assert isinstance(row["reason"], str) and row["reason"]
