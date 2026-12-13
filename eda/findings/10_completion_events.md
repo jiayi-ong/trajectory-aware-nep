@@ -4,132 +4,127 @@ Date: 2026-12-13. Notebook: [`notebooks/10_completion_events.ipynb`](../notebook
 Tables: `results/10_completion_events_*.csv`. Assumptions: `results/10_completion_events_assumptions.csv`.
 
 "Own value", "holder" and "copy" are defined as in [04](04_outcome_fields.md) and [05](05_cross_group_outcomes.md).
-**DE 01** is data-engineering notebook 01 (`data_engineering/findings/01_trajectory_units.md`, branch
-`feat/jiayi/data-engineering`).
 
 ## 1. Question
 
-Can each group's y₀ (`outcome_full_file`, the file just after the completion was accepted) be placed into its
-**stream** as one more state? Does it fit there? Which stream steps contain an acceptance, so that part of their
-change was made by the AI and not by the developer? This answers notebook 05's open questions 1 and 2, and notebook
-04's open decision on y₀ as state 0.
+- Request links (notebook 02) can join pieces that share no snapshot. Which of these joins does the data prove?
+- Where does each acceptance fall in its stream, and does y₀ fit there as one more state?
+- Which steps of a stream hold an AI insertion, so that part of their change was made by the AI and not by the
+  developer?
 
 ## 2. Data read
 
-- The raw Parquet files (dataset version `881621221ba0…`), all 53,614 rows, **all developers** (including DE 01's
-  test split).
-- Settings fixed before the run:
-  - `LOW_SIM` = 0.5 and `NEAR_SIM` = 0.9 (notebook 08);
-  - `SESSION_CUT_H` = 6.95 (DE 01);
-  - the gap ranges `GAP_EDGES_S` (1 min, 10 min, 1 h, 1 day), from notebook 08.
+- The raw Parquet files (dataset version `881621221ba0…`), all 53,614 rows, **all developers**; no split is applied.
+- Settings, in the parameters cell committed before the run:
+  - `LOW_SIM` = 0.5, a reference value (notebook 08 reports 0.4 and 0.6), and `NEAR_SIM` = 0.9;
+  - `GAP_VALLEY_H` = 7.15, notebook 03's gap valley, reported as a fact for sessions;
+  - the gap ranges `GAP_EDGES_S` (1 min, 10 min, 1 h, 1 day);
+  - notebook 07's truncation settings, applied to y₀ between its neighbours.
 - **Definitions.**
-  - An **event** is one group's acceptance at its `outcome_timestamp` t.
-  - **P** is the last stream snapshot before t, and **N** the first at t or later (`nep_eda.events.place_events`).
-  - y₀ is **resolved** when it is the group's own value, recovered by elimination (notebook 05), or the
-    representative of its one-line variants: the variant on more unshared rows (`nep_eda.events.resolve_outcomes`).
-- **Added after the first run:** the gap-matched comparison in section 4 (see section 3 below).
+  - A **piece** is a connected set of groups that share snapshots (notebook 03's stream). A **stream** here is a
+    piece, or several pieces joined by request links (`nep_eda.streams.stitch_streams`).
+  - An **event** is one group's acceptance at its `outcome_timestamp` t. **P** is the last snapshot of the stream
+    recorded at or before t, and **N** the first recorded after t (`nep_eda.events.place_events`).
+  - **S** is the group's request snapshot: the snapshot whose ID is the group's ID (notebook 02).
+  - y₀ is **resolved** when it is the group's own value, recovered by elimination and not contradicted (notebook
+    05), or the representative of its one-line variants (`nep_eda.events.resolve_outcomes`). It is **stale** when a
+    snapshot with another text lies between S and the acceptance. A resolved, non-stale y₀ is **inserted** as a state.
 
 ## 3. Observations
+
+**Request links across pieces** (2,270 links; 1,732 inside one piece)
+
+| | Links | Components | Pieces | Snapshots | Dissimilar steps between pieces | Inside the pieces |
+|---|---:|---:|---:|---:|---:|---:|
+| **stitched** (spans follow one another) | 285 | 238 | 519 | 4,516 | 8 / 283 (2.8 %) | 2.8 % |
+| **kept apart** (spans overlap) | 253 | 159 | 390 | 9,501 | 105 / 693 (15.2 %) | 3.1 % |
+
+- The 3,546 pieces become **3,265 streams**.
+- In 253 of the 285 stitched links, S is the last snapshot of its piece (47 of 253 overlapping links).
 
 **Resolution** (5,831 groups)
 
 | y₀ source | Groups | Share |
 |---|---:|---:|
 | own | 4,661 | 79.9 % |
-| recovered by elimination | 898 | 15.4 % |
-| representative of one-line variants | 23 | 0.4 % |
+| recovered by elimination | 892 | 15.3 % |
+| representative of one-line variants | 24 | 0.4 % |
 | conflict | 6 | 0.1 % |
+| contradicted | 5 | 0.1 % |
 | unknown | 243 | 4.2 % |
 
-**Placement**
-- 3,801 events come before every snapshot of their stream, so y₀ starts the stream. 2,030 fall between two
-  snapshots.
-- **For 604 groups (10.4 %), N is another group's snapshot.**
-- 15 events tie N's timestamp.
-- 557 events share their slot with another event, in 224 slots.
-- The gap from the event to N has a median of 21 s (90th percentile 1,242 s). It reaches the 6.95 h session cut for
-  **388 events (6.7 %)**.
+**Placement** (5,831 events)
+- 3,500 events (60.0 %) come before every snapshot of their stream; 2,331 have a P.
+- 2,017 have S in the stream at or before P: S is P for 1,810, only repeats of S lie between for 96, and **111 are
+  stale** (43 of 1,162 own y₀, 65 of 758 recovered).
+- 253 have S in another stream (kept apart); 3,561 have no S in the data.
+- 15 events tie P's timestamp; in 11 the tied P is the group's own S.
+- 547 events share their slot with another event.
+- Gap from the event to N: median 21 s, 90th percentile 1,177 s; **385 (6.6 %) at or above the 7.15 h gap valley.**
+- **5,469 y₀ are inserted**; 108 resolved y₀ are stale, and 254 are unresolved.
 
-**Fit.** Dissimilar steps, against the stream rate of the same gap range:
+**Fit of y₀** (inserted y₀; the baseline is the 30,212 kept steps of the same gap range)
 
-| Step | Steps | Dissimilar | Expected | Share |
-|---|---:|---:|---:|---:|
-| y₀ → N, all resolved | 5,582 | 152 | 159 | 2.7 % |
-| y₀ → N, own | 4,661 | 139 | 136 | 3.0 % |
-| y₀ → N, recovered | 898 | 12 | 19 | 1.3 % |
-| P → y₀, all resolved | 1,920 | 29 | 29 | 1.5 % |
+| y₀ | Step | Steps | Dissimilar | Expected | Excess |
+|---|---|---:|---:|---:|---:|
+| all | y₀ → N | 5,469 | 149 (2.7 %) | 135 | 14 |
+| all | P → y₀ | 2,102 | 30 (1.4 %) | 25 | 5 |
+| own | y₀ → N | 4,618 | 136 (2.9 %) | 117 | 19 |
+| recovered | y₀ → N | 827 | 12 (1.5 %) | 17 | −5 |
 
-- 1 y₀ is excursion-like: far from both neighbours while they are nearly equal.
-- 85 resolved y₀ differ from N in window start. 74 of them are own; notebook 07 found the same number against S0,
-  which is N for most groups.
+- **92 inserted y₀ (1.7 %) show a capture defect** against P or N: 86 a moved window, 5 end mid-line against both,
+  1 truncated, 1 excursion-like.
 
-**Several events in one slot** (202 consecutive resolved pairs)
-- No pair has identical y₀ or the same timestamp. The median gap between the two acceptances is 90.5 s.
-- 11 pairs are dissimilar, against 13 expected at the gap-matched rate.
-- The later y₀ contains the earlier completion verbatim in 98 pairs (48.5 %).
+**Several acceptances in one slot:** 192 consecutive pairs; none identical; 11 dissimilar against 11 expected; the
+later y₀ contains the earlier completion verbatim in 92 (47.9 %).
 
-**Steps that contain an acceptance** (34,194 stream transitions)
+**Step labels** (39,944 steps in the stitched streams, with y₀ inserted)
 
-| Class | Transitions | Share |
+| Label | Steps | Share |
 |---|---:|---:|
-| event, last y₀ resolved | 1,864 | 5.5 % |
-| event, last y₀ unresolved | 88 | 0.3 % |
-| no event, from a marked snapshot | 700 | 2.0 % |
-| no event, unmarked | 31,542 | 92.2 % |
+| AI insertion seen | 2,238 | 5.6 % |
+| AI insertion unseen | 204 | 0.5 % |
+| possible AI insertion | 468 | 1.2 % |
+| developer step | 37,034 | 92.7 % |
 
-- The pure-insertion share of changed steps is 8.8 % for AI steps (P → y₀), **9.9 % for marked steps without an
-  event** and 5.2 % for unmarked ones.
-- At the 90th percentile, marked steps add 52 lines, against 35 for unmarked steps and 19 for AI steps.
+The 2,727 marked snapshots are 2,017 requests whose acceptance is in the same stream (b), 253 whose acceptance is in
+another stream (a), and 457 that are no group's request (c).
+
+| Changed steps | Steps | Pure insertions | Median lines added | 90th percentile |
+|---|---:|---:|---:|---:|
+| AI steps (P → y₀) | 2,040 | 9.7 % | 3 | 19 |
+| (c) out of a marked snapshot that is no group's request | 260 | 13.5 % | 4 | 22 |
+| (a) out of a request, acceptance in another stream | 182 | 2.7 % | 15 | 135 |
+| (b) developer steps out of a request, before its acceptance | 98 | 12.2 % | 1 | 4 |
+| ordinary developer steps | 30,386 | 5.2 % | 3 | 35 |
 
 ## 4. Interpretation
 
-1. **y₀ can join the stream as a state.** It fits its place as well as an ordinary snapshot: its neighbours are as
-   close to it as consecutive snapshots at the same gap (A10.2 holds). Only 1 y₀ looks like another file.
-   Confidence: high.
-2. **The elimination rule is confirmed independently.** Recovered y₀ fit their streams at least as well as own y₀
-   (A10.3 holds). Notebook 05 checked the rule on known values; this is a second test on different evidence.
-   Confidence: high.
-3. **The step out of y₀ goes to N, not always to S0.** For a tenth of groups, the first state after the acceptance
-   was recorded by another group. A group-level "y₀ → S0" step would skip those states. Confidence: high.
-4. **Several acceptances in a row form a coherent chain.**
-   - A10.4, as fixed before the run, fails: 5.4 % of the pairs are dissimilar, and it counts every one as an
-     exception.
-   - The gap-matched comparison, added after the first run, shows no excess (11 against 13).
-   - Half of the earlier completions are already edited by the next acceptance, so a y₀ → y₀ step mixes developer
-     edits with an AI insertion.
+1. **Stitching a clean continuation is proven by the data; joining overlapping pieces is not.** A stitched junction
+   step looks like any other step. Overlapping linked pieces, put in one order by time, jump between texts five
+   times as often as a piece does inside itself; whether they are one file recorded twice or two copies of it cannot
+   be told. Confidence: high.
+2. **Placing an acceptance by time agrees with its request** for 94.5 % of the events whose S is in the stream. The
+   111 stale events show the developer typing between request and acceptance. Confidence: high.
+3. **An inserted y₀ fits its place about as well as a step a group keeps** (excess 14 of 5,469). Recovered y₀ fit at
+   least as well as own ones, which supports the elimination rule from a test it was not built on. Confidence: high.
+4. **Several acceptances in a row form a coherent chain**, but in half of them the developer edited the earlier
+   completion before the next acceptance, so a y₀ → y₀ step mixes developer and AI edits. Confidence: high.
+5. **About 6 % of steps hold an AI insertion that y₀ separates; 1.7 % hold one that cannot be separated.** The steps
+   out of marked snapshots that are no group's request look like AI steps, which fits the reading of the mark as a
+   request state (notebook 05). The steps out of requests whose acceptance lies in an overlapping piece do not look
+   like AI steps; their label rests on the mark. Confidence: medium-high.
 
-   Confidence: medium-high, from 202 pairs.
-5. **About 8 % of stream transitions contain an AI insertion.**
-   - For 5.5 %, placing y₀ separates it.
-   - For 0.3 %, it cannot be separated, because the last y₀ is unknown.
-   - The 2.0 % of steps that start at a marked snapshot without an event look more like AI steps than ordinary
-     ones, by the rule fixed before the run (A10.6 fails). They probably hold acceptances of completions whose
-     groups are not in the released data.
+## 5. Implications
 
-   Confidence: high for the 5.8 %, low-medium for the marked steps. Their test is weak, because pure insertions are
-   rare in every kind of step. The decision also rests on notebook 05's reading of the mark.
-6. **The session cut isolates some y₀.** 6.7 % of acceptances are followed by a pause of a session or more before
-   the next snapshot (A10.5 fails). Confidence: high for the count.
-
-## 5. Implications for data engineering
-
-- **Insert every resolved y₀ (5,582 groups, 95.7 %) into its stream at `outcome_timestamp`, as an AI-insertion
-  state.**
-  - Order events in a slot by (time, group ID).
-  - Put an event before a snapshot that ties its time (15 cases); the order of those is a convention.
-- **Label the steps around y₀:**
-  - P → y₀ and y₀ → y₀ are **AI steps**. They are never developer next-edit targets, but they stay in the history.
-  - The step from the last y₀ of a slot to N is the **developer's step**: the first edit after the acceptance, the
-    target that DECODE's own question is about.
-- **Steps that are not developer targets:**
-  - transitions whose last acceptance has an unresolved y₀ (88);
-  - steps out of a marked snapshot with no event inside (700).
-
-  `is_outcome` should be renamed `is_pre_completion_state`.
-- **No y₀ state for the 249 groups in conflict or unknown.** Their acceptance still marks its transition as
-  AI-contaminated, because `outcome_timestamp` is always known.
-- **Apply the session cut uniformly**, including to y₀ → N. For 388 groups, y₀ then forms a one-state session and
-  gives no target.
-- **Exclude y₀ → N as a target for the 85 groups whose y₀ and N differ in window start** (notebook 07).
-- **Open question for the researcher:** none left from notebooks 04 and 05 on y₀. Whether AI steps should be scored
-  as a separate task (predicting the completion) is outside this EDA.
+- **Stream forming (EDA decision):** stitch the 238 link components whose pieces follow one another (3,265 streams);
+  keep the 159 overlapping components apart.
+- **y₀ (EDA decision):** insert the 5,469 resolved, non-stale y₀ as states, placed by time. Do not insert the 108
+  stale and 254 unresolved y₀; the step across each of them is "AI insertion unseen".
+- **Step labels (EDA decision):** every step carries one of the four labels. `is_outcome` is renamed
+  `is_accepted_request_state`. Notebook 12 applies the labels.
+- **Capture defects:** the 92 y₀ with a capture defect are treated like notebook 07's defects; the steps into and out
+  of them are capture-flagged.
+- **For targets (DE):** steps labelled AI insertion seen, unseen or possible are not developer edits. Whether to
+  exclude them, or to model them, is DE's choice.
+- **For sessions (DE):** for 385 events, the next snapshot after y₀ comes after notebook 03's gap valley.

@@ -1,17 +1,9 @@
-y0 source,step,steps,dissimilar,expected at the stream rate,excess,dissimilar share
-all resolved,y0 -> N,5582,152,159.0,-7.0,0.0272
-all resolved,P -> y0,1920,29,29.0,0.0,0.0151
-all resolved,excursion-like y0,1920,1,,,
-all resolved,y0 and N differ in window start,5582,85,,,
-own,y0 -> N,4661,139,136.0,3.0,0.0298
-own,P -> y0,1089,26,23.0,3.0,0.0239
-own,excursion-like y0,1089,1,,,
-own,y0 and N differ in window start,4661,74,,,
-recovered,y0 -> N,898,12,19.0,-7.0,0.0134
-recovered,P -> y0,823,3,6.0,-3.0,0.0036
-recovered,excursion-like y0,823,0,,,
-recovered,y0 and N differ in window start,898,10,,,
-representative,y0 -> N,23,1,1.0,0.0,0.0435
-representative,P -> y0,8,0,0.0,0.0,0.0
-representative,excursion-like y0,8,0,,,
-representative,y0 and N differ in window start,23,1,,,
+y0 source,step,steps,dissimilar,expected at the kept-step rate,excess,dissimilar share
+all inserted,y0 -> N,5469,149,135,14,0.0272
+all inserted,P -> y0,2102,30,25,5,0.0143
+own,y0 -> N,4618,136,117,19,0.0294
+own,P -> y0,1334,28,20,8,0.021
+recovered,y0 -> N,827,12,17,-5,0.0145
+recovered,P -> y0,759,2,5,-3,0.0026
+representative,y0 -> N,24,1,1,0,0.0417
+representative,P -> y0,9,0,0,0,0.0

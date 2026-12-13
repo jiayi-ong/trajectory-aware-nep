@@ -1,4 +1,6 @@
-steps,changed steps,pure insertions,pure-insertion share,median lines added,p90 lines added
-AI steps (P -> y0),1857,163,0.0878,3.0,19.40000000000009
-"marked, no event",568,56,0.0986,4.0,52.30000000000001
-"unmarked, no event",30363,1566,0.0516,3.0,35.0
+steps,all,changed,pure insertions,pure-insertion share,median lines added,p90 lines added
+AI steps (P -> y0),2041,2040,198,0.0971,3.0,19.0
+"(a) out of a request, acceptance in another stream",189,182,5,0.0275,15.0,134.80000000000013
+"(b) out of a request, acceptance later in this stream",202,98,12,0.1224,1.0,4.0
+(c) out of a marked snapshot that is no group's request,279,260,35,0.1346,4.0,22.0
+ordinary developer steps (out of unmarked snapshots),31567,30386,1566,0.0515,3.0,35.0

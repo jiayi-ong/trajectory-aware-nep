@@ -1,7 +1,12 @@
 id,statement,test,exceptions,cases,informs,status
-A10.1,No acceptance shares its timestamp with a snapshot of its stream,section 2: ties,15,5831,stream forming (order of y0),holds with exceptions
-A10.2,y0 is no more dissimilar from the next snapshot N than stream steps of the same gap,section 3: excess over the gap-matched stream rate,0,5582,stream forming (y0 as a state),holds
-A10.3,Recovered y0 fit their stream as well as own y0,section 3: excess of recovered over the own rate,0,898,"notebook 05 (elimination), y0 as a state",holds
-A10.4,Consecutive acceptances in one slot are states of one file,section 4: later y0 dissimilar from the earlier,11,202,stream forming (several y0 in a row),fails
-A10.5,The gap from each acceptance to the next snapshot is shorter than the session cut,section 2,388,5831,sessions (y0 -> N as a target),fails
-A10.6,Steps out of a marked snapshot with no acceptance inside look like ordinary steps,section 5: excess pure insertions over the unmarked rate,27,568,next-edit targets (AI-contaminated steps),fails
+A10.1,Every request link across pieces joins pieces whose time spans do not overlap,section 1,253,538,stream forming,fails
+A10.2,"Joined by time, overlapping linked pieces give steps no more dissimilar than steps inside a piece",section 1: excess of across-piece steps over the within-piece rate,83,693,stream forming (keep apart),fails
+A10.3,No acceptance shares its timestamp with a snapshot of its stream,section 3: ties,15,5831,ordering of y0,holds with exceptions
+A10.4,The request state is unchanged until the acceptance (no stale y0),section 3: stale among events with S in the stream,111,2017,y0 (stale),fails
+A10.5,y0 is no more dissimilar from the next snapshot N than kept steps of the same gap,section 4: excess over the gap-matched kept-step rate,14,5469,y0 as a state,holds with exceptions
+A10.6,An inserted y0 shows no capture defect against P and N,section 4: any capture check,92,5469,capture defects (y0),fails
+A10.7,Consecutive acceptances in one slot are no more dissimilar than kept steps of the same gap,section 5: excess over the gap-matched kept-step rate,0,192,several y0 in a row,holds
+A10.8,The gap from each acceptance to the next snapshot is below the gap valley (7.15 h),section 3,385,5831,sessions (for DE),fails
+A10.9,Steps out of a marked snapshot that is no group's request look like ordinary developer steps,section 6: excess pure insertions over the ordinary rate,22,260,step labels,fails
+A10.10,Steps out of a request whose acceptance lies in another stream look like ordinary developer steps,section 6: excess pure insertions over the ordinary rate,0,182,step labels,holds
+A10.11,Steps out of a request whose acceptance comes later in the same stream look like ordinary developer steps,section 6: excess pure insertions over the ordinary rate,7,98,step labels,fails
