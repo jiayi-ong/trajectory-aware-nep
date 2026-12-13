@@ -1,27 +1,30 @@
 # 03 · Groups, streams, ordering and language: findings
 
-Date: 2026-12-11. Notebook: [`notebooks/03_groups_and_streams.ipynb`](../notebooks/03_groups_and_streams.ipynb).
+Date: 2026-12-13. Notebook: [`notebooks/03_groups_and_streams.ipynb`](../notebooks/03_groups_and_streams.ipynb).
 Tables: `results/03_groups_and_streams_*.csv`. Assumptions: `results/03_groups_and_streams_assumptions.csv`.
 
 Numbers without a mark come from the notebook. **[P §n]** marks a published DECODE figure from
-[`decode_prior_knowledge.md`](decode_prior_knowledge.md). **DE 01** is data-engineering notebook 01
-(`data_engineering/findings/01_trajectory_units.md`, branch `feat/jiayi/data-engineering`).
+[`decode_prior_knowledge.md`](decode_prior_knowledge.md). Joining groups that share snapshots into streams is a lead
+from the exploratory data engineering; the streams here are built from the raw rows and checked.
 
 ## 1. Question
 
 How do the raw groups fit together into streams, how are snapshots ordered and spaced in time, and which language is
-each stream in? This notebook also checks the shared code that notebooks 04–09 rely on: `nep_eda.streams` and
-`nep_eda.language`.
+each stream in? Where do the gaps between snapshots fall, and which developers share file content? This notebook also
+checks the shared code that later notebooks rely on: `nep_eda.streams` and `nep_eda.language`. A **stream** here is a
+connected set of groups that share snapshots; notebook 10 joins some streams further through request links.
 
 ## 2. Data read
 
-- The raw Parquet files (dataset version `881621221ba0…`), all 53,614 rows, **all developers** (including DE 01's
-  test split).
-- Thresholds fixed before the run:
+- The raw Parquet files (dataset version `881621221ba0…`), all 53,614 rows, **all developers**; no split is applied.
+- Thresholds, set in the parameters cell committed before the run:
   - `CAPTURE_MIN_GAP_S` = 10, the published rule [P §2];
   - `GROUP_LONG_GAP_H` = 24;
   - `FAMILY_PER_STREAM` = 5;
-  - `LANGUAGE_TOLERANCE_POINTS` = 1.
+  - `LANGUAGE_TOLERANCE_POINTS` = 1;
+  - `GAP_BANDWIDTH_FACTORS` = 0.5, 1, 2 (times Scott's bandwidth);
+  - distinctive lines: at least 40 characters, in at most 10 streams; developer links at 1, 5, 20 and 100 shared lines,
+    with 5 for the clusters and the assumption.
 - Parsers: tree-sitter 0.27 with the Python 0.25, JavaScript 0.25 and TypeScript 0.23 grammars. Runtime 4 to 6.5 min,
   most of it spent parsing all snapshots (379 s in the slowest run).
 
@@ -68,35 +71,59 @@ each stream in? This notebook also checks the shared code that notebooks 04–09
 - 50 snapshots tie between the families. 779 snapshots carry a family different from their stream's.
 - A vote over 5 evenly spaced snapshots per stream agrees with the full vote on 3,540 of 3,546 streams.
 
-**Reproduction of DE 01:** 22 of 23 counts are equal. The exception is group transitions: DE 01 reports 47,783 and
-this notebook 47,772, because DE 01 counts the 11 repeated pairs of the one repeat group as transitions.
+**The gap valley** (density of log₁₀ gap over the 32,828 transitions with a positive gap)
+
+| Bandwidth (× Scott) | Modes | Valley | Transitions at or above it |
+|---|---:|---:|---:|
+| 0.5 | 7 | 8.11 h | 2,179 (6.4 %) |
+| 1 | 2 (30 s and 20.6 h) | **7.15 h** | 2,219 (6.5 %) |
+| 2 | 2 | 6.10 h | 2,282 (6.7 %) |
+
+**File content shared across developers** (185,463 distinctive lines)
+
+| Shared distinctive lines | Developer pairs | Developers linked | Clusters (largest) | Rows of linked developers |
+|---|---:|---:|---:|---:|
+| ≥ 1 | 1,928 | 591 | 20 (551) | 42,389 |
+| **≥ 5** | **93** | **84** | **30 (12)** | **12,050 (22.5 %)** |
+| ≥ 20 | 45 | 45 | 18 (8) | 8,882 |
+| ≥ 100 | 2 | 4 | 2 (2) | 115 |
+
+- Only 1 of the 93 pairs at 5 lines has IDs of different shapes.
 
 ## 4. Interpretation
 
-1. **The stream construction is sound and reproducible.** Overlap and identical text never cross developers, and
-   shared snapshots agree in timestamp and developer (`build_streams` raises otherwise). Independent code reproduces
-   DE 01. Confidence: high.
+1. **The stream construction is sound.** Overlap and identical text never cross developers, and shared snapshots
+   agree in timestamp and developer (`build_streams` raises otherwise). Confidence: high.
 2. **The capture rule was not applied everywhere.** Ties are mostly duplicate captures. The 102 ties with different
    text have an order that comes only from their edit IDs, which carry no time information, so that order is
    arbitrary. The 1–9 s gaps are real small edits. Confidence: high.
 3. **A group is not one working session, and not a complete record of its file.** A fifth of group steps hide stream
    states, and a quarter of groups span a gap of more than a day, up to 223 days. Confidence: high for the facts.
    Whether the long gaps join different files is lead 2, tested in notebook 08.
-4. **The language family is fit for strata.** It is within 0.8 points of the published Python share, and the cheap
+4. **Working sittings are visible in the gaps.** Gaps cluster at tens of seconds and around a day, with a valley
+   at 6–8 hours whose place barely depends on the smoothing. Confidence: high for the shape; it describes where a
+   session cut would fall, not whether one is needed.
+5. **84 developers in 30 clusters share file content** at 5 or more distinctive lines. Teammates, a common source and
+   one person under several IDs all fit; the data cannot separate them. Confidence: medium that the links are not
+   chance (a single shared line is often chance; five rarely are, but this is not tested).
+6. **The language family is fit for strata.** It is within 0.8 points of the published Python share, and the cheap
    5-per-stream vote is a faithful stand-in. Confidence: high. Snapshot-level families are unreliable on broken code
    and are not used alone.
 
-## 5. Implications for data engineering
+## 5. Implications
 
-- **Keep streams (or developers) as the unit** for splitting and resampling, as DE 01 does. This notebook confirms DE
-  01's counts with independent code.
+- **Streams are the unit of the file's history** (joined further by request links in notebook 10).
+- **For splits (DE):** keep each developer cluster of section 9 on one side of a developer-disjoint split. At 5 shared
+  lines that is 84 developers in 30 clusters, a fifth of the rows. The level is DE's choice.
+- **For sessions (DE):** if streams are cut into sessions, the gap valley at 6–8 h (7.15 h at Scott's bandwidth) is
+  where the data puts the break.
 - **Ties:** collapse exact repeats. For the 102 tied pairs with different text, the order is arbitrary. Either keep
   both and flag them, or treat the pair as one step whose internal order is unknown.
 - **Do not treat a group transition as one edit.** Map it to its stream interval (20 % skip states). For time-based
   features, use stream gaps, not group gaps.
 - **Do not treat a group as a session.** 24.6 % of groups contain a gap of more than 24 h. Any "trajectory-level"
-  statistic over a group mixes sessions; DE 01's session cut is needed.
-- **Use `nep_eda.language` (or DE 02's equivalent) for strata.** The 28 "unknown" streams (72 rows) can be kept as
+  statistic over a group mixes sittings.
+- **Use `nep_eda.language` for strata.** The 28 "unknown" streams (72 rows) can be kept as
   their own stratum or dropped. They are too few to matter.
 - **Open question for the researcher:** do the long gaps inside groups come from DECODE's construction (a trajectory
   runs until the file is no longer edited, however long that takes), or are they another file entering the group?
