@@ -46,8 +46,8 @@ Nothing here is implemented in `nep_data`; that is DE's next step.
 ## 2. Overall verdict
 
 **Good to proceed with data engineering, after cleaning.** The cleaned data keeps:
-- **84.4 % of the raw developer steps** as targets;
-- **3,075 more targets** that the y₀ states add;
+- **84.2 % of the raw developer steps** as targets;
+- **3,153 more targets** that the y₀ states add;
 - **30,793 targets** in total, in 4,673 sessions, from 1,100 of the 1,141 developers (12).
 
 No code text is imputed. Nothing found here prevents robust modelling. The limits are listed at the end of this
@@ -76,8 +76,8 @@ section.
   and ties. Together they are 6.8 % of the final non-AI transitions (12).
 
 **Limits that remain** (section 9):
-- **Large files are under-represented.** Files of 10k characters or more keep 74.8 % of their steps, against
-  86.6 % for smaller files (A12.3).
+- **Large files are under-represented.** Files of 10k characters or more keep 74.5 % of their steps, against
+  86.4 % for smaller files (A12.3).
 - **The AI-vs-developer split rests on a reading of `is_outcome`.** That reading holds for 83–95 % of testable cases
   (A05.8, A05.9), and its last step uses a weak test (A10.6).
 - **The redaction flip count is an upper bound** (11).
@@ -117,7 +117,7 @@ resolved groups in window streams, which are dropped.
   stay in the history but are never developer targets (1,985 steps).
 - **The step from a slot's last y₀ to N is the developer's first edit after the acceptance.** It is a target (4,849
   targets).
-- **For 3,075 of these, y₀ opens its session.** The acceptance came before the stream's first snapshot, or after a
+- **For 3,153 of these, only y₀ states come before them in their session.** The acceptance came before the stream's first snapshot, or after a
   long pause. These targets are new data, not a split of a raw step. They give 145 developers their only targets
   (12).
 
@@ -140,7 +140,7 @@ resolved groups in window streams, which are dropped.
 - **Discard only the 41 window streams** (329 snapshots, 0.9 % of raw changed transitions). Their "full file" is a
   moving window into a larger file (A07.1, A07.2).
 - **Do not discard whole streams for any other reason.** Losses are spread over many small streams. Dropping the
-  228 streams that lose most would remove 427 more targets and gain nothing (A12.4, 12 §4).
+  233 streams that lose most would remove 434 more targets and gain nothing (A12.4, 12 §4).
 
 **The procedure** (committed; the decision numbers refer to section 7):
 
@@ -246,15 +246,15 @@ They are listed in the order they apply. The counts are from notebook 12 unless 
 ## 8. Data adequacy
 
 From notebook 12. Retention is the share of raw changed stream transitions whose edit is still a target. Added
-targets (y₀ → N where y₀ opens its session) are counted apart.
+targets (y₀ → N with only y₀ states before it in its session) are counted apart.
 
 | | Raw changed transitions | Targets | Added | Retention |
 |---|---:|---:|---:|---:|
-| all | 32,840 | 30,793 | 3,075 | 84.4 % |
-| Python | 24,412 | 22,809 | 2,231 | 84.3 % |
-| JS/TS | 8,393 | 7,942 | 822 | 84.8 % |
-| below 10k characters | 26,662 | 25,779 | 2,679 | 86.6 % |
-| 10k characters or more | 6,178 | 5,014 | 396 | 74.8 % |
+| all | 32,840 | 30,793 | 3,153 | 84.2 % |
+| Python | 24,412 | 22,809 | 2,297 | 84.0 % |
+| JS/TS | 8,393 | 7,942 | 834 | 84.7 % |
+| below 10k characters | 26,662 | 25,779 | 2,744 | 86.4 % |
+| 10k characters or more | 6,178 | 5,014 | 409 | 74.5 % |
 
 - **No cleaning rule costs more than 3.3 %** of raw changed transitions. The session cut costs 7.4 %; it is DE 01's
   unit (A12.1).
@@ -263,8 +263,8 @@ targets (y₀ → N where y₀ opens its session) are counted apart.
 - **Developers:**
   - 1,100 have targets;
   - the top developer holds 4.2 % of them;
-  - the median developer keeps 90.8 %.
-- **Streams:** 228 small streams lose more than half (A12.4). Flagging transitions keeps 427 targets that dropping
+  - the median developer keeps 90.3 %.
+- **Streams:** 233 small streams lose more than half (A12.4). Flagging transitions keeps 434 targets that dropping
   those streams would lose.
 - **Imputed data: none.** The y₀ states are observed texts, not artificial ones.
 

@@ -40,7 +40,7 @@ A comparison between two groups counts the excess over the reference rate as exc
 8. **A group is not a session and not a complete record of its file** (A03.5, A03.6). Use streams, cut into sessions.
 9. **The capture rule was not applied everywhere** (A03.3). 102 ties with different text have an arbitrary order
    (A03.4); their steps are not targets.
-10. **All rules together keep 84 % of raw developer steps, plus 3,075 steps added by y₀** (notebook 12). The language
+10. **All rules together keep 84 % of raw developer steps, plus 3,153 steps added by y₀** (notebook 12). The language
     mix is kept (A12.2), but files of 10k characters or more keep 12 points less (A12.3).
 
 ## Register by decision
@@ -185,9 +185,9 @@ A comparison between two groups counts the excess over the reference rate as exc
 | ID | Assumption | Status | Measured | What DE should do |
 |---|---|---|---|---|
 | A12.1 | No single rule removes more than 5 % of the raw changed transitions | fails | 1 / 11 rules: the session cut, 7.4 % | Keep the cut (DE 01's unit); every cleaning rule costs at most 3.3 %. |
-| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | 0.5 points | Nothing. |
+| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | 0.7 points | Nothing. |
 | A12.3 | Retention below and above 10k characters differs by at most 5 points | fails | 11.9 points | **Report results by size band**, with and without window streams. |
-| A12.4 | No stream outside the window streams loses more than half | fails | 228 / 2,733 (small streams) | Flag transitions; do not drop streams. |
+| A12.4 | No stream outside the window streams loses more than half | fails | 233 / 2,733 (small streams) | Flag transitions; do not drop streams. |
 
 ### Published figures (documentation)
 

@@ -32,8 +32,8 @@ This is the adequacy check behind [`consolidated_findings_and_decisions.md`](con
     7. collapse flip-only steps.
   - The **target rules** are: AI step, unresolved acceptance, marked step with no acceptance, capture-flagged step,
     content tie, A-B-A step, merge-created dissimilar step, and flip with a real change.
-- **Retention** is the share of raw changed stream transitions whose edit is still a target. **Added targets**, a y₀
-  → N step whose y₀ opens its session, are counted apart.
+- **Retention** is the share of raw changed stream transitions whose edit is still a target. **Added targets**, y₀ → N
+  steps with only y₀ states before them in their session, are counted apart.
 - **Changed after the first run:**
   - The first run divided all targets by the raw changed transitions. That counts additions as retention: the
     "unknown" family reached 1.2, and the median developer 1.04. The first definition is kept as a column, and its
@@ -72,21 +72,21 @@ This is the adequacy check behind [`consolidated_findings_and_decisions.md`](con
 | merge-created dissimilar | 182 | 72 | 77 |
 | flip and real change | 1,087 | 991 | 991 |
 
-- **30,793 targets** remain. 4,849 of them start at a y₀ state, and 3,075 of those are added.
+- **30,793 targets** remain. 4,849 of them start at a y₀ state, and 3,153 of those are added.
 - Two flags mark targets without removing them: kept dissimilar (328) and bridging a dropped snapshot (427).
 
 **Adequacy**
 
 | Stratum | Raw changed transitions | Targets | Added | Retention | First definition |
 |---|---:|---:|---:|---:|---:|
-| all | 32,840 | 30,793 | 3,075 | **84.4 %** | 93.8 % |
-| Python | 24,412 | 22,809 | 2,231 | 84.3 % | 93.4 % |
-| JS/TS | 8,393 | 7,942 | 822 | 84.8 % | 94.6 % |
+| all | 32,840 | 30,793 | 3,153 | **84.2 %** | 93.8 % |
+| Python | 24,412 | 22,809 | 2,297 | 84.0 % | 93.4 % |
+| JS/TS | 8,393 | 7,942 | 834 | 84.7 % | 94.6 % |
 | unknown | 35 | 42 | 22 | 57.1 % | 120 % |
-| below 10k chars | 26,662 | 25,779 | 2,679 | 86.6 % | 96.7 % |
-| 10k chars or more | 6,178 | 5,014 | 396 | **74.8 %** | 81.2 % |
+| below 10k chars | 26,662 | 25,779 | 2,744 | 86.4 % | 96.7 % |
+| 10k chars or more | 6,178 | 5,014 | 409 | **74.5 %** | 81.2 % |
 
-- Without the window streams, the two size bands keep 86.7 % and 78.3 %.
+- Without the window streams, the two size bands keep 86.4 % and 78.1 %.
 - **Cost of each rule** (share of raw changed transitions):
 
   | Rule | All | Below 10k chars | 10k chars or more |
@@ -107,11 +107,11 @@ This is the adequacy check behind [`consolidated_findings_and_decisions.md`](con
 - **Developers:**
   - 1,100 of 1,141 have a target, against 971 with a raw changed transition. 145 have only added targets.
   - The top developer holds 4.2 % of targets.
-  - The median developer keeps 90.8 %.
+  - The median developer keeps 90.3 %.
 - **Streams:**
-  - The top 10 % of streams by loss hold 64.3 % of losses and 46.8 % of the raw changed transitions.
-  - Window streams hold 5.6 % of losses.
-  - 228 other streams lose more than half. They have a median of 3 raw changed transitions, 975 in total, and 427
+  - The top 10 % of streams by loss hold 63.9 % of losses and 47.6 % of the raw changed transitions.
+  - Window streams hold 5.5 % of losses.
+  - 233 other streams lose more than half. They have a median of 3 raw changed transitions, 985 in total, and 434
     targets.
 
 **Assumptions**
@@ -119,14 +119,14 @@ This is the adequacy check behind [`consolidated_findings_and_decisions.md`](con
 | ID | Statement | Status | Measured |
 |---|---|---|---|
 | A12.1 | No single rule removes more than 5 % of the raw changed transitions | fails | 1 / 11 rules: the session cut (7.4 %) |
-| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | 0.5 points (first definition: 1.2) |
+| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | 0.7 points (first definition: 1.2) |
 | A12.3 | Retention of the two size bands differs by at most 5 points | fails | 11.9 points (first definition: 15.5) |
-| A12.4 | No stream outside the window streams loses more than half | fails | 228 / 2,733 (first definition: 97) |
+| A12.4 | No stream outside the window streams loses more than half | fails | 233 / 2,733 (first definition: 97) |
 
 ## 4. Interpretation
 
 1. **The data is adequate after cleaning.**
-   - 84 % of the raw developer steps remain as targets, plus 3,075 added ones.
+   - 84 % of the raw developer steps remain as targets, plus 3,153 added ones.
    - In total there are 30,793 targets in 4,673 sessions, from 1,100 developers.
    - No text is imputed.
 
@@ -146,7 +146,7 @@ This is the adequacy check behind [`consolidated_findings_and_decisions.md`](con
 
    The shift is moderate: large files hold 18.8 % of raw changed steps and 16.7 % of kept targets. Confidence: high.
 6. **Losses are spread over many small streams, not held by a few bad ones** (A12.4 fails, but for small streams).
-   Dropping the 228 streams that lose most would lose 427 more targets and gain nothing, because their bad
+   Dropping the 233 streams that lose most would lose 434 more targets and gain nothing, because their bad
    transitions are already excluded one by one. Confidence: high.
 
 ## 5. Implications for data engineering
@@ -157,7 +157,7 @@ This is the adequacy check behind [`consolidated_findings_and_decisions.md`](con
   Large files are under-represented among targets.
 - **Keep the session cut** (DE 01). If cross-session steps are wanted later, they can be a separate kind of target:
   they are 7.4 % of raw changed transitions.
-- **Keep added targets** (y₀ → N where y₀ opens its session). They are real developer edits after an acceptance.
+- **Keep added targets** (y₀ → N with only y₀ states before it in its session). They are real developer edits after an acceptance.
   They give data to 145 developers who have none otherwise.
 - **Open question for the researcher:** whether 12 points less retention in large files matters for the study's
   claims. If it does, the window streams could be kept and diffed only over the lines both windows cover (notebook
