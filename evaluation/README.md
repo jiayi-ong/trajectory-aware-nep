@@ -136,7 +136,7 @@ Rules:
 - **One run per execution.** To score several runs, execute the notebook once for each.
 - **The scoring ID** is `scoring_v1-<first 8 hex of sha256 of the resolved scoring identity>`. The identity holds the resolved scoring config (not paths), the parser, diff and match versions, and each metric's registry version. Because the config is resolved first, an explicit default parameter gives the same ID as an omitted one. The git commit is recorded in the metadata but is not hashed.
 - **Never overwrites.** If `scored/<run_id>/<scoring_id>/` exists, the notebook stops. The same scoring of the same run always lands in the same folder.
-- **A model run must be finished** before it is scored, unless the scoring config sets `allow_incomplete_run: true`.
+- **A model run must be finished** before it is scored, unless the scoring config sets `allow_incomplete_run: true`. A key is finished when it has a completed record, a skipped record, or `max_attempts` failed records. `max_attempts` may change on resume, and `run_config.yaml` keeps only the first session's value, so the check uses the value of the last session in `sessions.jsonl`: the setting that inference last ran with. `scoring_metadata.json` records it as `max_attempts_used`, which is `null` for the no-change baseline because the baseline does not apply the check.
 - **Metrics** are the `{name, key, params}` entries of the config. One metric can appear several times with different parameters, under different names.
 
 ### The no-change baseline

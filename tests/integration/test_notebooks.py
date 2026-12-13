@@ -28,7 +28,7 @@ from nep_eval.data import load_trajectories
 from nep_eval.inference.run_dir import load_run
 from nep_eval.metrics.registry import METRICS, resolve_params
 from nep_eval.scoring.resolve import resolve_items
-from nep_eval.store import read_jsonl, read_observations
+from nep_eval.store import append_records, read_jsonl, read_observations
 
 REPO = Path(__file__).resolve().parents[2]
 CI_ROOT = REPO / "outputs" / "ci"
@@ -239,15 +239,17 @@ def test_scoring_metadata_schema(ci_outputs: Path) -> None:
     assert set(meta) == {
         "scoring_id", "notebook_version", "run_id", "predictions", "created_utc", "condition_id", "identity",
         "dataset_sha", "schedule_hash", "n_scheduled", "generation_counts", "parse_counts", "n_valid",
-        "n_missing", "coverage", "run", "provenance", "environment"}
+        "n_missing", "max_attempts_used", "coverage", "run", "provenance", "environment"}
     assert meta["scoring_id"] == d.name and meta["notebook_version"] == "scoring_v1"
     assert meta["condition_id"] == "cap3" == meta["run"]["condition_id"]
     assert meta["generation_counts"] == {"completed": 16, "failed": 1, "skipped": 1}
     assert meta["n_scheduled"] == 18 and meta["n_valid"] == 14 and meta["n_missing"] == 0
     assert meta["coverage"] == pytest.approx(14 / 18)
+    assert meta["max_attempts_used"] == 2  # the last session's max_attempts, used by the completeness check
     baseline = json.loads((scored_dir("ci_cap3", "no_change") / "scoring_metadata.json").read_text(encoding="utf-8"))
     assert baseline["condition_id"] == "no_change" and baseline["run"]["condition_id"] == "cap3"
     assert baseline["generation_counts"] == {"baseline": 18} and baseline["coverage"] == 1.0
+    assert baseline["max_attempts_used"] is None  # the baseline does not apply the completeness check
 
 
 def test_scored_folder_split(ci_outputs: Path) -> None:
@@ -275,6 +277,22 @@ def test_incomplete_run_refused(ci_outputs: Path) -> None:
     # "of run ci_incomplete still need" appears only in the raised message, not in the cell's source.
     with pytest.raises(CellExecutionError, match=r"(?s)of run ci_incomplete still need generation.*allow_incomplete_run"):
         execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_incomplete"'})
+
+
+def test_completeness_check_uses_the_last_session(ci_outputs: Path) -> None:
+    """The completeness check uses max_attempts of the last session in sessions.jsonl, not of run_config.yaml.
+
+    t4:2 failed max_attempts = 2 times, so under run_config.yaml (2) the run
+    is finished. A later session that raised max_attempts to 3 would retry
+    t4:2, so under the last session's setting one key still needs generation.
+    """
+    raised = RUNS / "ci_raised_attempts"
+    shutil.copytree(RUNS / "ci_cap3", raised)
+    sessions, _ = read_jsonl(raised / "sessions.jsonl")
+    append_records(raised / "sessions.jsonl", [{**sessions[-1], "session_id": "20261214T100000-abcd", "max_attempts": 3}])
+    # "of run ci_raised_attempts still need" appears only in the raised message, not in the cell's source.
+    with pytest.raises(CellExecutionError, match=r"1 scheduled keys of run ci_raised_attempts still need generation"):
+        execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_raised_attempts"'})
 
 
 TABLES = {"coverage", "population_counts", "pooled_scores", "breakdown_language", "breakdown_context_length",
