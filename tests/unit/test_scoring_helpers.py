@@ -135,7 +135,7 @@ def _four_state_world() -> tuple[list[ScheduledItem], dict, dict, dict]:
     ]
     resolved = resolve_items(schedule, records)
     parsed = {done.example_id: ("new text", "valid", None),
-              failed.example_id: (None, "no_prediction", "OOM: boom"),
+              failed.example_id: (None, "no_prediction", "OOM"),
               skipped.example_id: (None, "no_prediction", "context_overflow"),
               missing.example_id: (None, "no_prediction", "missing")}
     return schedule, resolved, parsed, trajectories
@@ -152,6 +152,7 @@ def test_examples_table_rows_and_dtypes() -> None:
     assert done["gpu_peak_reserved_bytes"] == 9 and done["session_id"] == "s1"
     # A failed row keeps the context and token count of its last failed attempt.
     assert failed["generation_status"] == "failed" and failed["context_length_used"] == 3
+    assert failed["failure_reason"] == "OOM"  # the exception type only, never its message
     assert failed["prompt_token_count"] == 11 and pd.isna(failed["stop_reason"])
     assert pd.isna(skipped["context_length_used"]) and skipped["failure_reason"] == "context_overflow"
     assert missing["generation_status"] == "missing" and missing["attempts"] == 0

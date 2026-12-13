@@ -152,7 +152,7 @@ The baseline's predictions do not depend on the run's model, only on its schedul
 
 ### Code-free and code-bearing files
 
-`examples.parquet`, `evidence/*.parquet` and `scoring_metadata.json` are code-free. `texts.parquet` holds code and stays on Drive. Before writing, `write_scored` checks that every code-free table has no text column outside an allow-list of ID, status and reason columns.
+`examples.parquet`, `evidence/*.parquet` and `scoring_metadata.json` are code-free. `texts.parquet` holds code and stays on Drive. Before writing, `write_scored` checks that every code-free table has no text column outside an allow-list of ID, status and reason columns. For a failed example, `failure_reason` in `examples.parquet` holds only the exception type. The exception message can quote input text, so it stays in the run's observation records in `runs/`.
 
 ### Registry versions
 

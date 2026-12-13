@@ -32,7 +32,7 @@ def test_parse_prediction_cases() -> None:
                  "record": {"raw_output": "x = 1\n\n```", "fence": "```", "stop_reason": "stop_string"}}
     assert parse_prediction(completed, "x = 0\n", "model") == ("x = 1\n", "valid", None)
     assert parse_prediction({"generation_status": "baseline"}, "x = 0\n", "no_change") == ("x = 0\n", "valid", None)
-    failed = {"generation_status": "failed", "failure_reason": "E: boom", "record": None}
-    assert parse_prediction(failed, "x", "model") == (None, "no_prediction", "E: boom")
+    failed = {"generation_status": "failed", "failure_reason": "E", "record": None}
+    assert parse_prediction(failed, "x", "model") == (None, "no_prediction", "E")
     missing = {"generation_status": "missing", "failure_reason": None, "record": None}
     assert parse_prediction(missing, "x", "model") == (None, "no_prediction", "missing")

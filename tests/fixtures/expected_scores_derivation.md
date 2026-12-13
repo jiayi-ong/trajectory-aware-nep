@@ -286,7 +286,8 @@ blocks P, the match, D = d(ŷ, y1), J, EM. `follow_up` = n − 1 − a.
 ### t4:2 — item 10, raise row (failed after max_attempts = 2)
 - x = s2, y1 = s3. The dummy raises `DummyExpectedError("dummy expected error")`
   on every attempt; after 2 failed records the status is `failed`, parse status
-  `no_prediction`, reason `"DummyExpectedError: dummy expected error"`.
+  `no_prediction`, reason `"DummyExpectedError"`: the exception type only, because the
+  message could quote input text; the message stays in the observation records.
   Its batch-mate fails once with it and then completes alone on the retry, so the
   batch-mate's scores are unaffected.
 - Reference side only: |R| = 1 (replace [3,4) `K3b`), W = 2. follow_up = 2.

@@ -16,7 +16,7 @@ def resolve_items(schedule: list[ScheduledItem], records: list[dict]) -> dict[Ke
     Returns:
         A dict keyed by (example_id, candidate_index). Each value holds
         generation_status, attempts (the number of records for the key),
-        failure_reason ("{type}: {message}" of the last failed record for
+        failure_reason (the exception type of the last failed record for
         failed keys, the record's skip_reason for skipped keys, else None), record (the completed or skipped record, or None)
         and last_failed_record (the last failed record for failed keys, else None).
 
@@ -47,8 +47,10 @@ def resolve_items(schedule: list[ScheduledItem], records: list[dict]) -> dict[Ke
         elif failed:
             status, record = "failed", None
             last_failed_record = failed[-1]
-            error = last_failed_record["error"]
-            failure_reason = f"{error['type']}: {error['message']}"
+            # The type only: failure_reason goes into the code-free examples.parquet, and an
+            # exception message can quote input text (design 6.4). The full message stays in
+            # the observation record under runs/.
+            failure_reason = last_failed_record["error"]["type"]
         else:
             status, record = "missing", None
         resolved[key] = {"generation_status": status, "attempts": len(key_records),

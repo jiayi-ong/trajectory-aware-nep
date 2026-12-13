@@ -29,8 +29,10 @@ def test_resolve_statuses() -> None:
     assert resolved[("c", 0)]["generation_status"] == "completed"
     assert resolved[("c", 0)]["attempts"] == 2
     assert resolved[("c", 0)]["record"] is records[1]
+    # Only the exception type: the message can quote input text, and failure_reason goes into
+    # the code-free examples.parquet. The message stays in the record under runs/.
     assert resolved[("f", 0)] == {"generation_status": "failed", "attempts": 2,
-                                  "failure_reason": "OOM: boom", "record": None,
+                                  "failure_reason": "OOM", "record": None,
                                   "last_failed_record": records[3]}
     assert resolved[("c", 0)]["last_failed_record"] is None  # completed wins over failed
     assert resolved[("s", 0)]["generation_status"] == "skipped"
