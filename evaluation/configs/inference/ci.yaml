@@ -1,0 +1,38 @@
+# CI inference run on the hand-scored fixture (tests/fixtures), with the dummy model.
+# The data paths are relative to the notebook setting DATASET_ROOT, which
+# evaluation/notebooks/inference.ipynb sets to tests/fixtures by default.
+# tests/integration/test_notebooks.py executes that notebook with its defaults.
+# The run ID and the output folder are notebook settings (RUN_ID, DRIVE_ROOT),
+# not part of this file, because they belong to one execution, not to the experiment.
+condition_id: cap3
+dataset_path: trajectories.jsonl
+manifest_path: manifest.yaml
+split: test
+split_policy: developer_disjoint
+prompt: basic_diffs_v1
+context_cap: 3
+# The dummy counts one character as one token. 1000 lies between the longest
+# rendered prompt of every other example (713, t3:2 under cap 3) and the prompt of
+# t5:0 with its current file alone (1558), so exactly t5:0 overflows under both
+# caps 1 and 3 and no other example drops a diff (see expected_scores_derivation.md).
+max_input_tokens: 1000
+max_new_tokens: 256
+num_candidates: 1
+batch_size: 2
+devices: ["cpu"]
+max_attempts: 2
+expected_exceptions: ["nep_eval.generators.dummy.DummyExpectedError"]
+generation_seed: 0
+chunk_records: 200
+lock_timeout_min: 30
+model:
+  backend: dummy
+  model_id: dummy
+  revision: ci
+  tokenizer_id: dummy
+  tokenizer_revision: ci
+  precision: float32
+  quantization: none
+  dummy_outputs_path: dummy_outputs.jsonl
+decoding:
+  strategy: greedy
