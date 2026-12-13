@@ -1,6 +1,6 @@
-"""Capture defects of snapshot texts: windows that start in the middle of a line, and cut tails.
+"""Capture defects of snapshot texts: windows that start in the middle of a line, cut tails and cut heads.
 
-Notebook 07 defines and measures both. Notebooks 08 and 09 use them to keep capture defects apart from real edits.
+Notebook 07 defines and measures them. Notebooks 08 and 09 use them to keep capture defects apart from real edits.
 """
 import difflib
 
@@ -52,6 +52,35 @@ def cut_tail(previous: str | None, text: str, following: str | None, min_lines: 
     opcodes = difflib.SequenceMatcher(None, previous_lines, text.split("\n"), autojunk=False).get_opcodes()
     tag, i1, i2, _, _ = opcodes[-1]
     if tag not in ("delete", "replace") or i2 != len(previous_lines) or i2 - i1 < min_lines:
+        return False
+    removed = previous_lines[i1:i2]
+    following_lines = set(following.split("\n"))
+    return sum(line in following_lines for line in removed) >= restore_share * len(removed)
+
+
+def cut_head(previous: str | None, text: str, following: str | None, min_lines: int, restore_share: float) -> bool:
+    """Tells whether a snapshot looks cut off at its start and restored at the next snapshot.
+
+    This is the mirror of `cut_tail`. The line diff from `previous` to `text` must begin with a block that removes at
+    least `min_lines` lines from the start of `previous`, and `following` must hold at least `restore_share` of those
+    removed lines again (as lines, anywhere in the text).
+
+    Args:
+        previous: The previous snapshot of the stream, or None.
+        text: The snapshot text to test.
+        following: The next snapshot of the stream, or None.
+        min_lines: The fewest start lines the diff must remove.
+        restore_share: The smallest share of the removed lines that `following` must contain.
+
+    Returns:
+        True for a cut head; False otherwise, and when either neighbour is missing.
+    """
+    if previous is None or following is None:
+        return False
+    previous_lines = previous.split("\n")
+    opcodes = difflib.SequenceMatcher(None, previous_lines, text.split("\n"), autojunk=False).get_opcodes()
+    tag, i1, i2, _, _ = opcodes[0]
+    if tag not in ("delete", "replace") or i1 != 0 or i2 - i1 < min_lines:
         return False
     removed = previous_lines[i1:i2]
     following_lines = set(following.split("\n"))
