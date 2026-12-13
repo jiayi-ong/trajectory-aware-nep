@@ -11,7 +11,8 @@ from nep_eval.analysis.gather import (
     condition_labels, load_evidence, load_examples, metric_info, read_scoring_metadata,
     scan_scored, select_scored,
 )
-from nep_eval.analysis.output import prepare_analysis_dir, shareable_path
+from nep_eval.analysis.output import SELECTION_ALLOWED_COLUMNS, prepare_analysis_dir, shareable_path
+from nep_eval.scoring.tables import assert_code_free
 
 METRICS_USED = ["edit_f1", "stable_f1_k3"]
 
@@ -145,6 +146,15 @@ def test_prepare_analysis_dir(tmp_path: Path) -> None:
     (other / "notes.txt").write_text("x")
     with pytest.raises(FileExistsError, match="notes.txt"):
         prepare_analysis_dir(other)
+
+
+def test_selection_allow_list(root: Path) -> None:
+    """selection.csv (the index rows without path, plus label) passes its allow-list; the absolute path does not."""
+    selection = scan_scored(root)
+    selection.insert(0, "label", ["a", "b", "c"])
+    assert_code_free(selection.drop(columns=["path"]), "selection", allowed=SELECTION_ALLOWED_COLUMNS)
+    with pytest.raises(ValueError, match="path"):
+        assert_code_free(selection, "selection", allowed=SELECTION_ALLOWED_COLUMNS)
 
 
 def test_shareable_path(tmp_path: Path) -> None:

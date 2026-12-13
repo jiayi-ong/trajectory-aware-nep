@@ -23,6 +23,7 @@ import yaml
 from nbclient.exceptions import CellExecutionError
 
 from notebooks import execute_notebook
+from nep_assess.stats.inference import power_normal
 from nep_eval.data import load_trajectories
 from nep_eval.inference.run_dir import load_run
 from nep_eval.metrics.registry import METRICS, resolve_params
@@ -85,8 +86,10 @@ def ci_outputs() -> Path:
     5. scoring_v1.ipynb on ci_cap3 with the no-change baseline.
     6. scoring_v1.ipynb on ci_cap3_2w with the model predictions.
     7. analysis_v1.ipynb over the three scored folders, with 200 bootstrap
-       replicates instead of 2000 to keep the test fast. Its executed copy is
-       saved in the analysis folder, as a person would save it.
+       replicates instead of 2000 to keep the test fast, and a smallest effect
+       of interest for exact match, so power at SESOI is computed (and meets
+       SE = 0 on the identical pair). Its executed copy is saved in the
+       analysis folder, as a person would save it.
     8. cases.ipynb on one example of ci_cap3. Its outputs hold code, so the
        executed copy stays in memory and is never written.
     """
@@ -103,7 +106,8 @@ def ci_outputs() -> Path:
     # 6. The two-device run scored with the model predictions.
     execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_cap3_2w"'})
     # 7. The analysis of the three scored folders, written to outputs/ci/analysis/ci.
-    executed = execute_notebook(ANALYSIS_NB, {"N_REPLICATES = 2000": "N_REPLICATES = 200"})
+    executed = execute_notebook(ANALYSIS_NB, {"N_REPLICATES = 2000": "N_REPLICATES = 200",
+                                              "SESOI = {}": 'SESOI = {"em_h1": 0.1}'})
     nbformat.write(executed, ANALYSIS / "analysis.ipynb")
     # 8. The cases notebook with its defaults. It writes no file.
     execute_notebook(CASES_NB)
@@ -350,6 +354,24 @@ def test_identical_runs_differ_by_zero(ci_outputs: Path) -> None:
         assert (defined[column].dropna() == 0).all(), column
     ok = rows[rows["status"] == "ok"]
     assert len(ok) > 0 and (ok["p"] == 1).all() and not ok["resolved"].any()
+
+
+def test_power_at_sesoi(ci_outputs: Path) -> None:
+    """Power at SESOI is the normal formula where SE > 0, and empty, without a crash, where SE = 0.
+
+    ci_cap3 and ci_cap3_2w are identical, so every replicate difference is 0
+    and SE = 0: the normal approximation is degenerate there.
+    """
+    power = analysis_table("power_mde")
+    rows, _ = pair_rows(power, "ci_cap3", "ci_cap3_2w")
+    identical_em = rows[rows["metric_name"] == "em_h1"]
+    assert identical_em["se"].item() == 0 and pd.isna(identical_em["power_at_sesoi"].item())
+    rows, _ = pair_rows(power, "ci_cap3", "no_change")
+    em = rows[rows["metric_name"] == "em_h1"]
+    se = em["se"].item()
+    assert se > 0
+    assert em["power_at_sesoi"].item() == pytest.approx(power_normal(0.1, se, 0.05))
+    assert power.loc[power["metric_name"] != "em_h1", "power_at_sesoi"].isna().all()  # no SESOI for them
 
 
 def test_model_vs_baseline_em(ci_outputs: Path) -> None:

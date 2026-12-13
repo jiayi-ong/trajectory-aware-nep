@@ -16,6 +16,17 @@ ANALYSIS_ALLOWED_COLUMNS: frozenset[str] = TEXT_ALLOWED_COLUMNS | frozenset(
     {"label", "label_a", "label_b", "output", "population", "by", "cell",
      "conventional", "novel", "class", "design_effect_reason"})
 
+# The text columns of selection.csv: the analysis list plus the string columns
+# of the index table from scan_scored (design 6.7.2). They hold IDs, versions,
+# run settings and hashes. "prompt" is the name of the prompt template, not a
+# prompt; "decoding" is a JSON string of decoding parameters; "metric_names"
+# joins metric names with ",". The absolute "path" column is not allowed:
+# the notebook drops it before writing.
+SELECTION_ALLOWED_COLUMNS: frozenset[str] = ANALYSIS_ALLOWED_COLUMNS | frozenset(
+    {"scored_key", "scoring_version", "predictions", "model_id", "revision", "precision",
+     "quantization", "prompt", "decoding", "operator", "dataset_sha", "schedule_hash",
+     "parser_version", "diff_version", "match_version", "metric_names"})
+
 
 def shareable_path(path: Path, repo: Path) -> str:
     """Writes a path so that it names no local folder.
