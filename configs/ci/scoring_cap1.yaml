@@ -1,9 +1,0 @@
-# CI scoring of the cap1 run. run_dir is rebased by the test under its output_root.
-processing_id: ci_cap1
-output_root: out/ci
-run_dir: out/ci/runs/ci_cap1
-dataset_path: tests/fixtures/trajectories.jsonl
-predictions: model
-parser: fenced_v1
-candidate_policy: first
-em_horizons: [1, 2]

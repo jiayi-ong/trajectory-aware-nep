@@ -59,41 +59,6 @@ class InferenceConfig:
     progress_interval_s: float = 10.0  # heartbeat period for progress lines (Task 10)
 
 
-@dataclass(frozen=True)
-class ScoringConfig:
-    processing_id: str
-    output_root: str
-    run_dir: str
-    dataset_path: str
-    predictions: str  # "model" | "no_change"
-    parser: str  # "fenced_v1"
-    candidate_policy: str  # "first"
-    em_horizons: list[int]
-
-
-@dataclass(frozen=True)
-class ComparisonConfig:
-    name: str
-    arm_a: str  # condition_id
-    arm_b: str
-    context_match: str  # "up_to" | "exact"
-
-
-@dataclass(frozen=True)
-class AnalysisConfig:
-    analysis_id: str
-    output_root: str
-    processed_dirs: list[str]
-    cluster_unit: str  # "developer_id" | "trajectory_id"
-    n_replicates: int
-    bootstrap_seed: int
-    confidence: float
-    comparisons: list[ComparisonConfig]
-    breakdowns: list[str]  # column names, e.g. "context_length_used"
-    work_bins: list[float]  # bin edges over work_needed
-    max_undefined_replicate_share: float = 0.01
-
-
 def _build(cls: type[T], data: Any, where: str) -> T:
     """Builds one dataclass instance from a dict, recursing into nested dataclasses.
 

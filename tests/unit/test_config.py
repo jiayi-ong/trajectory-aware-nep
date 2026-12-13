@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from nep_eval.config import AnalysisConfig, ConfigError, InferenceConfig, load_config, save_config
+from nep_eval.config import ConfigError, InferenceConfig, load_config, save_config
 
 
 def inference_dict() -> dict:
@@ -40,24 +40,6 @@ def inference_dict() -> dict:
     }
 
 
-def analysis_dict() -> dict:
-    """Returns a valid AnalysisConfig dict without the defaulted key."""
-    return {
-        "analysis_id": "a1",
-        "output_root": "out",
-        "processed_dirs": ["p1"],
-        "cluster_unit": "developer_id",
-        "n_replicates": 100,
-        "bootstrap_seed": 1,
-        "confidence": 0.95,
-        "comparisons": [
-            {"name": "c", "arm_a": "x", "arm_b": "y", "context_match": "exact"}
-        ],
-        "breakdowns": ["context_length_used"],
-        "work_bins": [0.0, 1.0, 2.0],
-    }
-
-
 def write_yaml(path: Path, data: dict) -> Path:
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
     return path
@@ -85,16 +67,6 @@ def test_unknown_key_raises(tmp_path: Path) -> None:
     path = write_yaml(tmp_path / "c.yaml", data)
     with pytest.raises(ConfigError, match="foo"):
         load_config(path, InferenceConfig)
-
-
-def test_default_written_on_save(tmp_path: Path) -> None:
-    path = write_yaml(tmp_path / "a.yaml", analysis_dict())
-    cfg = load_config(path, AnalysisConfig)
-    assert cfg.comparisons[0].arm_a == "x"
-    saved = tmp_path / "saved.yaml"
-    save_config(cfg, saved)
-    reloaded = yaml.safe_load(saved.read_text(encoding="utf-8"))
-    assert reloaded["max_undefined_replicate_share"] == 0.01
 
 
 @pytest.mark.parametrize("where, key, value", [
