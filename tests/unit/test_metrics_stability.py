@@ -3,6 +3,8 @@
 import pytest
 
 from metric_fixtures import make_input, score
+from nep_eval.diffs import Block, extract_blocks
+from nep_eval.metrics.base import MetricInput
 
 
 def test_a_perfect_next_edit_can_lose_to_its_stable_part() -> None:
@@ -38,3 +40,24 @@ def test_short_trace_is_censored_not_unstable() -> None:
     table, pooled = score("stable_f1", [make_input("L", ["L"])], k=2)
     assert table.iloc[0]["status"] == "censored"
     assert pooled["stable_f1"].value is None
+
+
+def test_an_adjacent_follow_up_edit_keeps_the_block_stable() -> None:
+    """CI fixture t2:0 pattern, k = 2: y1 inserts R3, then y2 adds R4 right below it.
+
+    diff_v1 merges R3 and R4 into one insert block of E(x, y2), so the block
+    "insert R3 at 3" never appears there as such. Retention compares the lines at
+    the block's site instead, finds R3, and counts the block as stable. By hand:
+    in y2 the anchor lines R0 R1 R2 align, and R3 and R4 have region (2, 3), so
+    gaps [3, 3], which is the site. R3 is retained, so n_stable_ref = 1. The
+    prediction equals y1, so the credit is 1 and stable F1 = 2 * 1 / (1 + 1) = 1.
+    """
+    x = "from sklearn.linear_model import Ridge\nm = Ridge()\nm.fit(X, y)\n"
+    y1 = x + "p = m.predict(X)\n"
+    y2 = y1 + "print(p.mean())\n"
+    assert extract_blocks(x, y2) == [Block("insert", 3, 3, "p = m.predict(X)\nprint(p.mean())\n")]
+    item = MetricInput(example_id="e0", developer_id="d0", trajectory_id="t0", anchor_index=0,
+                       current=x, predicted=y1, futures=(y1, y2))
+    table, pooled = score("stable_f1", [item], k=2)
+    assert table.iloc[0]["n_stable_ref"] == 1
+    assert pooled["stable_f1"].value == pytest.approx(1.0)
