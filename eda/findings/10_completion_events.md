@@ -119,12 +119,13 @@ another stream (a), and 457 that are no group's request (c).
 
 - **Stream forming (EDA decision):** stitch the 238 link components whose pieces follow one another (3,265 streams);
   keep the 159 overlapping components apart.
-- **y₀ (EDA decision):** insert the 5,469 resolved, non-stale y₀ as states, placed by time. Do not insert the 108
-  stale and 254 unresolved y₀; the step across each of them is "AI insertion unseen".
+- **y₀ (EDA decision):** insert the resolved, non-stale y₀ as states, placed by time. Do not insert the 108 stale
+  and 254 unresolved y₀; the step across each of them is "AI insertion unseen".
 - **Step labels (EDA decision):** every step carries one of the four labels. `is_outcome` is renamed
   `is_accepted_request_state`. Notebook 12 applies the labels.
-- **Capture defects:** the 92 y₀ with a capture defect are treated like notebook 07's defects; the steps into and out
-  of them are capture-flagged.
+- **Capture defects (EDA decision):** the 92 y₀ with a capture defect are not inserted either, like notebook 07's
+  defective snapshots; the step across each of them is "AI insertion unseen". That leaves 5,377 y₀ states
+  (notebook 12).
 - **For targets (DE):** steps labelled AI insertion seen, unseen or possible are not developer edits. Whether to
   exclude them, or to model them, is DE's choice.
 - **For sessions (DE):** for 385 events, the next snapshot after y₀ comes after notebook 03's gap valley.

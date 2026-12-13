@@ -1,9 +1,18 @@
-statistic,count
-window streams,41
-snapshots in window streams,329
-other snapshots that start mid-line,76
-cut tails (outside the above),539
-cut heads (outside the above),2
-events,5831
-events with a resolved y0,5582
-events in window streams,61
+flag,steps,share,"share, python","share, js_ts","share, < 10k chars","share, >= 10k chars","share, window streams",developers with half or more flagged
+exact repeat (developer steps that change nothing),1250,,,,,,,
+redaction flip only,4,0.0001,0.0001,0.0002,0.0001,0.0,0.0,0.0
+redaction flip and real change,717,0.0209,0.0225,0.0158,0.0193,0.029,0.0278,18.0
+whitespace only,1324,0.0387,0.0382,0.0398,0.0399,0.0323,0.0278,19.0
+order unknown (tie),249,0.0073,0.0063,0.01,0.0075,0.0063,0.0,0.0
+bridges a dropped snapshot,713,0.0208,0.0228,0.0153,0.0115,0.0676,0.7083,5.0
+crosses a stitch,274,0.008,0.0086,0.0065,0.008,0.0079,0.0139,0.0
+merge-created,2484,0.0726,0.0752,0.0654,0.0745,0.0628,0.0,1.0
+dissimilar,1222,0.0357,0.0403,0.0224,0.0322,0.0532,0.0139,21.0
+"A-B-A out step, deletion",70,0.002,0.0022,0.0015,0.002,0.0025,0.0,0.0
+"A-B-A out step, insertion",12,0.0004,0.0004,0.0003,0.0002,0.0011,0.0,0.0
+"A-B-A out step, other",150,0.0044,0.0048,0.0031,0.0042,0.0053,0.0,0.0
+A-B-A return step or inside an excursion,2104,0.0615,0.0458,0.107,0.0498,0.1199,0.0,5.0
+pause at or above the gap valley,2252,0.0658,0.0647,0.0686,0.0588,0.1006,0.0833,43.0
+from y0,5147,0.1503,0.1506,0.1478,0.1547,0.1283,0.1944,359.0
+untestable for capture,8105,0.2368,0.2331,0.2435,0.2411,0.2148,0.4583,664.0
+any flag,16239,0.4744,0.4618,0.5077,0.4622,0.5354,0.9028,846.0

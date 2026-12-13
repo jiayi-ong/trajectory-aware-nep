@@ -1,13 +1,9 @@
-stratum,value,scope,streams,raw changed transitions,targets,added targets,retention,"retention, first definition (all targets)"
-family,js_ts,all streams,939,8393,7942,834,0.8469,0.9463
-family,js_ts,without window streams,926,8279,7942,834,0.8586,0.9593
-family,python,all streams,2579,24412,22809,2297,0.8402,0.9343
-family,python,without window streams,2553,24242,22809,2297,0.8461,0.9409
-family,unknown,all streams,28,35,42,22,0.5714,1.2
-family,unknown,without window streams,26,33,42,22,0.6061,1.2727
-size_band,< 10k chars,all streams,3001,26662,25779,2744,0.864,0.9669
-size_band,< 10k chars,without window streams,2998,26657,25779,2744,0.8641,0.9671
-size_band,>= 10k chars,all streams,545,6178,5014,409,0.7454,0.8116
-size_band,>= 10k chars,without window streams,507,5897,5014,409,0.7809,0.8503
-all,all,all streams,3546,32840,30793,3153,0.8417,0.9377
-all,all,without window streams,3505,32554,30793,3153,0.8491,0.9459
+stratum,value,streams,raw changed steps,changed developer steps (not added),added,retention,unflagged,bound
+all,all,3265,33108,31077,3157,0.9387,17995,0.5435
+family,js_ts,880,8394,7960,850,0.9483,4337,0.5167
+family,python,2358,24680,23085,2283,0.9354,13652,0.5532
+family,unknown,27,34,32,24,0.9412,6,0.1765
+size_band,< 10k chars,2762,26863,25816,2721,0.961,15348,0.5713
+size_band,>= 10k chars,503,6245,5261,436,0.8424,2647,0.4239
+window,False,3224,32818,31016,3146,0.9451,17988,0.5481
+window,True,41,290,61,11,0.2103,7,0.0241

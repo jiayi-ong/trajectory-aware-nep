@@ -1,7 +1,0 @@
-statistic,count
-transitions,35042
-targets,30793
-targets out of a y0 state (the developer's first edit after an acceptance),4849
-of them added (no snapshot comes before them in their session),3153
-targets flagged kept dissimilar,328
-targets flagged as bridging a dropped snapshot,427

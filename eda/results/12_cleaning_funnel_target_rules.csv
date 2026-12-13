@@ -1,9 +1,0 @@
-rule,marked alone,marked only by this rule,removed in this order,targets left
-AI step,1985,1907,1985,33057
-unresolved acceptance,97,79,89,32968
-"marked, no acceptance",525,492,525,32443
-capture-flagged,54,48,48,32395
-content tie,266,235,243,32152
-A-B-A out or back step,302,186,291,31861
-merge-created dissimilar,182,72,77,31784
-flip and real change,1087,991,991,30793

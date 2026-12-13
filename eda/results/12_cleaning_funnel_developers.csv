@@ -1,7 +1,11 @@
 statistic,value
-developers with a raw changed transition,971.0
-developers with a target,1100.0
-top developer's share of raw changed transitions,0.0451
-top developer's share of targets,0.0419
-median developer retention,0.9032
-developers whose only targets are added,145.0
+developers,1141.0
+with a raw changed step,971.0
+with a changed developer step (not added),963.0
+with a raw changed step but no changed developer step,8.0
+with a raw changed step but no unflagged step,295.0
+"with no raw changed step, but added steps",163.0
+median developer retention,1.0
+median developer bound,0.4
+top developer's share of raw changed steps,0.0448
+top developer's share of unflagged steps,0.0325
