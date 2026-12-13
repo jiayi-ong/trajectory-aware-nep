@@ -1,8 +1,11 @@
-"""Capture defects of snapshot texts: windows that start in the middle of a line, cut tails and cut heads.
+"""Capture defects of snapshot texts: windows that start in the middle of a line, and truncated texts.
 
-Notebook 07 defines and measures them. Notebooks 08 and 09 use them to keep capture defects apart from real edits.
+A snapshot should hold the whole file. Notebook 07 finds two ways in which it does not: a **window** that starts
+partway through a line, and a **truncation** that loses the end (or the start) of the file until a later snapshot
+restores it. Notebooks 08, 09 and 12 use these rules to keep capture defects apart from real edits.
 """
 import difflib
+from collections.abc import Sequence
 
 
 def starts_mid_line(text: str, neighbour: str | None) -> bool:
@@ -29,59 +32,132 @@ def starts_mid_line(text: str, neighbour: str | None) -> bool:
     return any(line.endswith(first) and len(line) > len(first) for line in neighbour_lines)
 
 
-def cut_tail(previous: str | None, text: str, following: str | None, min_lines: int, restore_share: float) -> bool:
-    """Tells whether a snapshot looks cut off at its end and restored at the next snapshot (data-engineering 02's rule).
+def ends_mid_line(text: str, neighbour: str | None) -> bool:
+    """Tells whether a text stops partway through a line that a neighbouring snapshot holds in full.
 
-    The line diff from `previous` to `text` must end with a block that removes at least `min_lines` lines up to the
-    end of `previous`, and `following` must hold at least `restore_share` of those removed lines again (as lines,
-    anywhere in the text).
+    The text must not end with a newline, and its last line must be non-blank, must not be a line of the neighbour,
+    and must be a proper prefix of one of the neighbour's lines. This is the mirror of `starts_mid_line`.
 
     Args:
-        previous: The previous snapshot of the stream, or None.
         text: The snapshot text to test.
-        following: The next snapshot of the stream, or None.
-        min_lines: The fewest end lines the diff must remove.
-        restore_share: The smallest share of the removed lines that `following` must contain.
+        neighbour: An adjacent snapshot of the same stream, or None when there is none.
 
     Returns:
-        True for a cut tail; False otherwise, and when either neighbour is missing.
+        True when the text ends mid-line relative to the neighbour; False otherwise, and when there is no neighbour.
     """
-    if previous is None or following is None:
+    if neighbour is None or text.endswith("\n"):
         return False
-    previous_lines = previous.split("\n")
-    opcodes = difflib.SequenceMatcher(None, previous_lines, text.split("\n"), autojunk=False).get_opcodes()
+    last = text.rsplit("\n", 1)[-1]
+    if not last.strip():
+        return False
+    neighbour_lines = neighbour.split("\n")
+    if last in set(neighbour_lines):
+        return False
+    return any(line.startswith(last) and len(line) > len(last) for line in neighbour_lines)
+
+
+def distinct_neighbours(texts: Sequence[str]) -> tuple[list[int | None], list[int | None]]:
+    """Finds, for each snapshot of a stream, the nearest earlier and later snapshot whose text differs.
+
+    Exact repeats carry no edit, so a capture test compares a snapshot with the neighbouring **state** (run of equal
+    texts) rather than with an identical copy of itself.
+
+    Args:
+        texts: The texts of one stream, in order.
+
+    Returns:
+        (previous, following): for each position, the index of the last snapshot of the previous run of equal texts
+        and of the first snapshot of the next run, or None at either end of the stream.
+    """
+    runs: list[list[int]] = []
+    for i, text in enumerate(texts):
+        if i > 0 and text == texts[i - 1]:
+            runs[-1][1] = i
+        else:
+            runs.append([i, i])
+    previous: list[int | None] = [None] * len(texts)
+    following: list[int | None] = [None] * len(texts)
+    for r, (start, end) in enumerate(runs):
+        for i in range(start, end + 1):
+            previous[i] = runs[r - 1][1] if r > 0 else None
+            following[i] = runs[r + 1][0] if r + 1 < len(runs) else None
+    return previous, following
+
+
+def _lines(text: str) -> list[str]:
+    """The lines of a text, without the empty string that a final newline leaves after it."""
+    lines = text.split("\n")
+    return lines[:-1] if text.endswith("\n") else lines
+
+
+def _lost_lines(previous: str, text: str, side: str) -> list[str]:
+    """The non-blank lines that `text` lacks at its end (side "tail") or start ("head") compared with `previous`.
+
+    The line diff from `previous` to `text` must end (or start) with a block that deletes or replaces lines up to
+    the end (or from the start) of `previous`. The lines of that block are returned in file order.
+    """
+    before, after = _lines(previous), _lines(text)
+    if side == "head":
+        before, after = before[::-1], after[::-1]
+    opcodes = difflib.SequenceMatcher(None, before, after, autojunk=False).get_opcodes()
+    if not opcodes:
+        return []
     tag, i1, i2, _, _ = opcodes[-1]
-    if tag not in ("delete", "replace") or i2 != len(previous_lines) or i2 - i1 < min_lines:
-        return False
-    removed = previous_lines[i1:i2]
-    following_lines = set(following.split("\n"))
-    return sum(line in following_lines for line in removed) >= restore_share * len(removed)
+    if tag not in ("delete", "replace") or i2 != len(before):
+        return []
+    lost = [line for line in before[i1:i2] if line.strip()]
+    return lost[::-1] if side == "head" else lost
 
 
-def cut_head(previous: str | None, text: str, following: str | None, min_lines: int, restore_share: float) -> bool:
-    """Tells whether a snapshot looks cut off at its start and restored at the next snapshot.
+def _restores(lost: list[str], text: str, restore_share: float) -> bool:
+    """Tells whether `text` holds at least `restore_share` of the lost lines again, in their order."""
+    lines = [line for line in _lines(text) if line.strip()]
+    blocks = difflib.SequenceMatcher(None, lost, lines, autojunk=False).get_matching_blocks()
+    return sum(block.size for block in blocks) >= restore_share * len(lost)
 
-    This is the mirror of `cut_tail`. The line diff from `previous` to `text` must begin with a block that removes at
-    least `min_lines` lines from the start of `previous`, and `following` must hold at least `restore_share` of those
-    removed lines again (as lines, anywhere in the text).
+
+def truncation_runs(texts: Sequence[str], side: str, min_lines: int, restore_share: float, max_k: int
+                    ) -> list[int | None]:
+    """Finds the snapshots of one stream that lost the end (or start) of the file until a later state restored it.
+
+    The stream is read as states (runs of equal texts). A truncation starts at state i when, compared with state
+    i - 1, it lacks at least `min_lines` non-blank lines at its end (`side` = "tail") or start ("head"). It is
+    confirmed when one of the next `max_k` states holds at least `restore_share` of those lines again, in order;
+    the first such state j ends the run, and states i .. j - 1 are truncated, with k = j - i.
+
+    - k = 1: the next state restores the lost lines at once. A developer who deletes that many lines and types
+      them back exactly within one capture is rare, so the restore alone is taken as the evidence.
+    - k > 1: more time passes, so a deletion that the developer later undoes would look the same. The first state
+      of the run must also end mid-line (`ends_mid_line`; `starts_mid_line` for the head), as a cut by the capture
+      does and a deletion of whole lines does not.
 
     Args:
-        previous: The previous snapshot of the stream, or None.
-        text: The snapshot text to test.
-        following: The next snapshot of the stream, or None.
-        min_lines: The fewest start lines the diff must remove.
-        restore_share: The smallest share of the removed lines that `following` must contain.
+        texts: The texts of one stream, in order.
+        side: "tail" or "head".
+        min_lines: The fewest non-blank lines that must be lost.
+        restore_share: The smallest share of the lost lines that the restoring state must hold, in order.
+        max_k: The most states a run may last.
 
     Returns:
-        True for a cut head; False otherwise, and when either neighbour is missing.
+        For each position, the k of the truncated run it belongs to, or None when it is not truncated.
     """
-    if previous is None or following is None:
-        return False
-    previous_lines = previous.split("\n")
-    opcodes = difflib.SequenceMatcher(None, previous_lines, text.split("\n"), autojunk=False).get_opcodes()
-    tag, i1, i2, _, _ = opcodes[0]
-    if tag not in ("delete", "replace") or i1 != 0 or i2 - i1 < min_lines:
-        return False
-    removed = previous_lines[i1:i2]
-    following_lines = set(following.split("\n"))
-    return sum(line in following_lines for line in removed) >= restore_share * len(removed)
+    signature = ends_mid_line if side == "tail" else starts_mid_line
+    starts = [i for i in range(len(texts)) if i == 0 or texts[i] != texts[i - 1]]
+    states = [texts[i] for i in starts]
+    state_k: list[int | None] = [None] * len(states)
+    for i in range(1, len(states)):
+        lost = _lost_lines(states[i - 1], states[i], side)
+        if len(lost) < min_lines:
+            continue
+        for j in range(i + 1, min(i + max_k, len(states) - 1) + 1):
+            if _restores(lost, states[j], restore_share):
+                k = j - i
+                if k == 1 or signature(states[i], states[i - 1]):
+                    for s in range(i, j):
+                        state_k[s] = state_k[s] if state_k[s] is not None else k
+                break
+    result: list[int | None] = [None] * len(texts)
+    for s, (start, end) in enumerate(zip(starts, starts[1:] + [len(texts)])):
+        for position in range(start, end):
+            result[position] = state_k[s]
+    return result

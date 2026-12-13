@@ -1,7 +1,8 @@
 """Tests for nep_eda.outcomes: a group's own outcome fields, read from rows that no other group holds."""
 import pandas as pd
 
-from nep_eda.outcomes import OUTCOME_FIELDS, leftover, own_outcomes, recover_by_elimination, shared_copies, texts_without
+from nep_eda.outcomes import (OUTCOME_FIELDS, contradicted, leftover, own_outcomes, recover_by_elimination,
+                              shared_copies, texts_without)
 
 
 def make_rows(specs: list[tuple[str, str, str | None, str]]) -> pd.DataFrame:
@@ -73,7 +74,20 @@ def test_recover_by_elimination() -> None:
         (["g1", "g5"], ["X", "Y"]),        # g1's own value is missing among the copies: no answer for g5
         (["g6", "g7"], ["F", "G"]),        # two unknown holders: no answer
     ]
-    recovered, conflicts, rounds = recover_by_elimination(copies, known)
+    recovered, conflicts, rounds, inconsistent = recover_by_elimination(copies, known)
     assert recovered == {"g2": "B", "g3": "C"}
     assert conflicts == {"g4"}
     assert rounds == 2
+    assert inconsistent == 1                 # the g5 snapshot: a known value missing among the copies
+
+
+def test_contradicted_blames_only_recovered_values() -> None:
+    copies = [
+        (["g1", "g2", "g3"], ["A", "B", "C"]),   # g3's recovered X is not among the copies
+        (["g1", "g4"], ["A", "D"]),              # g4's recovered A would be a second A: only one is there
+        (["g5", "g6"], ["E", "F"]),              # g5 own E, g6 recovered F: consistent
+        (["g7", "g8"], ["G", "H"]),              # own values alone disagree with the copies: nobody to blame
+    ]
+    own = {"g1": "A", "g5": "E", "g7": "Z"}
+    recovered = {"g2": "B", "g3": "X", "g4": "A", "g6": "F"}
+    assert contradicted(copies, own, recovered) == {"g3", "g4"}

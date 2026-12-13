@@ -113,7 +113,7 @@ def leftover(values: list[str], others: list[str]) -> str | None:
 
 
 def recover_by_elimination(copies: Iterable[tuple[list[str], list[str]]], known: dict[str, str]
-                           ) -> tuple[dict[str, str], set[str], int]:
+                           ) -> tuple[dict[str, str], set[str], int, int]:
     """Recovers missing own values of one field by elimination (notebook 05, section 5).
 
     The copies of a shared snapshot carry a permutation of its holders' own values (notebook 05, section 2). So on
@@ -131,7 +131,8 @@ def recover_by_elimination(copies: Iterable[tuple[list[str], list[str]]], known:
         known: The own value of every group that has one.
 
     Returns:
-        (recovered values by group, groups in conflict, number of rounds that recovered something).
+        (recovered values by group, groups in conflict, number of rounds that recovered something, number of
+        snapshots in the last round whose known values are not all among the copies, so they give no answer).
     """
     copies = list(copies)
     recovered: dict[str, str] = {}
@@ -139,17 +140,46 @@ def recover_by_elimination(copies: Iterable[tuple[list[str], list[str]]], known:
     rounds = 0
     while True:
         candidates = defaultdict(set)
+        inconsistent = 0
         for holders, values in copies:
             unknown = [h for h in holders if h not in known and h not in recovered]
             if len(unknown) != 1 or unknown[0] in conflicts:
                 continue
             others = [known.get(h, recovered.get(h)) for h in holders if h != unknown[0]]
             answer = leftover(values, others)
-            if answer is not None:
+            if answer is None:
+                inconsistent += 1
+            else:
                 candidates[unknown[0]].add(answer)
         new = {g: next(iter(c)) for g, c in sorted(candidates.items()) if len(c) == 1}
         conflicts |= {g for g, c in candidates.items() if len(c) > 1}
         if not new:
-            return recovered, conflicts, rounds
+            return recovered, conflicts, rounds, inconsistent
         recovered.update(new)
         rounds += 1
+
+
+def contradicted(copies: Iterable[tuple[list[str], list[str]]], own: dict[str, str], recovered: dict[str, str]
+                 ) -> set[str]:
+    """Finds recovered values that some shared snapshot cannot hold, once every holder's value is assigned.
+
+    Elimination reads each snapshot only while it has exactly one unknown holder. A snapshot whose holders were all
+    recovered in different rounds is never read, so a wrong recovery can pass unseen. This check reads every
+    snapshot again: the values assigned to its holders must be a sub-multiset of the values on its copies. When a
+    value is assigned more often than the copies carry it, every recovered holder with that value is contradicted.
+    Own values are the evidence and are never blamed; holders with no own or recovered value are left out.
+
+    Args:
+        copies: For each shared snapshot, (holders, values of this field on their copies, in the same order).
+        own: The own value of every group that has one.
+        recovered: The recovered value of every recovered group.
+
+    Returns:
+        The recovered groups that some snapshot contradicts.
+    """
+    blamed: set[str] = set()
+    for holders, values in copies:
+        assigned = {h: own.get(h, recovered.get(h)) for h in holders if h in own or h in recovered}
+        excess = Counter(assigned.values()) - Counter(values)
+        blamed |= {h for h, v in assigned.items() if v in excess and h in recovered}
+    return blamed

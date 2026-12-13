@@ -1,7 +1,8 @@
 """Tests for nep_eda.transitions: similarity, kept transitions, capture-flagged steps and A-B-A returns."""
 import pandas as pd
+import pytest
 
-from nep_eda.transitions import capture_flagged, kept_pairs, return_steps, similarity
+from nep_eda.transitions import capture_flagged, change_shape, kept_pairs, return_steps, similarity
 
 
 def test_similarity() -> None:
@@ -37,3 +38,14 @@ def test_return_steps() -> None:
     # The step into position 1 (p -> q) is followed by a return to p at position 3: two steps after q.
     assert return_steps(texts, 1, return_sim=0.9) == 2
     assert return_steps(texts, 1, return_sim=0.999) is None     # nothing that close to p comes back
+    with pytest.raises(ValueError):
+        return_steps(texts, 0, return_sim=0.9)               # position 0 has no step into it
+
+
+def test_change_shape() -> None:
+    p = "\n".join(f"line {i}" for i in range(10))
+    assert change_shape(p, "\n".join(f"line {i}" for i in range(5)), 0.8) == "deletion"
+    assert change_shape(p, p + "\n" + "\n".join(f"new {i}" for i in range(5)), 0.8) == "insertion"
+    assert change_shape(p, "\n".join(f"other {i}" for i in range(10)), 0.8) == "other"
+    assert change_shape(p, "", 0.8) == "deletion"             # everything deleted
+    assert change_shape(p, p.replace("line 9", "line nine"), 0.8) == "other"   # same length: neither

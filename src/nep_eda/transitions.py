@@ -1,7 +1,9 @@
 """Stream transitions: the step from one snapshot of a stream to the next.
 
-Notebook 08 defined these rules inline. They move here because notebooks 09, 10 and 12 use them too.
+Notebook 08 defines these rules; notebooks 09, 10 and 12 use them too.
 """
+from collections import Counter
+
 import pandas as pd
 from rapidfuzz import fuzz
 
@@ -9,7 +11,11 @@ from nep_eda.capture import starts_mid_line
 
 
 def similarity(a: str, b: str) -> float:
-    """Data engineering's character similarity of two texts: rapidfuzz `fuzz.ratio` / 100, in [0, 1].
+    """The character similarity of two texts used in this EDA: rapidfuzz `fuzz.ratio` / 100, in [0, 1].
+
+    It is 1 - (insertions + deletions) / (len(a) + len(b)), the normalised Indel similarity. It counts how much
+    text two snapshots share, whatever its position, which is what matters when asking whether two texts are
+    versions of one file.
 
     Args:
         a: One text.
@@ -22,7 +28,7 @@ def similarity(a: str, b: str) -> float:
 
 
 def kept_pairs(rows: pd.DataFrame) -> set[tuple[str, str]]:
-    """The (earlier, later) snapshot pairs that some group holds as consecutive rows (DE 01).
+    """The (earlier, later) snapshot pairs that some group holds as consecutive rows.
 
     A stream transition is **kept** when its two snapshots are such a pair, and **merge-created** otherwise: only
     the merging of groups into streams put them next to each other. A repeated (group, snapshot) pair counts once,
@@ -71,10 +77,42 @@ def return_steps(texts: list[str], position: int, return_sim: float) -> int | No
 
     Returns:
         How many steps after Q the first return comes (1 for the next snapshot), or None when none comes.
+
+    Raises:
+        ValueError: If `position` is 0, which has no step into it.
     """
+    if position < 1:
+        raise ValueError("position 0 has no step into it")
     p, q = texts[position - 1], texts[position]
     for k, r in enumerate(texts[position + 1:], start=1):
         back = fuzz.ratio(r, p, score_cutoff=return_sim * 100)  # 0 below the cutoff, which skips most pairs fast
         if back and back > fuzz.ratio(r, q):
             return k
     return None
+
+
+def change_shape(p: str, q: str, containment: float) -> str:
+    """Names the shape of the step P -> Q: a large deletion, a large insertion, or other text.
+
+    On multisets of non-blank lines: the step is a **deletion** when Q is shorter than P and at least `containment`
+    of Q's lines are lines of P; an **insertion** when Q is longer and at least `containment` of P's lines are lines
+    of Q; **other** otherwise. A deletion or insertion that is later undone is an edit inside one file; "other"
+    replaces most of the text.
+
+    Args:
+        p: The earlier text.
+        q: The later text.
+        containment: The smallest share of the shorter text's lines that the longer text must hold.
+
+    Returns:
+        "deletion", "insertion" or "other".
+    """
+    p_lines = Counter(line for line in p.split("\n") if line.strip())
+    q_lines = Counter(line for line in q.split("\n") if line.strip())
+    n_p, n_q = sum(p_lines.values()), sum(q_lines.values())
+    common = sum((p_lines & q_lines).values())
+    if n_q < n_p and (n_q == 0 or common / n_q >= containment):
+        return "deletion"
+    if n_p < n_q and (n_p == 0 or common / n_p >= containment):
+        return "insertion"
+    return "other"

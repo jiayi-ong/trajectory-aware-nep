@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from nep_eda.streams import build_streams
+from nep_eda.streams import build_streams, stitch_streams
 
 
 def make_rows(specs: list[tuple[str, str, int, str]]) -> pd.DataFrame:
@@ -45,3 +45,21 @@ def test_snapshot_copies_disagreeing_raises() -> None:
     rows = make_rows([("g1", "e1", 10, "u1"), ("g2", "e1", 11, "u1")])
     with pytest.raises(ValueError, match="copies"):
         build_streams(rows)
+
+
+def test_stitch_streams_joins_clean_continuations_only() -> None:
+    rows = make_rows([
+        ("g0", "e1", 10, "u1"), ("g0", "g1", 20, "u1"),   # piece A ends with snapshot g1: the request of group g1
+        ("g1", "e3", 30, "u1"), ("g1", "e4", 40, "u1"),   # piece B: g1's rows, after A ends -> stitched to A
+        ("h0", "f1", 10, "u2"), ("h0", "h1", 30, "u2"),   # piece C (t 10..30) holds the request of h1 ...
+        ("h1", "f3", 20, "u2"), ("h1", "f4", 40, "u2"),   # ... piece D (t 20..40) overlaps C -> kept apart
+        ("k0", "k1", 50, "u3"), ("k0", "k2", 60, "u3"),   # the request of k1 is in k1's own piece
+        ("k1", "k2", 60, "u3"), ("k1", "k3", 70, "u3"),
+    ])
+    stitched, links = stitch_streams(build_streams(rows), rows)
+    members = stitched.groupby("stream_id")["edit_completion_id"].apply(list).to_dict()
+    assert members == {0: ["e1", "g1", "e3", "e4"], 1: ["f1", "h1"], 2: ["f3", "f4"], 3: ["k1", "k2", "k3"]}
+    assert stitched.groupby("stream_id")["stream_pos"].apply(list).to_dict()[0] == [0, 1, 2, 3]
+    assert stitched.groupby("stream_id")["piece_id"].nunique().tolist() == [2, 1, 1, 1]
+    assert dict(zip(links["edit_completion_id"], links["link_status"])) == {
+        "g1": "stitched", "h1": "overlapping", "k1": "same piece"}

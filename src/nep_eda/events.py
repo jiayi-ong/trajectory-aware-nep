@@ -1,14 +1,15 @@
 """Accepted completions as events inside streams.
 
-Each group follows one accepted AI completion. Its y0 (`outcome_full_file`) is the file just after the completion
-was accepted, at `outcome_timestamp` (notebook 04). This module resolves each group's y0, places the acceptance
-inside the group's stream, and finds the stream steps that contain an acceptance. Notebook 10 defines and checks
-these rules; notebook 12 applies them.
+Each group follows one accepted AI completion. Its y0 (`outcome_full_file`) is the file at the request of the
+completion with the completion inserted (notebook 04); the snapshot whose ID equals the group's ID, when the data
+holds it, is that request state (notebooks 02 and 05). This module resolves each group's y0, places the acceptance
+inside its stream, and labels the steps of a stream by whether they hold an AI insertion. Notebook 10 defines and
+checks these rules; notebook 12 applies them.
 """
 import numpy as np
 import pandas as pd
 
-from nep_eda.outcomes import own_outcomes, recover_by_elimination, shared_copies
+from nep_eda.outcomes import contradicted, own_outcomes, recover_by_elimination, shared_copies
 
 # Stands for a missing value while values are counted and compared; turned back into None in the results.
 _NULL = "<null>"
@@ -23,6 +24,8 @@ def resolve_outcomes(rows: pd.DataFrame) -> pd.DataFrame:
     - "representative": the group's unshared rows disagree (one-line variants, notebook 05), and the value on the
       most unshared rows is taken; ties go to the lexicographically first y0, then completion;
     - "conflict": elimination gives disagreeing values;
+    - "contradicted": elimination recovered a value that a shared snapshot, read again once every holder has a
+      value, cannot hold (`nep_eda.outcomes.contradicted`);
     - "unknown": nothing is known.
 
     y0 and the completion are resolved separately, with the same sources, so either can be missing alone. The
@@ -43,10 +46,13 @@ def resolve_outcomes(rows: pd.DataFrame) -> pd.DataFrame:
     sources = {}
     for field, name in (("outcome_full_file", "y0"), ("outcome", "completion")):
         known = dict(zip(unique.index, unique[field].fillna(_NULL)))
-        recovered, conflicts, _ = recover_by_elimination(((h, v[field]) for h, v in copies.values()), known)
+        field_copies = [(h, v[field]) for h, v in copies.values()]
+        recovered, conflicts, _, _ = recover_by_elimination(field_copies, known)
+        blamed = contradicted(field_copies, known, recovered)
+        recovered = {g: v for g, v in recovered.items() if g not in blamed}
         values[name] = {**known, **recovered}
         sources[name] = {**{g: "own" for g in known}, **{g: "recovered" for g in recovered},
-                         **{g: "conflict" for g in conflicts}}
+                         **{g: "conflict" for g in conflicts}, **{g: "contradicted" for g in blamed}}
 
     # Representatives for groups whose unshared rows disagree and that elimination did not recover.
     groups_per_snapshot = rows.groupby("edit_completion_id")["outcome_completion_id"].nunique()
@@ -74,58 +80,90 @@ def resolve_outcomes(rows: pd.DataFrame) -> pd.DataFrame:
 
 
 def place_events(snapshots: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
-    """Places each acceptance event between two snapshots of its stream.
+    """Places each acceptance event between two snapshots of its stream, and checks it against its request.
 
-    An event at time t sits after every snapshot recorded strictly before t and before every snapshot recorded at
-    t or later. So P = the last snapshot with timestamp < t, and N = the first with timestamp >= t. When N's
-    timestamp equals t (a tie), the order is a convention: timestamps are whole seconds.
+    An event at time t sits after every snapshot recorded at or before t and before every snapshot recorded later.
+    So P = the last snapshot with timestamp <= t, and N = the first with timestamp > t. Timestamps are whole
+    seconds; a snapshot recorded in the same second as the acceptance is most often the request state itself
+    (notebook 10), so ties go before the event.
+
+    When the stream holds the group's request snapshot S (the snapshot whose ID is the group's ID) at or before P,
+    y0 is S with the completion inserted (notebook 04). If a snapshot with another text lies between S and the
+    event, the developer edited the file while waiting, and y0 matches no state of the file: the event is
+    **stale**.
 
     Args:
-        snapshots: Snapshots with `stream_id`, `stream_pos` and `edit_timestamp`, in stream order.
-        events: Events with `stream_id` and `outcome_timestamp`.
+        snapshots: Snapshots with `stream_id`, `stream_pos`, `edit_completion_id`, `edit_timestamp` and
+            `edit_full_file`, one stream after another.
+        events: Events with `outcome_completion_id`, `stream_id` and `outcome_timestamp`.
 
     Returns:
         A copy of `events` with `prev_pos` (P's position, -1 when no snapshot comes before the event), `next_pos`
-        (N's position, equal to the stream's length when none comes after) and `tie` (N's timestamp equals t).
+        (N's position, equal to the stream's length when none comes after), `tie` (P's timestamp equals t),
+        `request_pos` (S's position, -1 when the stream does not hold S at or before P) and `stale`.
     """
-    times = {s: part.sort_values("stream_pos")["edit_timestamp"].to_numpy()
-             for s, part in snapshots.groupby("stream_id")}
+    streams = {}
+    for stream, part in snapshots.groupby("stream_id"):
+        part = part.sort_values("stream_pos")
+        streams[stream] = (part["edit_timestamp"].to_numpy(), part["edit_full_file"].tolist(),
+                           dict(zip(part["edit_completion_id"], range(len(part)))))
+    columns: dict[str, list] = {"prev_pos": [], "next_pos": [], "tie": [], "request_pos": [], "stale": []}
+    for group, stream, t in zip(events["outcome_completion_id"], events["stream_id"], events["outcome_timestamp"]):
+        times, texts, position = streams[stream]
+        n = int(np.searchsorted(times, t, side="right"))
+        request = position.get(group, -1)
+        if request > n - 1:
+            request = -1
+        columns["prev_pos"].append(n - 1)
+        columns["next_pos"].append(n)
+        columns["tie"].append(n > 0 and times[n - 1] == t)
+        columns["request_pos"].append(request)
+        columns["stale"].append(request >= 0 and any(texts[i] != texts[request] for i in range(request + 1, n)))
     placed = events.copy()
-    next_pos = [int(np.searchsorted(times[s], t, side="left"))
-                for s, t in zip(placed["stream_id"], placed["outcome_timestamp"])]
-    placed["next_pos"] = next_pos
-    placed["prev_pos"] = [n - 1 for n in next_pos]
-    placed["tie"] = [n < len(times[s]) and times[s][n] == t
-                     for s, t, n in zip(placed["stream_id"], placed["outcome_timestamp"], next_pos)]
+    for name, values in columns.items():
+        placed[name] = values
     return placed
 
 
-def transition_events(snapshots: pd.DataFrame, placed: pd.DataFrame) -> pd.DataFrame:
-    """Finds, for each stream transition, the acceptance events that fall inside it.
+def label_steps(items: pd.DataFrame) -> pd.DataFrame:
+    """Labels each step between consecutive states of a stream by whether it holds an AI insertion.
 
-    The transition into the snapshot at position k holds every event with `next_pos` = k. Inside a transition the
-    events are ordered by (`outcome_timestamp`, `outcome_completion_id`). The step from the last event to the
-    snapshot is the developer's own edit only when the last event's y0 is known; otherwise the step also contains
-    an AI insertion that is not visible.
+    The items of a stream are its snapshots and its acceptance events, in order. A resolved event is a state (its
+    y0); an event whose y0 is unresolved or stale is not a state, but the step across it holds an insertion that
+    cannot be seen. The labels:
+    - "AI insertion seen": the step into a y0 state (P -> y0, or y0 -> y0 when several acceptances share a slot);
+    - "AI insertion unseen": the step spans an event with no y0 state;
+    - "possible AI insertion": the step leaves a snapshot marked as a request (`is_outcome`) whose acceptance is
+      not placed in this stream;
+    - "developer step": none of these.
 
     Args:
-        snapshots: Snapshots with `stream_id`, `stream_pos` and `edit_timestamp`.
-        placed: Events from `place_events`, with `outcome_completion_id` and a boolean `resolved` (y0 is known).
+        items: One row per item, in stream order, with `stream_id`, `kind` ("snapshot" or "event"),
+            `event_status` ("resolved" for a y0 state; anything else for an event without one) and
+            `possible_ai_after` (for snapshots).
 
     Returns:
-        One row per transition (snapshots with `stream_pos` >= 1), in stream order: `stream_id`, `stream_pos` (of
-        the snapshot the transition leads to), `n_events` and `step_class`, which is "no event",
-        "event, last resolved" or "event, last unresolved".
+        One row per step: `source` and `target` (index labels of `items`) and `label`.
     """
-    inside = placed[placed["next_pos"] >= 1].sort_values(["stream_id", "next_pos", "outcome_timestamp",
-                                                          "outcome_completion_id"])
-    slots = inside.groupby(["stream_id", "next_pos"]).agg(n_events=("resolved", "size"),
-                                                          last_resolved=("resolved", "last"))
-    steps = snapshots.loc[snapshots["stream_pos"] >= 1, ["stream_id", "stream_pos"]].sort_values(
-        ["stream_id", "stream_pos"]).reset_index(drop=True)
-    keys = list(zip(steps["stream_id"], steps["stream_pos"]))
-    steps["n_events"] = [int(slots["n_events"].get(k, 0)) for k in keys]
-    last = [slots["last_resolved"].get(k) for k in keys]
-    steps["step_class"] = ["no event" if n == 0 else ("event, last resolved" if r else "event, last unresolved")
-                           for n, r in zip(steps["n_events"], last)]
-    return steps
+    records = []
+    last_stream = object()
+    last_state, last_possible, unseen = None, False, False
+    for index, stream, kind, status, possible in zip(items.index, items["stream_id"], items["kind"],
+                                                     items["event_status"], items["possible_ai_after"]):
+        if stream != last_stream:
+            last_stream, last_state, last_possible, unseen = stream, None, False, False
+        if kind == "event" and status != "resolved":
+            unseen = last_state is not None
+            continue
+        if last_state is not None:
+            if kind == "event":
+                label = "AI insertion seen"
+            elif unseen:
+                label = "AI insertion unseen"
+            elif last_possible:
+                label = "possible AI insertion"
+            else:
+                label = "developer step"
+            records.append((last_state, index, label))
+        last_state, last_possible, unseen = index, bool(possible) and kind == "snapshot", False
+    return pd.DataFrame(records, columns=["source", "target", "label"])

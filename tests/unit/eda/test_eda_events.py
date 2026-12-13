@@ -1,7 +1,7 @@
 """Tests for nep_eda.events: each group's y0, its place in the stream, and the stream steps that contain it."""
 import pandas as pd
 
-from nep_eda.events import place_events, resolve_outcomes, transition_events
+from nep_eda.events import label_steps, place_events, resolve_outcomes
 
 
 def make_rows(specs: list[tuple[str, str, int, str | None, str]]) -> pd.DataFrame:
@@ -40,36 +40,54 @@ def test_resolve_outcomes_marks_conflicts() -> None:
     assert pd.isna(resolved.loc["g2", "y0"])
 
 
+def test_resolve_outcomes_drops_recoveries_that_a_later_snapshot_contradicts() -> None:
+    rows = make_rows([
+        ("g1", "e1", 10, "a", "A"), ("g1", "s1", 10, "a", "A"), ("g2", "s1", 20, "x", "X"),   # g2 -> X
+        ("g5", "e5", 10, "e", "E"), ("g5", "s4", 10, "e", "E"), ("g4", "s4", 30, "w", "W"),   # g4 -> W
+        ("g2", "s3", 20, "x", "X"), ("g4", "s3", 30, "v", "V"),   # s3 holds X and V: no room for g4's W
+    ])
+    resolved = resolve_outcomes(rows).set_index("outcome_completion_id")
+    assert resolved.loc["g2", "y0_source"] == "recovered"
+    assert resolved.loc["g4", "y0_source"] == "contradicted"
+    assert pd.isna(resolved.loc["g4", "y0"])
+
+
 def test_place_events() -> None:
-    snapshots = pd.DataFrame({"stream_id": [0, 0, 0], "stream_pos": [0, 1, 2], "edit_timestamp": [10, 20, 30]})
-    events = pd.DataFrame({"stream_id": [0, 0, 0, 0], "outcome_timestamp": [5, 20, 25, 35]})
-    placed = place_events(snapshots, events)
-    assert placed["prev_pos"].tolist() == [-1, 0, 1, 2]   # -1: no snapshot before the event
-    assert placed["next_pos"].tolist() == [0, 1, 2, 3]    # 3: no snapshot after it (the stream has 3)
-    assert placed["tie"].tolist() == [False, True, False, False]
-
-
-def test_transition_events_uses_the_last_event_of_a_slot() -> None:
-    snapshots = pd.DataFrame({"stream_id": [0, 0, 0, 0], "stream_pos": [0, 1, 2, 3],
-                              "edit_timestamp": [10, 20, 30, 40]})
-    events = pd.DataFrame({
-        "outcome_completion_id": ["a", "b", "c", "d", "e"],
+    snapshots = pd.DataFrame({
         "stream_id": [0, 0, 0, 0, 0],
-        "outcome_timestamp": [5, 15, 25, 26, 35],
-        "resolved": [True, True, True, False, False],
+        "stream_pos": [0, 1, 2, 3, 4],
+        "edit_completion_id": ["g3", "e2", "g2", "e3", "e4"],   # g3 and g2 are the requests of those groups
+        "edit_timestamp": [10, 15, 20, 20, 30],
+        "edit_full_file": ["A", "A2", "B", "B", "C"],
     })
-    steps = transition_events(snapshots, place_events(snapshots, events))
-    # Event a comes before the first snapshot and splits no step. The step 0 -> 1 holds b; 1 -> 2 holds c then d,
-    # and d (unresolved) comes last; 2 -> 3 holds e (unresolved).
-    assert steps["stream_pos"].tolist() == [1, 2, 3]
-    assert steps["n_events"].tolist() == [1, 2, 1]
-    assert steps["step_class"].tolist() == ["event, last resolved", "event, last unresolved", "event, last unresolved"]
+    events = pd.DataFrame({"outcome_completion_id": ["g1", "g2", "g3", "g4"], "stream_id": [0, 0, 0, 0],
+                           "outcome_timestamp": [5, 20, 25, 40]})
+    placed = place_events(snapshots, events).set_index("outcome_completion_id")
+    # An event goes after every snapshot recorded at or before its time: ties go first.
+    assert placed["prev_pos"].tolist() == [-1, 3, 3, 4]
+    assert placed["next_pos"].tolist() == [0, 4, 4, 5]
+    assert placed["tie"].tolist() == [False, True, False, False]
+    assert placed["request_pos"].tolist() == [-1, 2, 0, -1]     # -1: the request is not before it in the stream
+    # g2's request is followed only by a repeat of itself; g3's by a changed snapshot, so its y0 is stale.
+    assert placed["stale"].tolist() == [False, False, True, False]
 
 
-def test_transition_events_without_events() -> None:
-    snapshots = pd.DataFrame({"stream_id": [0, 0], "stream_pos": [0, 1], "edit_timestamp": [10, 20]})
-    events = pd.DataFrame({"outcome_completion_id": ["a"], "stream_id": [0], "outcome_timestamp": [5],
-                           "resolved": [True]})
-    steps = transition_events(snapshots, place_events(snapshots, events))
-    assert steps["step_class"].tolist() == ["no event"]
-    assert steps["n_events"].tolist() == [0]
+def test_label_steps() -> None:
+    items = pd.DataFrame({
+        "stream_id": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
+        "kind": ["snapshot", "event", "snapshot", "event", "snapshot", "snapshot", "event", "event", "snapshot",
+                 "snapshot", "snapshot"],
+        "event_status": [None, "resolved", None, "unresolved", None, None, "resolved", "stale", None, None, None],
+        "possible_ai_after": [False, False, False, False, True, False, False, False, False, True, False],
+    })
+    steps = label_steps(items)
+    assert list(zip(steps["source"], steps["target"])) == [(0, 1), (1, 2), (2, 4), (4, 5), (5, 6), (6, 8), (9, 10)]
+    assert steps["label"].tolist() == [
+        "AI insertion seen",       # snapshot -> y0
+        "developer step",          # y0 -> next snapshot
+        "AI insertion unseen",     # spans an acceptance whose y0 is not known
+        "possible AI insertion",   # out of a marked snapshot whose acceptance is not placed in this stream
+        "AI insertion seen",       # snapshot -> y0
+        "AI insertion unseen",     # y0 -> snapshot across a stale acceptance
+        "possible AI insertion",   # a new stream starts its own chain
+    ]
