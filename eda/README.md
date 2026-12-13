@@ -1,6 +1,8 @@
 # EDA and data validation
 
-This area explores and validates the **raw coding sequences**, before any preprocessing. Its findings decide which preprocessing and normalisation techniques [`data_engineering/`](../data_engineering/README.md) tries. Everything here is committed so the analysis can be read and checked by others.
+This area explores and validates the **raw coding sequences**, before any preprocessing. Everything here is committed so the analysis can be read and checked by others.
+
+**A self-contained stage that informs data engineering.** Every claim rests on the notebooks here. Ideas from earlier exploratory data engineering are credited as leads where they came from, and never used as evidence. The EDA decides the data-level matters: what each field means, which observations are invalid and dropped, what is imputed (nothing), how streams are formed, and how each step is labelled. The choices that belong to data engineering (sessions, cuts by edit distance, collapsing states, targets, splits) get facts and flags with their sizes, not decisions.
 
 ## Layout
 
@@ -19,16 +21,16 @@ These notebooks check the raw DECODE data directly. Each one reads the raw Parqu
 | Notebook | Question | Leads (run_0001 §5) |
 |---|---|---|
 | `02_schema_and_keys` | Columns, value formats, keys, which entity each field belongs to, text encoding, published counts | — |
-| `03_groups_and_streams` | Overlap, streams, ordering, gaps, identical texts, language family | — |
+| `03_groups_and_streams` | Overlap, pieces (streams of shared snapshots), ordering, the gap valley, content shared across developers, language family | — |
 | `04_outcome_fields` | What the outcome fields hold; each group's own outcome; is the outcome y₀? | 1 (a–c) |
-| `05_cross_group_outcomes` | Outcome fields on shared snapshots (a random permutation); recovery by elimination; `is_outcome` | 1 (d), 5 |
+| `05_cross_group_outcomes` | Outcome fields on shared snapshots (a random permutation); recovery by elimination and its consistency; `is_outcome` as the request state | 1 (d), 5 |
 | `06_edit_snippets` | What `edit_snippet` and `edit_full_snippet` are, and whose they are on shared rows | 6 |
-| `07_full_file_windows` | Windows into large files; cut tails | 4 |
-| `08_file_identity` | Do streams interleave files? Signatures, A-B-A returns, the y₀ witness | 2 |
+| `07_full_file_windows` | Windows into large files; snapshots truncated at the end or start; sensitivity of the rules | 4 |
+| `08_file_identity` | Do streams interleave files? Merge points, signatures, A-B-A returns by shape, the y₀ witness | 2 |
 | `09_returns` | What kinds of events clear returns are | 7 |
-| `10_completion_events` | Where each y₀ sits in its stream, and which steps hold an AI insertion | 1, 5 |
-| `11_redaction` | Do redaction placeholders create edits that never happened? | 3 (a) |
-| `12_cleaning_funnel` | All proposed rules together: what is left, and is anything lost unevenly? | — |
+| `10_completion_events` | Stitching request-linked pieces; where each y₀ sits; the label of every step | 1, 5 |
+| `11_redaction` | Do redaction placeholders create edits that never happened? Which copy of a snapshot to keep | 3 (a) |
+| `12_cleaning_funnel` | The EDA's cleaning together: what is left, is it lost evenly, and how large is each flag for data engineering? | — |
 
 **Configuration.** The first code cell of each notebook (tagged `parameters`) holds every setting as an `UPPER_CASE` constant. The same names are used everywhere: `RAW_DIR`, `RESULTS_DIR`, `SEED`, `EXPECTED_DATASET_VERSION`, `NOTEBOOK`, then the notebook's own thresholds. Each run saves `results/NN_<topic>_provenance.json` with:
 - the settings;
@@ -40,16 +42,16 @@ These notebooks check the raw DECODE data directly. Each one reads the raw Parqu
 | Module | Contents |
 |---|---|
 | `raw` | `load_raw` (rows and dataset version), `snapshot_table` |
-| `streams` | `build_streams`: streams as connected components of groups that share snapshots |
+| `streams` | `build_streams` (pieces: connected components of groups that share snapshots), `stitch_streams` (joins pieces whose request links are clean continuations) |
 | `language` | `snapshot_family`, `even_sample`, `vote_family`, `error_key`, `parse` |
-| `outcomes` | `own_outcomes` (a group's outcome from its unshared rows), `texts_without`, `shared_copies`, `leftover`, `recover_by_elimination` |
-| `events` | `resolve_outcomes` (one y₀ per group: own, recovered or representative), `place_events`, `transition_events` |
-| `capture` | `starts_mid_line` (windows), `cut_tail` (DE 02's rule), `cut_head` (its mirror) |
-| `transitions` | `similarity`, `kept_pairs` (kept vs merge-created), `capture_flagged`, `return_steps` (A-B-A returns) |
-| `redaction` | `flip_kind`, `classify_change` (redaction flips between two texts) |
+| `outcomes` | `own_outcomes` (a group's outcome from its unshared rows), `texts_without`, `shared_copies`, `leftover`, `recover_by_elimination`, `contradicted` (the consistency pass) |
+| `events` | `resolve_outcomes` (one y₀ per group: own, recovered or representative), `place_events` (with the request check), `label_steps` |
+| `capture` | `starts_mid_line` (windows), `ends_mid_line`, `distinct_neighbours`, `truncation_runs` (truncation at the end or start) |
+| `transitions` | `similarity`, `kept_pairs` (kept vs merge-created), `capture_flagged`, `return_steps` (A-B-A returns), `change_shape` |
+| `redaction` | `flip_kind`, `classify_change` (redaction flips between two texts), `choose_copy` (one text per snapshot) |
 | `results` | `save_table` (refuses long text and ID-shaped values), `assumption_status`, `save_provenance` |
 
-**Running.** `PYTHONUTF8=1 uv run --extra notebooks --extra parsing jupyter-execute --inplace eda/notebooks/NN_<topic>.ipynb`. Each notebook runs in under 10 minutes on a laptop; 09 is the slowest. Two runs give byte-identical result tables.
+**Running.** `PYTHONUTF8=1 uv run --extra notebooks --extra parsing jupyter-execute --inplace eda/notebooks/NN_<topic>.ipynb`. Most notebooks run in a few minutes on a laptop; 07, 09 and 12 take longest.
 
 **Assumption tables.** Each notebook ends with `results/NN_<topic>_assumptions.csv`. Its columns are `id`, `statement`, `test`, `exceptions`, `cases`, `informs` and `status`. The status rule is the same everywhere:
 - **holds** with no exception;
@@ -65,7 +67,7 @@ Each findings file has these sections, so that what was observed stays separate 
 2. **Data read**: the source, its version or checksum, and the split if splits exist.
 3. **Observations**: what the data shows, with the numbers.
 4. **Interpretation**: what we think the observations mean, and how sure we are.
-5. **Implications for data engineering**: what preprocessing choices this supports or rules out.
+5. **Implications**: the EDA's decisions, and the facts and flags handed to data engineering.
 
 ## What may be committed
 

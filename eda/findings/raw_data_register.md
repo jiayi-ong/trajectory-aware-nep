@@ -1,13 +1,13 @@
-# Raw data register: what data engineering must know about the raw DECODE data
+# Raw data register: what the EDA found about the raw DECODE data
 
-Date: 2026-12-13 (notebooks 10–12 and A07.7–A07.8 added). Dataset version `881621221ba0…` (two Parquet files, 53,614 rows). All developers were read,
-including those that DE 01 puts in its test split. No rule in notebooks 02–12 was tuned to a score.
+Date: 2026-12-13. Dataset version `881621221ba0…` (two Parquet files, 53,614 rows). All developers were read; no split
+is applied. No rule in notebooks 02–12 was tuned to a score.
 
 This register collects every assumption that notebooks 02–12 test. Each is tested in code and saved as
-`results/NN_<topic>_assumptions.csv`. The register groups them by the data-engineering decision they inform, and adds
-what DE should do. The numbers are copied from those tables. The notebook and its findings file hold the method and
-the reasoning. The final verdicts and the committed decisions built on them are in
-[`consolidated_findings_and_decisions.md`](consolidated_findings_and_decisions.md).
+`results/NN_<topic>_assumptions.csv`; the tables below are copied from those files. The register groups the
+assumptions by topic and states what each implies: a data-level decision of the EDA (D1–D10), or a fact or flag for
+data engineering (DE). The notebook and its findings file hold the method and the reasoning. The verdicts and the
+decisions are in [`consolidated_findings_and_decisions.md`](consolidated_findings_and_decisions.md).
 
 **Status rule** (`nep_eda.results.assumption_status`, the same in every notebook):
 - **holds**: no exception;
@@ -15,193 +15,207 @@ the reasoning. The final verdicts and the committed decisions built on them are 
 - **fails**: 1 % or more;
 - **cannot test**: no cases.
 
-A comparison between two groups counts the excess over the reference rate as exceptions (notebook 08 §6).
+**Reading the counts.** "Exceptions / cases" is the count of cases that break the assumption over the cases tested.
+A comparison between two groups counts the excess over the reference rate as exceptions (notebook 08 §6). An
+assumption about one number (cases = 1) reads "within the limit" or "over the limit"; the number is in its notebook.
 
 ## The ten things that matter most
 
 1. **The outcome fields of a shared row belong to another group most of the time** (A05.2, 61.7 %). On a shared
    snapshot, each field's copies are the holders' own values, dealt at random and independently per field (A05.1,
-   A05.3). Read a group's y₀ from its unshared rows, and recover the rest by elimination (A05.5). Recovered y₀ fit
-   their streams as well as own ones (A10.3). **95.7 % of groups get a y₀** (notebook 10).
-2. **y₀ is a state inside the stream, not before the group's first snapshot.** It fits its place as well as an
-   ordinary snapshot (A10.2). Insert it at `outcome_timestamp`: for 10.4 % of groups, the next snapshot is another
-   group's. The step into y₀ holds the completion (an AI step); the step out of it is the developer's.
-3. **`is_outcome` marks the state just before some completion was accepted** (A05.8, A05.9). Steps out of a marked
-   snapshot with no acceptance in the data look like AI steps (A10.6) and are not targets.
-4. **The edit snippets of a shared row are dealt the same way as the outcome fields** (A06.7, A06.8). Drop the
+   A05.3). Read a group's y₀ from its unshared rows, and recover the rest by elimination (A05.5) with a consistency
+   pass (A05.14). 95.6 % of groups get a y₀ (notebook 10).
+2. **A snapshot whose ID is a group's ID is that completion's request state S** (A02.16, A05.10). y₀ is S with the
+   completion inserted (A04.10). `is_outcome` marks request states: rename it `is_accepted_request_state`.
+3. **y₀ is a state inside the stream, not before the group's first snapshot** (A04.8). Insert it at its acceptance,
+   unless it is stale (A10.4) or shows a capture defect (A10.6). It fits its place as well as an ordinary snapshot
+   (A10.5).
+4. **Request links join pieces.** Stitch the 285 whose pieces follow one another in time; keep the 253 whose pieces
+   overlap apart (A10.1, A10.2).
+5. **The edit snippets of a shared row are dealt the same way as the outcome fields** (A06.7, A06.8). Drop the
    snippet columns.
-5. **Some "full files" are windows or cut-off captures** (A07.1–A07.8): 41 window streams, 76 other mid-line starts,
-   539 cut tails and 2 cut heads, together **2.5 % of snapshots** (notebook 12). Drop them; impute nothing.
-6. **Redaction is inconsistent along a file's history.** A fifth of snapshots hold a tag, and 3.6 % of changed steps
-   hold a flip between a tag and its literal (A11.2). DE's placeholder list misses `<PRIVATE_PHONE>` and
-   `<PRIVATE_EMAIL>`.
-7. **Streams are sound units** (A03.1, A03.7) **but not always one file.** Merge points add dissimilar steps (A08.1),
-   and A-B-A excursions exist (A08.3). Clear returns are a mix of events (A09.1). Exclude those steps as targets.
-8. **A group is not a session and not a complete record of its file** (A03.5, A03.6). Use streams, cut into sessions.
-9. **The capture rule was not applied everywhere** (A03.3). 102 ties with different text have an arbitrary order
-   (A03.4); their steps are not targets.
-10. **All rules together keep 84 % of raw developer steps, plus 3,153 steps added by y₀** (notebook 12). The language
-    mix is kept (A12.2), but files of 10k characters or more keep 12 points less (A12.3).
+6. **Some "full files" are windows or truncated captures** (A07.1, A07.3, A07.6). Drop the snapshots that start
+   mid-line or are truncated and restored; impute nothing. Never-restored cuts and the ends of pieces stay blind spots.
+7. **Redaction is inconsistent along a file's history.** A fifth of snapshots hold a tag, and 762 changed steps hold a
+   flip between a tag and its literal value together with a real edit (A11.2). The copies of a snapshot differ only in
+   one line's redaction (A11.3b).
+8. **Streams are sound units** (A03.1, A03.7) **but not always one file.** Merge points add dissimilar steps (A08.1),
+   A-B-A excursions exist (A08.3), and clear returns are a mix of events (A09.1). These are flagged for DE.
+9. **A group is not a session and not a complete record of its file** (A03.5, A03.6). The gap density has a valley at
+   7.15 h (notebook 03); where to cut sessions is DE's choice.
+10. **84 developers in 30 clusters share file content** (A03.12). A developer split should keep each cluster on one
+    side.
 
-## Register by decision
+## Register by topic
 
-### Keys, IDs and text normalization (DE 01, normalization)
+### Keys, IDs and text
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A02.1 | IDs are never null, blank or a missing-value string | holds | 0 / 160,842 | Nothing. |
-| A02.2 | Every developer ID has one format | fails | 43 / 1,141 developers (4 formats) | Treat `user_id` as an opaque key; never parse it. |
-| A02.5 | (group, snapshot) identifies a row | holds with exceptions | 1 group (11 repeated pairs) | Deduplicate on (group, snapshot); the repeats differ only in `outcome_timestamp`. |
-| A02.6 | A group has one completion model | holds | 0 / 5,831 | Model is a group attribute. |
-| A02.11 | The model column holds exactly the paper's 20 identifiers | holds | 20 / 20 | Nothing. |
-| A02.12 | Code text uses LF line endings only | holds | 0 / 367,495 texts | No CRLF normalization needed. |
-| A02.13 | LF is the only line break in code text | holds | 0 / 367,495 | `split_lines` and `splitlines` agree on this data. |
-| A02.14 | Code text has no control characters or byte-order mark | holds with exceptions | 4 texts (one row's BOM) | Strip the BOM in that row. |
-| A02.15 | Raw counts equal the published counts | holds | 7 / 7 | Nothing. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A02.1 | IDs are never null, blank or a missing-value string | holds | 0 / 160,842 | all steps | Nothing. |
+| A02.2 | All developer IDs share one format | fails | 43 / 1,141 | splits (for DE) | Treat `user_id` as an opaque key; do not read meaning into its format. |
+| A02.3 | Every snapshot is recorded after its group's outcome | holds | 0 / 53,614 | ordering | Nothing. |
+| A02.4 | outcome_timestamp is constant within a group | holds with exceptions | 1 / 5,831 | keys | One acceptance stored twice: take the earlier `outcome_timestamp` (D1). |
+| A02.5 | (group, snapshot) identifies a row | holds with exceptions | 1 / 5,831 | keys | Deduplicate on (group, snapshot) (D1). |
+| A02.6 | A group has one completion model | holds | 0 / 5,831 | keys | Nothing. |
+| A02.7 | Copies of a shared snapshot carry the same file text | holds with exceptions | 83 / 9,057 | observation table | Keep one text per snapshot, chosen by `choose_copy` (D2). |
+| A02.8 | Copies of a shared snapshot carry the same timestamp, flag and developer | holds | 0 / 27,171 | observation table | Keep one row per snapshot (D2). |
+| A02.11 | The model column holds exactly the paper's 20 identifiers | holds | 0 / 20 | none | Nothing. |
+| A02.12 | Code text uses LF line endings only | holds | 0 / 367,495 | normalization | Nothing. |
+| A02.13 | LF is the only line break in code text | holds | 0 / 367,495 | diffs (split_lines vs splitlines) | Nothing. |
+| A02.14 | Code text has no control characters or byte-order mark | holds with exceptions | 4 / 367,495 | normalization | Remove the one byte-order mark, in one row's outcome fields (D2). |
+| A03.2 | Every text difference between copies of a snapshot is one changed line (two texts) | holds | 0 / 83 | copy choice (notebook 11) | The copies of a snapshot differ in one line (D2). |
 
-### Groups, streams and ordering (DE 01, DE 03)
+### Groups, streams, ordering and gaps
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A02.3 | Every snapshot is recorded after its group's outcome | holds | 0 / 53,614 | Nothing. |
-| A02.4 | `outcome_timestamp` is constant within a group | holds with exceptions | 1 / 5,831 | Take the earliest. |
-| A02.7 | Copies of a shared snapshot carry the same file text | holds with exceptions | 83 / 9,057 | Keep one copy by a fixed rule (DE 01 does). |
-| A02.8 | Copies agree in timestamp, flag and developer | holds | 0 / 27,171 | A shared ID is one observation. |
-| A03.1 | Groups that share a snapshot belong to one developer | holds | 0 / 7,422 pairs | Streams are valid split units. |
-| A03.2 | Every text conflict between copies is one changed line | holds | 83 / 83 | Treat as one-line variants (also A05.1's exceptions). |
-| A03.3 | Consecutive stream snapshots are at least 10 s apart | fails | 1,974 / 34,194 | Collapse exact repeats; flag 1–9 s gaps. |
-| A03.4 | A tie (0 s gap) repeats the previous snapshot exactly | fails | 102 / 1,366 | Treat the order of the 102 as unknown. |
-| A03.5 | A group transition is one step of its stream | fails | 9,668 / 47,772 | Map group transitions to stream intervals. |
-| A03.6 | No gap inside a group exceeds 24 h | fails | 2,667 / 47,772 transitions | Use DE 01's session cut; never treat a group as a session. |
-| A03.7 | Identical file text never crosses developers | holds | 0 / 1,439 texts | No cross-developer leakage through text. |
-| A03.8 | Identical file text never crosses streams | fails | 76 / 1,439 | Expect continuation links between streams of one developer. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A02.16 | A snapshot whose ID is a group ID is that group's developer's, recorded at or before its acceptance | holds | 0 / 2,270 | stream forming; y0 | Request links are evidence for stream forming and for y₀ (D4, D7). |
+| A03.1 | Groups that share a snapshot belong to one developer | holds | 0 / 7,422 | stream forming; splits (for DE) | Streams never cross developers: valid units. |
+| A03.3 | Consecutive stream snapshots are at least 10 s apart (capture rule) | fails | 1,974 / 34,194 | capture defects; ordering | Gaps under 10 s are real small edits; keep them. |
+| A03.4 | A tie (0 s gap) repeats the previous snapshot exactly | fails | 102 / 1,366 | ordering; repeats (for DE) | Flag steps whose order is unknown (ties with different text), for DE. |
+| A03.5 | A group transition is one step of its stream | fails | 9,668 / 47,772 | group vs stream steps; targets (for DE) | Use stream steps, not group steps. |
+| A03.6 | No gap inside a group exceeds 24 h | fails | 2,667 / 47,772 | sessions (for DE) | A group is not a session. Sessions are DE's choice; the gap valley (6–8 h) is where the data breaks. |
+| A03.7 | Identical file text never crosses developers | holds | 0 / 1,439 | splits (for DE) | Nothing. |
+| A03.8 | Identical file text never crosses streams | fails | 76 / 1,439 | stream forming | Report identical text across streams of one developer; do not join streams on it. |
+| A03.12 | No two developers share 5 or more distinctive file lines | fails | 84 / 1,141 | splits (for DE) | For splits (DE): keep each developer cluster on one side (84 developers in 30 clusters). |
+| A10.1 | Every request link across pieces joins pieces whose time spans do not overlap | fails | 253 / 538 | stream forming | Stitch only clean continuations (285 links); keep the 253 overlapping links apart (D4). |
+| A10.2 | Joined by time, overlapping linked pieces give steps no more dissimilar than steps inside a piece | fails | 83 / 693 | stream forming (keep apart) | Overlapping linked pieces jump between texts five times as often: keep them apart (D4). |
+| A10.3 | No acceptance shares its timestamp with a snapshot of its stream | holds with exceptions | 15 / 5,831 | ordering of y0 | Ties go before the acceptance; 11 of the 15 tied snapshots are the request itself (D7). |
+| A10.8 | The gap from each acceptance to the next snapshot is below the gap valley (7.15 h) | fails | 385 / 5,831 | sessions (for DE) | For sessions (DE): 385 steps out of y₀ span the gap valley. |
 
-### Language family (DE 02, strata)
+### Language family
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A03.9 | The 5-snapshot vote equals the all-snapshot vote | holds with exceptions | 6 / 3,546 streams | Use the cheap vote. |
-| A03.10 | Python share within 1 point of the published 75.33 % | holds | 74.59 % | Family is fit for strata. |
-| A03.11 | Every stream gets a family | holds with exceptions | 28 / 3,546 unknown | Keep "unknown" as its own stratum or drop it (72 rows). |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A03.9 | The stream family from 5 evenly spaced snapshots equals the family from all | holds with exceptions | 6 / 3,546 | language strata | The 5-snapshot vote is a faithful stand-in (D10). |
+| A03.10 | The Python share of rows is within 1 point of the published 75.33 % | holds | within the limit | language strata | Nothing. |
+| A03.11 | Every stream gets a language family | holds with exceptions | 28 / 3,546 | language strata | The 28 "unknown" streams form their own stratum (D10). |
 
-### Outcome fields and y₀ (DE 01, prompt)
+### Outcome fields and y₀
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A02.9 | Outcome fields are constant within a group | fails | 2,824 / 5,831 groups | Resolve the outcome per group (next rows). |
-| A04.1 | On unshared rows, `outcome` lies inside `outcome_full_file` | fails | 619 / 28,694 | Mark the 2.2 % where the completion is not found verbatim. |
-| A04.2 | On shared rows, `outcome` lies inside `outcome_full_file` | fails | 14,303 / 24,919 | Shared rows carry other groups' values (A05.2). |
-| A04.3 | Own `outcome_snippet` equals `outcome_full_snippet` | holds with exceptions | 2 / 28,694 | Keep one snippet field. |
-| A04.4 | Every group has a unique own outcome | fails | 1,170 / 5,831 | Recover by elimination (A05.5–A05.6), or mark unknown. |
-| A04.5 | The completion text occurs exactly once in y₀ | fails | 524 / 4,661 | Use the snippet to locate it when it repeats (9.1 %); mark it absent (2.2 %). |
-| A04.6 | y₀ is the previous state with the completion inserted | fails | 278 / 1,089 (exact in 93.6 % under 10 s) | y₀ is the post-acceptance state; the misses are edits between P and acceptance. |
-| A04.7 | The change from the previous state to y₀ contains the completion | fails | 50 / 1,089 | As above. |
-| A04.8 | The first snapshot S0 equals y₀ | fails | 4,659 / 4,661 | **Prepend y₀ as state 0.** |
-| A05.1 | Copies of each field are a permutation of the holders' own values | holds with exceptions | 7 / 4,117 snapshots (one-line variants) | The basis of the recovery rule. |
-| A05.2 | A shared row carries its own group's y₀ | fails | 10,349 / 16,772 | **Never read the outcome from an arbitrary row.** |
-| A05.3 | A shared copy's four fields come from one holder | fails | 2,985 / 3,391 two-holder snapshots | Never take a shared row's fields as one tuple. |
-| A05.4 | A non-own y₀ is another holder's own y₀ | holds with exceptions | 6 / 7,017 testable copies | Lead 1 (d) answered. |
-| A05.5 | Elimination returns the hidden own y₀ | holds with exceptions | 16 / 9,155 | Use the rule. |
-| A05.6 | Every group without an own y₀ can be recovered | fails | 272 / 1,170 | Mark 262 unknown and 10 conflicting. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A02.9 | The outcome fields are constant within a group | fails | 2,824 / 5,831 | outcome fields; lead 1 (notebooks 04-05) | Resolve the outcome fields per group (D3, D6). |
+| A04.1 | On unshared rows, outcome lies inside outcome_full_file | fails | 619 / 28,694 | y0 | On unshared rows the completion is in y₀ almost always; resolve per group (D6). |
+| A04.2 | On shared rows, outcome lies inside outcome_full_file | fails | 14,303 / 24,919 | outcome fields; notebook 05 | Shared rows' outcome fields belong to other groups (notebook 05). |
+| A04.3 | On unshared rows, outcome_snippet equals outcome_full_snippet | holds with exceptions | 2 / 28,694 | outcome fields | Nothing. |
+| A04.4 | Every group has a unique own outcome | fails | 1,170 / 5,831 | y0 (recovery, notebook 05) | 1,170 groups need recovery or a representative (D6). |
+| A04.5 | The completion text occurs exactly once in y0 | fails | 524 / 4,661 | y0 (locating the completion) | Text search locates the completion in 88.8 % of y₀; use the snippet for repeats, and mark the absent ones. |
+| A04.6 | y0 is the previous recorded state P with the completion inserted (or equal to it) | fails | 278 / 1,089 | y0 | Compare y₀ with the request snapshot S, not with P (A04.10). |
+| A04.7 | The change from the previous recorded state to y0 contains the completion | fails | 50 / 1,089 | y0 | As A04.6. |
+| A04.8 | The first snapshot S0 equals y0 | fails | 4,659 / 4,661 | y0 as state 0 | y₀ is not the group's first snapshot; insert it as a state of its own (D7). |
+| A04.10 | Without a changed snapshot between S and the acceptance, y0 is S with the completion inserted (or S) | fails | 51 / 1,348 | y0 | y₀ is S with the completion inserted (96.2 %); this is what y₀ means. |
+| A04.11 | No changed snapshot lies between S and the acceptance | fails | 49 / 1,397 | y0 (stale) | A stale y₀ is a text the file never had: do not insert it (D7). |
+| A05.1 | On a shared snapshot whose holders all have an own value, each field's copies are a permutation of those values | holds with exceptions | 7 / 4,117 | outcome fields | Recover by elimination (D6). |
+| A05.2 | A shared row carries its own group's outcome_full_file | fails | 10,349 / 16,772 | outcome fields | Never read y₀ from an arbitrary row (D3, D6). |
+| A05.3 | The four outcome fields of a shared copy come from the same holder | fails | 2,985 / 3,391 | outcome fields | Recover each outcome field separately (D6). |
+| A05.4 | A non-own y0 on a shared copy is the own y0 of another holder of the snapshot | holds with exceptions | 6 / 7,017 | lead 1 (d) | Nothing; supports elimination. |
+| A05.5 | Elimination returns the hidden own y0 | holds with exceptions | 16 / 9,155 | y0 (recovery) | Elimination is reliable (D6). |
+| A05.6 | Every group without an own y0 can be recovered by elimination | fails | 278 / 1,170 | y0 (unknown) | Groups left unknown get no y₀ state (D7). |
+| A05.12 | Every acceptance has its request snapshot in the data | fails | 3,561 / 5,831 | y0; stream forming | Most acceptances have no request snapshot; their y₀ rests on own values and elimination. |
+| A05.13 | A recovered y0 is its request snapshot S with the completion inserted (or S) | fails | 23 / 766 | y0 (recovery) | Recovered y₀ match S plus the completion about as often as own ones (D6). |
+| A05.14 | No recovered y0 is contradicted by a shared snapshot | holds with exceptions | 6 / 898 | y0 (recovery) | The 6 contradicted recoveries are not used (D6). |
+| A10.4 | The request state is unchanged until the acceptance (no stale y0) | fails | 111 / 2,017 | y0 (stale) | Do not insert stale y₀ (D7); the step across them is "AI insertion unseen" (D8). |
+| A10.5 | y0 is no more dissimilar from the next snapshot N than kept steps of the same gap | holds with exceptions | 14 / 5,469 | y0 as a state | y₀ fits its place: insert it (D7). |
+| A10.6 | An inserted y0 shows no capture defect against P and N | fails | 92 / 5,469 | capture defects (y0) | Do not insert the 92 y₀ with a capture defect (D5, D7). |
+| A10.7 | Consecutive acceptances in one slot are no more dissimilar than kept steps of the same gap | holds | 0 / 192 | several y0 in a row | Several y₀ in one slot form a chain; y₀ → y₀ is "AI insertion seen" (D8). |
 
-### `is_outcome` (DE 01)
+### `is_outcome` and step labels
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A02.10 | Every group has a flagged snapshot | fails | 3,167 / 5,831 without one | Do not read it as the group's completion. |
-| A05.7 | A marked snapshot equals another group's y₀ | fails | 2,726 / 2,727 | Lead 5's hypothesis fails as stated. |
-| A05.8 | A marked snapshot is the next completion's y₀ without the completion | fails | 173 / 1,012 (82.9 % hold) | Read the flag as "pre-completion state". |
-| A05.9 | The previous state of every exactly inserted completion is marked | fails | 40 / 811 (95.1 % marked) | The flag covers most completions in the data. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A02.10 | Every group has a snapshot flagged as the AI completion | fails | 3,167 / 5,831 | lead 5 (notebook 05) | The mark is not the group's own completion (A05.10). |
+| A05.7 | A marked snapshot equals another group's y0 | fails | 2,726 / 2,727 | lead 5 | A mark is not another group's y₀. |
+| A05.8 | A marked snapshot is the next completion's y0 without the completion | fails | 173 / 1,012 | lead 5 | Supporting test; the link test (A05.10, A05.11) is primary. |
+| A05.9 | The previous state P of every exactly inserted completion is marked | fails | 40 / 811 | lead 5 | Supporting test; the link test (A05.10, A05.11) is primary. |
+| A05.10 | Every request snapshot is marked | holds | 0 / 2,270 | step labels | The mark is the request state of an accepted completion: rename `is_outcome` to `is_accepted_request_state` (D8). |
+| A05.11 | Every marked snapshot is a request snapshot | fails | 457 / 2,727 | step labels | Steps out of the 457 marks with no group are "possible AI insertion" (D8). |
+| A10.9 | Steps out of a marked snapshot that is no group's request look like ordinary developer steps | fails | 22 / 260 | step labels | Those steps look like AI steps: the label holds (D8). |
+| A10.10 | Steps out of a request whose acceptance lies in another stream look like ordinary developer steps | holds | 0 / 182 | step labels | The label of steps out of requests in overlapping pieces rests on the mark (D8). |
+| A10.11 | Steps out of a request whose acceptance comes later in the same stream look like ordinary developer steps | fails | 7 / 98 | step labels | Steps typed while the request waited are small (median 1 line added); they are developer steps, since the acceptance is placed after them (D8). |
 
-### Edit snippets (DE 01, DE 03)
+### Edit snippets
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A06.1 | EF is a block of whole lines of its snapshot | fails | 593 / 25,960 (absent, not cut) | EF is a region, cut out verbatim. |
-| A06.2 | ES is a verbatim substring of its snapshot | fails | 7,895 / 25,960 | Store ES as a list of lines. |
-| A06.3 | Every ES line is an EF line | fails | 270 / 25,960 | Nearly holds (99.0 %). |
-| A06.4 | ES is exactly the changed lines of EF vs the own `outcome_snippet` | fails | 6,598 / 25,960 (74.6 % exact) | ES can be recomputed for about 75 %. |
-| A06.5 | ES is made of whole changed hunks | fails | 4,168 / 25,960 | DECODE kept some changed lines only. |
-| A06.6 | EF is the completion region carried from y₀ or the previous snapshot | fails | 2,804 / 18,809 | EF can be recomputed for about 85 %. |
-| A06.7 | A shared row's EF belongs to its own group | fails | 2,137 / 2,655 | **Do not use snippets on shared rows.** |
-| A06.8 | A copy's ES goes with its own copy's EF | fails | 1,575 / 5,286 | ES and EF are dealt independently. |
-| A06.9 | Some raw reading reproduces the published 1,121 empty terminal snippets | fails | 0 of 5 readings | Define and report our own rule. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A06.1 | EF is a block of whole lines of its snapshot (unshared rows) | fails | 593 / 25,960 | snippets (locating) | No exact rule locates the snippets: do not use them (D3). |
+| A06.2 | ES is a verbatim substring of its snapshot (unshared rows) | fails | 7,895 / 25,960 | snippets (locating) | As A06.1. |
+| A06.3 | Every line of ES is a line of EF (unshared rows) | fails | 270 / 25,960 | snippets | As A06.1. |
+| A06.4 | ES is exactly the lines of EF changed relative to the own outcome_snippet | fails | 6,598 / 25,960 | lead 6; snippets (recomputing ES) | As A06.1. |
+| A06.5 | ES is made of whole changed hunks of EF | fails | 4,168 / 25,960 | lead 6 | As A06.1. |
+| A06.6 | EF is the completion region carried from y0 or from the previous snapshot | fails | 2,804 / 18,809 | snippets (recomputing EF) | As A06.1. |
+| A06.7 | A shared row's EF belongs to its own group | fails | 2,137 / 2,655 | snippets on shared rows | Snippets are shuffled on shared rows: drop the snippet columns (D3). |
+| A06.8 | A copy's ES lines are found in its own copy's EF rather than only in the other copy's | fails | 1,575 / 5,286 | snippets on shared rows | As A06.7. |
 
-### Capture defects: windows and cut tails (DE 02, DE 03–05)
+### Capture defects: windows and truncation
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A07.1 | No snapshot starts mid-line relative to a neighbour | holds with exceptions | 290 / 37,740 | **Add a window flag** (`nep_eda.capture.starts_mid_line`). |
-| A07.2 | Window streams vary in length like large ordinary files | fails | 40 / 41 steadier | Windows have a near-constant size per stream. |
-| A07.3 | No inner snapshot is a cut tail | fails | 546 / 31,411 | Keep DE 02's cut-tail flag (reproduced to within 7 %). |
-| A07.4 | Cut tails and windows are the same defect | fails | 0 overlap | Two rules, not one. |
-| A07.5 | Every transition compares texts with the same window start | fails | 359 / 34,194 | Do not diff across a moved window. |
-| A07.6 | y₀ and S0 have the same window start | fails | 74 / 4,661 | Exclude or trim y₀ → S0 for these groups. |
-| A07.7 | No inner snapshot is a cut head (mirror of the cut-tail rule) | holds with exceptions | 4 / 31,411 | Drop them like cut tails (`nep_eda.capture.cut_head`). |
-| A07.8 | The mid-line test finds every window stream | holds with exceptions | 2 / 379 large ordinary streams | Nothing: at most 2 streams (4 snapshots) are missed. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A07.1 | edit_full_file is the whole file: no snapshot starts mid-line relative to a distinct neighbour | holds with exceptions | 291 / 37,740 | capture defects | Drop snapshots that start mid-line (D5). |
+| A07.2 | Window streams vary in length as much as large ordinary streams | fails | 36 / 39 | documentation (window mechanism) | Documentation: a window keeps a nearly constant size. |
+| A07.3 | No inner snapshot is truncated at its end and restored within 7 states | fails | 1,183 / 31,339 | capture defects | Drop truncated snapshots (D5). |
+| A07.4 | A snapshot truncated at its end also starts mid-line (one defect, not two) | fails | 1,178 / 1,183 | capture defects | Truncation and windows are separate defects; test both (D5). |
+| A07.5 | No inner snapshot ends mid-line against both distinct neighbours outside a truncation run | fails | 578 / 31,339 | capture defects (flag for DE) | Flag the 578 snapshots that end mid-line against both neighbours, for DE. |
+| A07.6 | No inner snapshot is truncated at its start and restored within 7 states | holds with exceptions | 29 / 31,339 | capture defects | Drop snapshots truncated at the start (D5). |
+| A07.7 | Every stream step compares two texts with the same window start and no truncation | fails | 2,194 / 34,194 | diffs (for DE) | The drops of D5 remove these steps' false changes. |
+| A07.8 | y0 and S0 have the same window start | fails | 74 / 4,661 | y0 | y₀ with a moved window are not inserted (A10.6, D7). |
+| A07.9 | The neighbour test finds every window stream: no other stream has most snapshots with an aligned start | holds with exceptions | 2 / 2,732 | capture defects (window streams) | The neighbour test misses at most 2 window streams. |
 
-### File identity (DE 01, next-edit targets)
+### File identity
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A08.1 | Merge-created transitions are no more dissimilar than kept ones | fails | excess 197 / 3,841 | Flag merge-created dissimilar steps. |
-| A08.2 | Consecutive snapshots share a top-level name | fails | 451 / 31,968 | Do not use name signatures to detect switches. |
-| A08.3 | A stream never returns to an earlier file after a dissimilar step | holds with exceptions | 242 / 32,761 | **Flag A-B-A excursions** and exclude their steps as targets. |
-| A08.4 | Merge-created transitions have no more A-B-A returns | fails | excess 89 / 3,841 | As above. |
-| A08.5 | No group holds a foreign snapshot between two of its own | holds with exceptions | 62 / 36,678 | Nothing beyond A08.3. |
-| A08.6 | JS/TS steps are dissimilar more often than Python ones | fails | Python is higher | Lead 2 (d) rejected. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A08.1 | Merge-created transitions are dissimilar no more often than kept ones (clean transitions) | fails | 195 / 3,671 | stream forming (merge points) | Flag merge-created steps, for DE. |
+| A08.2 | Consecutive stream snapshots share at least one top-level name | fails | 444 / 31,217 | documentation (weak evidence of identity) | Do not use top-level names as evidence of file identity. |
+| A08.3 | A dissimilar step is never followed by a return to the text before it | fails | 228 / 1,156 | A-B-A (flag for DE) | Flag A-B-A returns with the shape of the step out, for DE. |
+| A08.3b | A dissimilar step that is later undone is a deletion or an insertion (one file), not other text | fails | 154 / 228 | A-B-A (flag for DE) | Most merge-point returns follow a step of shape "other", which fits another text. |
+| A08.4 | Merge-created transitions have no more A-B-A returns than kept ones | fails | 87 / 3,671 | stream forming (merge points) | As A08.1. |
+| A08.5 | No group holds a snapshot of another file between two snapshots of its own file | holds with exceptions | 62 / 11,136 | documentation (groups as one file) | Nothing: groups rarely hold another text inside their own run. |
+| A08.6 | Kept JS/TS transitions are dissimilar more often than kept Python ones (lead 2) | fails | over the limit | lead 2 (d) | Lead 2's JS/TS guess fails. |
 
-### Accepted completions inside streams (DE 01, next-edit targets)
+### Returns
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A10.1 | No acceptance shares its timestamp with a snapshot of its stream | holds with exceptions | 15 / 5,831 | Put the event before the tied snapshot (a convention). |
-| A10.2 | y₀ is no more dissimilar from the next snapshot N than stream steps of the same gap | holds | excess 0 / 5,582 | **Insert each resolved y₀ as a state at `outcome_timestamp`.** |
-| A10.3 | Recovered y₀ fit their stream as well as own y₀ | holds | excess 0 / 898 | Elimination confirmed on independent evidence. |
-| A10.4 | Consecutive acceptances in one slot are states of one file | fails (no gap-matched excess: 11 against 13 expected) | 11 / 202 | Keep them as a chain; y₀ → y₀ steps are AI steps, not targets. |
-| A10.5 | The gap from each acceptance to N is shorter than the session cut | fails | 388 / 5,831 | Apply the session cut to y₀ → N as well. |
-| A10.6 | Steps out of a marked snapshot with no acceptance inside look like ordinary steps | fails (weak test) | excess 27 / 568 | Treat them as AI-contaminated: not targets. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A09.1 | Clear returns are one kind of event (none falls in classes 1-4) | fails | 2,013 / 2,630 | returns (for DE) | A rollback tag built on the margin mixes events (for DE). |
+| A09.2 | No clear return undoes a capture fault | fails | 777 / 2,630 | capture defects; returns (for DE) | Drop capture defects before reading returns (D5). |
+| A09.3 | A clear return's last step is not dissimilar | fails | 722 / 2,630 | A-B-A (for DE) | Flag returns from a dissimilar text, for DE. |
+| A09.3b | A dissimilar return step undoes a block of one file (not other text) | fails | 527 / 722 | file identity | As A09.3. |
+| A09.4 | A clear return spans no long pause | fails | 428 / 2,630 | sessions (for DE) | For sessions (DE): these returns span the gap valley. |
+| A09.5 | A clear return restores an earlier state exactly | fails | 2,625 / 2,630 | documentation (approximate returns) | The margin measures "closer to", not "back to". |
 
-### Redaction (DE 01 normalization, next-edit targets)
+### Redaction and copies
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A11.1 | No stream transition is only a redaction flip | holds with exceptions | 11 / 32,840 changed | Collapse flip-only steps as no edit. |
-| A11.2 | No changed stream transition contains a redaction flip | fails | 1,177 / 32,840 | **Exclude flip + real-change steps as targets** (keep them as history). |
-| A11.3 | Every one-line copy variant of a shared snapshot is a redaction flip | holds | 0 / 83 | Keep the more redacted copy. Add `<PRIVATE_PHONE>` and `<PRIVATE_EMAIL>` to DE's placeholder list. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A11.1 | No stream transition is only a redaction flip | holds with exceptions | 3 / 32,840 | redaction labels; states (for DE) | Flip-only steps show no edit; label them (D9). |
+| A11.2 | No changed stream transition contains a redaction flip | fails | 765 / 32,840 | redaction labels; targets (for DE) | Flag steps with a flip and a real change, for DE (D9). |
+| A11.3 | Every snapshot whose copies differ differs by a redaction flip only | fails | 74 / 83 | copies (one text per snapshot) | Strict flips explain 9 of the 83 copy differences. |
+| A11.3b | Every snapshot whose copies differ differs only in the redaction of one line (a flip, or different spans) | holds | 0 / 83 | copies (one text per snapshot) | All 83 differ only in one line's redaction (D2). |
+| A11.4 | A neighbouring state settles the choice of copy for every snapshot whose copies differ | fails | 26 / 83 | copies (one text per snapshot) | 26 copy choices are conventions (D2). |
 
-### Returns (DE 04, DE 06, DE 07)
+### Adequacy
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A09.1 | Clear returns are one kind of event | fails | 1,940 / 2,630 in classes 1–4 | Classify before using "return present" or a rollback tag. |
-| A09.2 | No clear return comes from a capture fault | fails | 701 / 2,630 | Apply notebook 07's flags first. |
-| A09.3 | A clear return stays within one file | fails | 707 / 2,630 | Apply notebook 08's A-B-A flag first. |
-| A09.4 | A clear return stays within one session | fails | 446 / 2,630 | DE 04's within-session margin already excludes these. |
-| A09.5 | A clear return restores an earlier state exactly | fails | 2,625 / 2,630 | The margin measures "closer to", not "back to". |
-
-### All rules together (adequacy)
-
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A12.1 | No single rule removes more than 5 % of the raw changed transitions | fails | 1 / 11 rules: the session cut, 7.4 % | Keep the cut (DE 01's unit); every cleaning rule costs at most 3.3 %. |
-| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | 0.7 points | Nothing. |
-| A12.3 | Retention below and above 10k characters differs by at most 5 points | fails | 11.9 points | **Report results by size band**, with and without window streams. |
-| A12.4 | No stream outside the window streams loses more than half | fails | 233 / 2,733 (small streams) | Flag transitions; do not drop streams. |
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A12.1 | The EDA's cleaning drops less than 5% of snapshots | holds | within the limit | data adequacy | The capture drops cost 3.9 % of snapshots and no stream (D5). |
+| A12.2 | Python and JS/TS retention differ by at most 5% points | holds | within the limit | language strata | The language mix is kept (1.3 points). |
+| A12.3 | Retention below and above 10,000 chars differs by at most 5% points | fails | over the limit | file-size strata | Large files keep 11.9 points less: report results by size band, and with and without window streams. |
+| A12.4 | No developer with a raw changed step loses all of them to the EDA's cleaning | holds with exceptions | 8 / 971 | developer coverage | 8 developers keep none of their raw changed steps; 163 with none get added steps. |
 
 ### Published figures (documentation)
 
-| ID | Assumption | Status | Measured | What DE should do |
-|---|---|---|---|---|
-| A04.9 | Each published median is reproduced by a raw field | fails | 1 of 4 not reproduced (Levenshtein 329) | Re-compute figures from own values; cite the definition used. |
-
-Also from notebook 04 §7: "97 characters" matches the median over distinct `outcome` texts, and "2,949" matches the
-last-row file minus outcome. The paper probably computed these on rows as stored, which include shuffled values.
+| ID | Assumption | Status | Exceptions / cases | Informs | Implication |
+|---|---|---|---|---|---|
+| A02.15 | Raw counts equal the published counts | holds | 0 / 7 | documentation | Nothing. |
+| A04.9 | Each published median is reproduced by some raw field | fails | 1 / 4 | documentation | Recompute published figures from resolved values and cite the definition used (two other medians match only rows as stored, notebook 04 §8). |
+| A06.9 | Some raw reading of 'empty terminal snippet' gives the published 1,121 | fails | over the limit | documentation | Define an own empty-terminal rule if one is needed. |
 
 ## Not covered here
 
-- A scan for unredacted personal data (lead 3 (c)), the LLM labels (leads 8–9), and DE's own design choices (split,
-  estimand, context length).
+- A scan for unredacted personal data (lead 3 (c)), the LLM labels (leads 8–9), and DE's own choices (sessions,
+  cuts, collapsing, targets, splits).
 - Questions that need reading code text: design reverts against retyping, and sibling files against one rewritten
   file.
-- The meaning of `edit_completion_id` beyond being a snapshot key.
+- The meaning of a snapshot ID that is not a group ID, beyond being a snapshot key.
