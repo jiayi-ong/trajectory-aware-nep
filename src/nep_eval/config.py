@@ -39,13 +39,11 @@ class ModelConfig:
 
 @dataclass(frozen=True)
 class InferenceConfig:
-    run_id: str
     condition_id: str
     dataset_path: str
     manifest_path: str
     split: str
     split_policy: str  # "developer_disjoint" | "none"
-    output_root: str
     prompt: str  # registry name, no default
     context_cap: int
     max_input_tokens: int
@@ -58,6 +56,8 @@ class InferenceConfig:
     generation_seed: int
     model: ModelConfig
     decoding: DecodingConfig
+    chunk_records: int  # a worker starts a new observation file after this many records (design 6.2)
+    lock_timeout_min: float  # a LOCK heartbeat older than this many minutes counts as dead (design 6.2)
     progress_interval_s: float = 10.0  # heartbeat period for progress lines (Task 10)
 
 

@@ -1,75 +1,43 @@
-"""Run directory creation, resume verification and segments (spec 7.6)."""
+"""Run folder steps: fingerprint, create, verify, start a session, load (spec 7.6, design 6.2).
+
+Each function is one visible step that a notebook cell calls, so no single
+call prepares a whole run out of sight.
+"""
 
 import dataclasses
 import json
 import shutil
+import socket
+from datetime import datetime, timezone
 from pathlib import Path
 
-from nep_eval.anchors import ScheduledItem, build_schedule
-from nep_eval.config import InferenceConfig, save_config
+from nep_eval.anchors import ScheduledItem
+from nep_eval.config import InferenceConfig, load_config, save_config
 from nep_eval.data import file_sha256
 from nep_eval.inference.fingerprint import compute_fingerprint, fingerprint_inputs
-from nep_eval.inference.inputs import check_config, load_selected
-from nep_eval.inference.progress import append_line
-from nep_eval.inference.work import remaining_work
+from nep_eval.inference.inputs import check_config
 from nep_eval.provenance import REPO_DIR, collect_provenance
-from nep_eval.store import IntegrityError, append_records, read_jsonl, read_observations
+from nep_eval.store import IntegrityError, append_records, read_jsonl
 
 
-def _verify_run_dir(run_dir: Path, fingerprint: str, inputs: dict, schedule_rows: list[dict]) -> None:
-    """Checks that an existing run was made from the same inputs and schedule.
+def fingerprint_for(config: InferenceConfig, schedule: list[ScheduledItem]) -> tuple[str, dict]:
+    """Checks the config, then computes the run fingerprint and its inputs (spec 7.6).
 
-    Raises:
-        IntegrityError: On a fingerprint or schedule mismatch. The message
-            names the changed fingerprint inputs.
-    """
-    saved = json.loads((run_dir / "fingerprint.json").read_text(encoding="utf-8"))
-    if saved["fingerprint"] != fingerprint:
-        changed = sorted(k for k in inputs if saved["inputs"].get(k) != inputs[k])
-        raise IntegrityError(f"fingerprint mismatch: changed inputs {changed}")
-    saved_schedule, _ = read_jsonl(run_dir / "schedule.jsonl")
-    if saved_schedule != schedule_rows:
-        raise IntegrityError("fingerprint mismatch: saved schedule.jsonl differs from the recomputed schedule")
-
-
-def _create_run_dir(
-    config: InferenceConfig, run_dir: Path, fingerprint: str, inputs: dict, schedule_rows: list[dict]
-) -> None:
-    """Creates a new run directory with its config, manifest copy, fingerprint and schedule."""
-    for sub in ("observations", "workers", "logs"):
-        (run_dir / sub).mkdir(parents=True)
-    save_config(config, run_dir / "run_config.yaml")
-    # A copy keeps the dataset description with the run, next to its sha in the fingerprint.
-    shutil.copyfile(Path(config.manifest_path), run_dir / "manifest.yaml")
-    (run_dir / "fingerprint.json").write_text(
-        json.dumps({"fingerprint": fingerprint, "inputs": inputs}, ensure_ascii=False, indent=2),
-        encoding="utf-8")
-    append_records(run_dir / "schedule.jsonl", schedule_rows)
-    (run_dir / "segments.jsonl").touch()
-
-
-def prepare_run(config: InferenceConfig) -> tuple[Path, list[ScheduledItem], int]:
-    """Creates or verifies the run directory and starts a new segment.
-
-    Steps (spec 7.6): build the schedule; create the run files, or check the
-    fingerprint and saved schedule of an existing run; read the observations;
-    compute the remaining work; append a segment line.
+    check_config runs first, so an invalid config (sampling with batch_size
+    above 1, or an expected exception that does not import) is refused before
+    the run folder is created or the LOCK is taken.
 
     Args:
         config: The inference config.
+        schedule: The full schedule, in build_schedule order.
 
     Returns:
-        (run_dir, schedule, segment_id).
+        (fingerprint, inputs): the SHA-256 hex string and the dict it hashes.
 
     Raises:
-        ValueError: On an invalid config, before anything is written.
-        IntegrityError: On a fingerprint or schedule mismatch, or damaged observations.
+        ValueError: On an invalid config.
     """
     check_config(config)
-    run_dir = Path(config.output_root) / "runs" / config.run_id
-    schedule = build_schedule(load_selected(config), config.context_cap, config.num_candidates)
-    schedule_rows = [dataclasses.asdict(s) for s in schedule]
-
     dataset_sha = file_sha256(Path(config.dataset_path))
     manifest_sha = file_sha256(Path(config.manifest_path))
     dummy_sha = None
@@ -78,23 +46,131 @@ def prepare_run(config: InferenceConfig) -> tuple[Path, list[ScheduledItem], int
         dummy_sha = file_sha256(Path(config.model.dummy_outputs_path))
     inputs = fingerprint_inputs(config, dataset_sha, manifest_sha, schedule, dummy_sha)
     fingerprint = compute_fingerprint(config, dataset_sha, manifest_sha, schedule, dummy_sha)
+    return fingerprint, inputs
 
+
+def create_run_dir(
+    run_dir: Path,
+    run_id: str,
+    config: InferenceConfig,
+    fingerprint: str,
+    inputs: dict,
+    schedule: list[ScheduledItem],
+    metadata: dict,
+) -> None:
+    """Creates a new run folder with its config, manifest copy, metadata and schedule (design 6.2).
+
+    Writes run_config.yaml, manifest.yaml (a byte copy of the dataset
+    manifest), run_metadata.json, schedule.jsonl and an empty sessions.jsonl,
+    and creates the observations/, workers/ and logs/ folders.
+
+    Args:
+        run_dir: The run folder to create. It must not exist.
+        run_id: The run ID, saved in run_metadata.json.
+        config: The inference config, saved as run_config.yaml.
+        fingerprint: The fingerprint from fingerprint_for.
+        inputs: The fingerprint inputs from fingerprint_for.
+        schedule: The full schedule.
+        metadata: Extra run_metadata.json fields, such as the operator and
+            the creation time. They must not use the keys run_id,
+            fingerprint or inputs.
+
+    Raises:
+        FileExistsError: If run_dir already exists. A run folder is never overwritten.
+    """
     if run_dir.exists():
-        _verify_run_dir(run_dir, fingerprint, inputs, schedule_rows)
-    else:
-        _create_run_dir(config, run_dir, fingerprint, inputs, schedule_rows)
+        raise FileExistsError(f"run folder {run_dir} already exists; it is never overwritten. "
+                              "To resume it, use verify_run_dir instead.")
+    clashing = sorted(set(metadata) & {"run_id", "fingerprint", "inputs"})
+    assert not clashing, f"metadata must not override {clashing}"
 
-    records, truncated_files = read_observations(run_dir / "observations")
-    segments, _ = read_jsonl(run_dir / "segments.jsonl")
-    segment_id = len(segments)
-    if truncated_files:
-        # Spec 7.6: an interrupted last write is reported and ignored; the file is left untouched.
-        line = f"[resume] run={config.run_id} seg={segment_id} ignored truncated tail in {truncated_files}"
-        print(line, flush=True)
-        append_line(run_dir / "logs" / "progress.log", line)
+    run_dir.mkdir(parents=True)
+    for sub in ("observations", "workers", "logs"):
+        (run_dir / sub).mkdir()
+    save_config(config, run_dir / "run_config.yaml")
+    # A copy keeps the dataset description with the run, next to its sha in the fingerprint inputs.
+    shutil.copyfile(Path(config.manifest_path), run_dir / "manifest.yaml")
+    run_metadata = {"run_id": run_id, "fingerprint": fingerprint, "inputs": inputs, **metadata}
+    (run_dir / "run_metadata.json").write_text(
+        json.dumps(run_metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    append_records(run_dir / "schedule.jsonl", [dataclasses.asdict(s) for s in schedule])
+    (run_dir / "sessions.jsonl").touch()
 
-    work = remaining_work(schedule, records, config.max_attempts)
-    segment = {**collect_provenance(REPO_DIR), "batch_size": config.batch_size,
-               "devices": config.devices, "n_items": len(work), "truncated_files": truncated_files}
-    append_records(run_dir / "segments.jsonl", [segment])
-    return run_dir, schedule, segment_id
+
+def verify_run_dir(run_dir: Path, fingerprint: str, inputs: dict, schedule: list[ScheduledItem]) -> None:
+    """Checks that an existing run was made from the same inputs and schedule (spec 7.6).
+
+    Args:
+        run_dir: The existing run folder.
+        fingerprint: The fingerprint from fingerprint_for, for the current config.
+        inputs: The fingerprint inputs from fingerprint_for.
+        schedule: The full schedule, rebuilt from the current config.
+
+    Raises:
+        IntegrityError: On a fingerprint mismatch (the message names the
+            changed input keys), or if the saved schedule differs.
+    """
+    saved = json.loads((run_dir / "run_metadata.json").read_text(encoding="utf-8"))
+    if saved["fingerprint"] != fingerprint:
+        changed = sorted(k for k in inputs if saved["inputs"].get(k) != inputs[k])
+        raise IntegrityError(f"fingerprint mismatch: changed inputs {changed}")
+    saved_schedule, _ = read_jsonl(run_dir / "schedule.jsonl")
+    if saved_schedule != [dataclasses.asdict(s) for s in schedule]:
+        raise IntegrityError("fingerprint mismatch: saved schedule.jsonl differs from the recomputed schedule")
+
+
+def start_session(
+    run_dir: Path,
+    session_id: str,
+    config: InferenceConfig,
+    n_items: int,
+    truncated_files: list[str],
+    environment: dict,
+) -> None:
+    """Appends one line for a new session to sessions.jsonl (design 6.2).
+
+    The line records the runtime settings that may change on resume, so that
+    every session of a run can be told apart later.
+
+    Args:
+        run_dir: The run folder.
+        session_id: The new session's ID, from new_session_id.
+        config: The inference config of this session.
+        n_items: The number of remaining work items at the session start.
+        truncated_files: Observation files whose truncated last line is ignored.
+        environment: The result of describe_environment().
+    """
+    session = {
+        "session_id": session_id,
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "host": socket.gethostname(),
+        "batch_size": config.batch_size,
+        "devices": config.devices,
+        "n_items": n_items,
+        "truncated_files": truncated_files,
+        "environment": environment,
+        **collect_provenance(REPO_DIR),
+    }
+    append_records(run_dir / "sessions.jsonl", [session])
+
+
+def load_run(run_dir: Path) -> tuple[InferenceConfig, dict, list[ScheduledItem]]:
+    """Reads a run's saved config, metadata and schedule.
+
+    Args:
+        run_dir: The run folder.
+
+    Returns:
+        (config, run_metadata, schedule).
+
+    Raises:
+        IntegrityError: If schedule.jsonl has a truncated last line. It is
+            written once, so a cut line is damage, and a lost row would
+            silently shrink the denominator of every rate.
+    """
+    config = load_config(run_dir / "run_config.yaml", InferenceConfig)
+    run_metadata = json.loads((run_dir / "run_metadata.json").read_text(encoding="utf-8"))
+    rows, truncated = read_jsonl(run_dir / "schedule.jsonl")
+    if truncated:
+        raise IntegrityError(f"{run_dir / 'schedule.jsonl'}: truncated last line")
+    return config, run_metadata, [ScheduledItem(**row) for row in rows]

@@ -1,10 +1,17 @@
-"""One inference worker: batches, retries at batch size 1, and observation records (spec 7.2, 7.5)."""
+"""One inference worker: per-batch processing, retries at batch size 1, and the worker loop (spec 7.2, 7.5, design 4.4).
+
+The single-device loop is written out in the inference notebook. run_worker
+runs the same loop in a spawned process, one per device. Both call
+process_batch, which renders, generates and builds the records of one batch
+but saves nothing: the caller appends the records to the current chunk file.
+"""
 
 import dataclasses
 import hashlib
 import json
 import time
 import traceback
+from dataclasses import dataclass
 from pathlib import Path
 
 from nep_eval.anchors import ScheduledItem, build_schedule, visible_steps
@@ -14,7 +21,8 @@ from nep_eval.generators import build_generator
 from nep_eval.generators.base import GenerationRequest, Generator
 from nep_eval.inference.inputs import check_config, load_selected
 from nep_eval.inference.progress import append_line
-from nep_eval.inference.work import WorkItem
+from nep_eval.inference.session import chunk_index, observation_path
+from nep_eval.inference.work import Key, WorkItem
 from nep_eval.prompts import ContextOverflow, PromptTemplate, get_prompt
 from nep_eval.provenance import cpu_rss_bytes
 from nep_eval.store import append_records
@@ -22,7 +30,7 @@ from nep_eval.store import append_records
 # Every observation record has exactly these keys, so records of all statuses
 # can be loaded into one table. Fields that do not apply are None.
 RECORD_KEYS = (
-    "run_id", "condition_id", "segment_id", "worker_id", "batch_id",
+    "run_id", "condition_id", "session_id", "worker_id", "batch_id",
     "example_id", "candidate_index", "attempt_index", "status",
     "prompt_name", "prompt_version", "prompt_text", "fence", "context_length_used", "dropped_diffs",
     "raw_output", "prompt_token_count", "generated_token_ids", "generated_token_count",
@@ -32,28 +40,46 @@ RECORD_KEYS = (
 )
 
 
+@dataclass(frozen=True)
+class WorkerContext:
+    """Everything process_batch needs, built once per worker by make_context."""
+
+    config: InferenceConfig
+    run_id: str
+    run_dir: Path
+    session_id: str
+    worker_id: int
+    scheduled: dict[Key, ScheduledItem]  # the schedule, keyed by (example_id, candidate_index)
+    trajectories: dict[str, Trajectory]  # the selected trajectories, keyed by trajectory_id
+    prompt: PromptTemplate
+    generator: Generator
+    expected: tuple[type[BaseException], ...]  # exceptions that fail a batch's items instead of the run
+    log_path: Path  # logs/<session_id>-w<worker:02d>.log
+
+
 def _sample_seed(generation_seed: int, example_id: str, candidate_index: int, attempt_index: int) -> int:
     """Derives a per-request seed, so sampled output does not depend on order or resume (spec 7.4)."""
     text = f"{generation_seed}:{example_id}:{candidate_index}:{attempt_index}"
     return int(hashlib.sha256(text.encode("utf-8")).hexdigest(), 16) % 2**31
 
 
-def _file_name(segment_id: int, worker_id: int) -> str:
-    """Returns the per segment and worker file stem, e.g. seg001-w00."""
-    return f"seg{segment_id:03d}-w{worker_id:02d}"
+def _file_stem(session_id: str, worker_id: int) -> str:
+    """Returns the per session and worker file stem, e.g. 20261214T093000-a1b2-w00."""
+    return f"{session_id}-w{worker_id:02d}"
 
 
-def _start_generator(
-    config: InferenceConfig, run_dir: Path, name: str, log_path: Path, worker_id: int,
-    device: str, n_items: int,
+def start_generator(
+    config: InferenceConfig, run_dir: Path, session_id: str, worker_id: int, device: str, n_items: int,
 ) -> Generator:
-    """Loads and warms up the generator, then writes the worker record and the first log line.
+    """Loads and warms up the generator, then writes the worker file and the first log line.
+
+    The worker file is workers/<session_id>-w<worker:02d>.json. It holds the
+    device details, the tokenizer identity and the load and warm-up times.
 
     Args:
         config: The inference config.
-        run_dir: The run directory created by prepare_run.
-        name: This worker's file stem, e.g. seg001-w00.
-        log_path: This worker's log file.
+        run_dir: The run folder.
+        session_id: This session's ID.
         worker_id: This worker's index.
         device: "cpu" or "cuda:<i>".
         n_items: The number of work items this worker was given.
@@ -61,6 +87,7 @@ def _start_generator(
     Returns:
         The ready generator.
     """
+    name = _file_stem(session_id, worker_id)
     t = time.perf_counter()
     generator = build_generator(config.model, device)
     load_s = time.perf_counter() - t
@@ -71,8 +98,44 @@ def _start_generator(
                    "load_s": load_s, "warm_up_s": warm_up_s}
     (run_dir / "workers" / f"{name}.json").write_text(
         json.dumps(worker_info, ensure_ascii=False, indent=2), encoding="utf-8")
-    append_line(log_path, f"worker {worker_id} on {device}: {n_items} items, load_s={load_s:.3f}")
+    append_line(run_dir / "logs" / f"{name}.log",
+                f"worker {worker_id} on {device}: {n_items} items, load_s={load_s:.3f}")
     return generator
+
+
+def make_context(
+    config: InferenceConfig, run_id: str, run_dir: Path, session_id: str, worker_id: int, generator: Generator,
+) -> WorkerContext:
+    """Builds the WorkerContext: loads the data, rebuilds the schedule and resolves the expected exceptions.
+
+    Everything is rebuilt from the config, so that a spawned process can build
+    its own context. The run folder steps already checked that the config
+    gives the saved schedule.
+
+    Args:
+        config: The inference config.
+        run_id: The run ID, written into every record.
+        run_dir: The run folder.
+        session_id: This session's ID, written into every record.
+        worker_id: This worker's index, written into every record.
+        generator: The generator from start_generator.
+
+    Returns:
+        The worker context.
+
+    Raises:
+        ValueError: On an invalid config.
+    """
+    expected = check_config(config)
+    trajectories = {t.trajectory_id: t for t in load_selected(config)}
+    scheduled = {(s.example_id, s.candidate_index): s
+                 for s in build_schedule(list(trajectories.values()), config.context_cap, config.num_candidates)}
+    return WorkerContext(
+        config=config, run_id=run_id, run_dir=run_dir, session_id=session_id, worker_id=worker_id,
+        scheduled=scheduled, trajectories=trajectories, prompt=get_prompt(config.prompt),
+        generator=generator, expected=expected,
+        log_path=run_dir / "logs" / f"{_file_stem(session_id, worker_id)}.log",
+    )
 
 
 def _render_batch(
@@ -185,90 +248,121 @@ def _generate_batch(
     return records, failed
 
 
+def process_batch(ctx: WorkerContext, batch: list[WorkItem], batch_id: int) -> tuple[list[dict], list[WorkItem]]:
+    """Renders, generates and builds the records of one batch. Saves nothing.
+
+    Appends one line to the worker log. The caller appends the returned
+    records to the current chunk file.
+
+    Args:
+        ctx: The worker context.
+        batch: The work items of the batch.
+        batch_id: The batch index within this worker and session.
+
+    Returns:
+        (records, failed): one record per item, each with every RECORD_KEYS
+        key and batch_duration_s set; and the work items that failed.
+
+    Raises:
+        Exception: Any exception not in ctx.expected is logged and re-raised.
+    """
+    t_start = time.perf_counter()
+    base = {key: None for key in RECORD_KEYS}
+    base.update(run_id=ctx.run_id, condition_id=ctx.config.condition_id, session_id=ctx.session_id,
+                worker_id=ctx.worker_id, batch_id=batch_id,
+                prompt_name=ctx.prompt.name, prompt_version=ctx.prompt.version)
+
+    requests, prompt_fields, skipped = _render_batch(
+        batch, ctx.scheduled, ctx.trajectories, ctx.prompt, ctx.generator, ctx.config, base)
+    records: list[dict] = []
+    failed: list[WorkItem] = []
+    if requests:
+        records, failed = _generate_batch(ctx.generator, requests, prompt_fields, base, ctx.expected,
+                                          ctx.log_path, batch_id)
+    records.extend(skipped)
+
+    # The duration covers rendering through generation. Saving happens later, in the caller.
+    duration = time.perf_counter() - t_start
+    for record in records:
+        record["batch_duration_s"] = duration
+        assert set(record) == set(RECORD_KEYS), f"record keys differ: {sorted(set(record) ^ set(RECORD_KEYS))}"
+    append_line(ctx.log_path, f"batch {batch_id}: {len(requests) - len(failed)} completed, "
+                              f"{len(failed)} failed, {len(skipped)} skipped, duration={duration:.3f}s")
+    return records, failed
+
+
+def split_attempts(items: list[WorkItem]) -> tuple[list[WorkItem], list[WorkItem]]:
+    """Splits work items into first attempts (attempt_index 0) and retries (attempt_index above 0).
+
+    An item with attempt_index above 0 already failed in an earlier session,
+    so it is a retry and runs at batch size 1 (spec 7.5), not in a normal batch.
+    """
+    first_attempts = [item for item in items if item[2] == 0]
+    retries = [item for item in items if item[2] > 0]
+    return first_attempts, retries
+
+
+def next_attempt(item: WorkItem) -> WorkItem:
+    """Returns the same key with attempt_index raised by one."""
+    example_id, candidate_index, attempt_index = item
+    return (example_id, candidate_index, attempt_index + 1)
+
+
 def run_worker(
     config: InferenceConfig,
+    run_id: str,
     run_dir: Path,
     items: list[WorkItem],
-    segment_id: int,
+    session_id: str,
     worker_id: int,
     device: str,
 ) -> None:
-    """Generates the given work items and appends one record per attempt.
+    """Generates the given work items in this process and appends one record per attempt.
 
-    This function rebuilds the data and the generator from the config, so it
-    can run in a spawned child process. It lives at module level so that the
-    spawn start method can import it.
+    This is the entry point for one worker process per device. It lives at
+    module level so that the spawn start method can import it. Its loop is
+    the single-device loop of the inference notebook: first attempts in
+    batches of config.batch_size, then a retry pass at batch size 1. Each
+    batch's records go to the chunk file chosen by the number of records this
+    worker wrote before the batch. The worker never reads or writes LOCK; the
+    parent process refreshes it.
 
     Args:
         config: The inference config.
-        run_dir: The run directory created by prepare_run.
+        run_id: The run ID, written into every record.
+        run_dir: The run folder.
         items: (example_id, candidate_index, attempt_index) to generate, in order.
-        segment_id: The current segment.
+        session_id: This session's ID, used in file names and records.
         worker_id: This worker's index, used in file names and records.
         device: "cpu" or "cuda:<i>".
 
     Raises:
-        ValueError: On an invalid config (checked before the model is loaded).
+        ValueError: On an invalid config.
         Exception: Any exception not in config.expected_exceptions is re-raised.
     """
-    expected = check_config(config)
-    name = _file_name(segment_id, worker_id)
-    obs_path = run_dir / "observations" / f"{name}.jsonl"
-    log_path = run_dir / "logs" / f"{name}.log"
-
-    trajectories = {t.trajectory_id: t for t in load_selected(config)}
-    scheduled = {(s.example_id, s.candidate_index): s
-                 for s in build_schedule(list(trajectories.values()), config.context_cap, config.num_candidates)}
-    prompt = get_prompt(config.prompt)
-    generator = _start_generator(config, run_dir, name, log_path, worker_id, device, len(items))
-
-    def run_batch(batch: list[WorkItem], batch_id: int) -> list[WorkItem]:
-        """Renders, generates and saves one batch. Returns the items that failed."""
-        t_start = time.perf_counter()
-        base = {key: None for key in RECORD_KEYS}
-        base.update(run_id=config.run_id, condition_id=config.condition_id, segment_id=segment_id,
-                    worker_id=worker_id, batch_id=batch_id,
-                    prompt_name=prompt.name, prompt_version=prompt.version)
-
-        requests, prompt_fields, skipped = _render_batch(
-            batch, scheduled, trajectories, prompt, generator, config, base)
-        records: list[dict] = []
-        failed: list[WorkItem] = []
-        if requests:
-            records, failed = _generate_batch(generator, requests, prompt_fields, base, expected,
-                                              log_path, batch_id)
-        records.extend(skipped)
-
-        # The duration covers rendering through generation. The append itself
-        # cannot be included in the lines it writes.
-        duration = time.perf_counter() - t_start
-        for record in records:
-            record["batch_duration_s"] = duration
-            assert set(record) == set(RECORD_KEYS), f"record keys differ: {sorted(set(record) ^ set(RECORD_KEYS))}"
-        append_records(obs_path, records)
-        append_line(log_path, f"batch {batch_id}: {len(requests) - len(failed)} completed, "
-                              f"{len(failed)} failed, {len(skipped)} skipped, duration={duration:.3f}s")
-        return failed
-
-    # An item with attempt_index > 0 already failed in an earlier segment, so it
-    # is a retry and runs at batch size 1 (spec 7.5) instead of in a normal batch.
-    first_attempts = [item for item in items if item[2] == 0]
-    retries: list[WorkItem] = [item for item in items if item[2] > 0]
-
+    generator = start_generator(config, run_dir, session_id, worker_id, device, len(items))
+    ctx = make_context(config, run_id, run_dir, session_id, worker_id, generator)
+    first_attempts, retries = split_attempts(items)
+    n_written = 0  # records this worker wrote in this session, which picks the chunk file
     batch_id = 0
+
     for start in range(0, len(first_attempts), config.batch_size):
-        failed = run_batch(first_attempts[start:start + config.batch_size], batch_id)
-        retries.extend((example_id, candidate_index, attempt_index + 1)
-                       for example_id, candidate_index, attempt_index in failed)
+        records, failed = process_batch(ctx, first_attempts[start:start + config.batch_size], batch_id)
+        append_records(observation_path(run_dir, session_id, worker_id,
+                                        chunk_index(n_written, config.chunk_records)), records)
+        n_written += len(records)
+        retries.extend(next_attempt(item) for item in failed)
         batch_id += 1
 
     # Retry pass at batch size 1 (spec 7.5), so one bad request cannot fail its batch-mates again.
-    for example_id, candidate_index, attempt in retries:
-        while attempt < config.max_attempts:
-            append_line(log_path, f"retry {example_id} candidate {candidate_index} attempt {attempt}")
-            failed_again = run_batch([(example_id, candidate_index, attempt)], batch_id)
+    for item in retries:
+        while item[2] < config.max_attempts:
+            records, failed = process_batch(ctx, [item], batch_id)
+            append_records(observation_path(run_dir, session_id, worker_id,
+                                            chunk_index(n_written, config.chunk_records)), records)
+            n_written += len(records)
             batch_id += 1
-            if not failed_again:
+            if not failed:
                 break
-            attempt += 1
-    append_line(log_path, f"worker {worker_id} finished")
+            item = next_attempt(item)
+    append_line(ctx.log_path, f"worker {worker_id} finished")

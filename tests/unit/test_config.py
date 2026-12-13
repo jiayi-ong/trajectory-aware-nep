@@ -13,13 +13,11 @@ from nep_eval.config import (
 def inference_dict() -> dict:
     """Returns a complete, valid InferenceConfig as a plain dict."""
     return {
-        "run_id": "run1",
         "condition_id": "cond1",
         "dataset_path": "data/ds.parquet",
         "manifest_path": "data/manifest.json",
         "split": "test",
         "split_policy": "none",
-        "output_root": "out",
         "prompt": "basic_v1",
         "context_cap": 10,
         "max_input_tokens": 1000,
@@ -40,6 +38,8 @@ def inference_dict() -> dict:
             "quantization": "none",
         },
         "decoding": {"strategy": "greedy"},
+        "chunk_records": 200,
+        "lock_timeout_min": 30.0,
     }
 
 
@@ -58,9 +58,9 @@ def test_load_nested_config(tmp_path: Path) -> None:
 
 def test_missing_required_key_raises(tmp_path: Path) -> None:
     data = inference_dict()
-    del data["run_id"]
+    del data["condition_id"]
     path = write_yaml(tmp_path / "c.yaml", data)
-    with pytest.raises(ConfigError, match="run_id"):
+    with pytest.raises(ConfigError, match="condition_id"):
         load_config(path, InferenceConfig)
 
 
@@ -75,7 +75,7 @@ def test_unknown_key_raises(tmp_path: Path) -> None:
 @pytest.mark.parametrize("where, key, value", [
     ([], "batch_size", "2"),                  # str for int
     ([], "batch_size", True),                 # bool is not an int
-    ([], "run_id", 7),                        # int for str
+    ([], "condition_id", 7),                  # int for str
     ([], "devices", "cpu"),                   # str for list
     (["model"], "revision", 0),               # an unquoted all-zero hash reads as int
     (["decoding"], "temperature", "hot"),     # str for float | None

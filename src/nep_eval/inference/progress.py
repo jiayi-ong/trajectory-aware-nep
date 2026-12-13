@@ -1,10 +1,15 @@
-"""Log lines and heartbeat progress lines (spec 7.7)."""
+"""Log lines, progress counts and the parent's wait loop for worker processes (spec 7.7, design 6.5.2)."""
 
+import multiprocessing.connection
 import time
+from datetime import datetime, timezone
+from multiprocessing.process import BaseProcess
 from pathlib import Path
 
+from tqdm import tqdm
+
 from nep_eval.anchors import ScheduledItem
-from nep_eval.config import InferenceConfig
+from nep_eval.inference.session import write_lock
 from nep_eval.inference.work import remaining_work
 from nep_eval.store import read_observations
 
@@ -15,32 +20,93 @@ def append_line(path: Path, line: str) -> None:
         f.write(line + "\n")
 
 
-def _progress_line(
-    config: InferenceConfig, run_dir: Path, schedule: list[ScheduledItem], segment_id: int, start: float
-) -> str:
-    """Builds one heartbeat line from the observation files.
+def progress_counts(run_dir: Path, schedule: list[ScheduledItem], max_attempts: int) -> dict[str, int]:
+    """Counts scheduled keys by state, over every session of the run.
 
-    Counts are over the whole run. A key counts as failed only if it has failed
-    records and no completed record. The rate uses completed records of this
-    segment only. A truncated tail from an in-progress write is ignored.
+    Each count is over (example_id, candidate_index) keys, not records. A key
+    counts as failed only if it has failed records and no completed record,
+    so a failed key that may still be retried is counted in both failed and
+    remaining. A truncated tail from a write in progress is ignored.
+
+    Args:
+        run_dir: The run folder.
+        schedule: The full schedule.
+        max_attempts: Maximum number of attempts per key, for remaining.
+
+    Returns:
+        A dict with the keys scheduled, completed, failed, skipped and remaining.
     """
     records, _ = read_observations(run_dir / "observations")
     completed = {(r["example_id"], r["candidate_index"]) for r in records if r["status"] == "completed"}
     skipped = {(r["example_id"], r["candidate_index"]) for r in records if r["status"] == "skipped"}
     failed = {(r["example_id"], r["candidate_index"]) for r in records if r["status"] == "failed"} - completed
-    remaining = len(remaining_work(schedule, records, config.max_attempts))
-    completed_this_segment = sum(1 for r in records if r["status"] == "completed" and r["segment_id"] == segment_id)
-    elapsed = time.perf_counter() - start
-    rate = completed_this_segment / elapsed if elapsed > 0 else 0.0
-    return (f"[progress] run={config.run_id} seg={segment_id} elapsed={elapsed:.1f}s "
-            f"scheduled={len(schedule)} completed={len(completed)} failed={len(failed)} "
-            f"skipped={len(skipped)} remaining={remaining} rate={rate:.3f} ex/s")
+    return {
+        "scheduled": len(schedule),
+        "completed": len(completed),
+        "failed": len(failed),
+        "skipped": len(skipped),
+        "remaining": len(remaining_work(schedule, records, max_attempts)),
+    }
 
 
-def emit_progress(
-    config: InferenceConfig, run_dir: Path, schedule: list[ScheduledItem], segment_id: int, start: float
+def progress_line(run_id: str, session_id: str, counts: dict[str, int], elapsed_s: float) -> str:
+    """Builds one progress line from progress_counts, for logs/progress.log.
+
+    No rate is shown: the counts cover every session of the run, so dividing
+    them by this session's elapsed time would overstate the rate on resume.
+    """
+    return (f"[progress] run={run_id} session={session_id} elapsed={elapsed_s:.1f}s "
+            f"scheduled={counts['scheduled']} completed={counts['completed']} failed={counts['failed']} "
+            f"skipped={counts['skipped']} remaining={counts['remaining']}")
+
+
+def wait_for_workers(
+    processes: list[BaseProcess],
+    run_dir: Path,
+    run_id: str,
+    session_id: str,
+    schedule: list[ScheduledItem],
+    max_attempts: int,
+    interval_s: float,
+    bar: tqdm,
 ) -> None:
-    """Prints one heartbeat line and appends it to logs/progress.log."""
-    line = _progress_line(config, run_dir, schedule, segment_id, start)
-    print(line, flush=True)
-    append_line(run_dir / "logs" / "progress.log", line)
+    """Waits for the worker processes, updating progress and the LOCK heartbeat (design 6.2, 6.5.2).
+
+    Every interval_s, and once more after the last worker exits, this sets
+    bar.n to completed + failed + skipped, refreshes the bar, refreshes LOCK
+    and appends a progress line to logs/progress.log. Only this parent
+    process writes LOCK; the workers never touch it.
+
+    Args:
+        processes: The started worker processes; processes[w] runs worker w.
+        run_dir: The run folder.
+        run_id: The run ID, for the progress line.
+        session_id: This session's ID, for LOCK and the progress line.
+        schedule: The full schedule.
+        max_attempts: Maximum number of attempts per key.
+        interval_s: Seconds between updates.
+        bar: A tqdm bar whose total is the number of scheduled keys.
+
+    Raises:
+        RuntimeError: After every worker has exited, naming each worker
+            whose exit code is not 0.
+    """
+    start = time.perf_counter()
+    while True:
+        running = [p for p in processes if p.is_alive()]
+        counts = progress_counts(run_dir, schedule, max_attempts)
+        bar.n = counts["completed"] + counts["failed"] + counts["skipped"]
+        bar.refresh()
+        write_lock(run_dir, session_id, datetime.now(timezone.utc))
+        append_line(run_dir / "logs" / "progress.log",
+                    progress_line(run_id, session_id, counts, time.perf_counter() - start))
+        if not running:
+            break
+        # Returns when a running worker exits or after interval_s, whichever comes first.
+        multiprocessing.connection.wait([p.sentinel for p in running], timeout=interval_s)
+
+    for process in processes:
+        process.join()
+    bad = [f"worker {w} exitcode={p.exitcode}" for w, p in enumerate(processes) if p.exitcode != 0]
+    if bad:
+        raise RuntimeError(f"inference workers failed: {bad}")
