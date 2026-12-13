@@ -104,19 +104,23 @@ A flip can then come from the change of examples rather than from the change of 
 
 `E_n = { i in S : available_follow_up(i) ≥ min_follow_up(n) }`
 
-`min_follow_up(n)` comes from one explicit table, read off each metric's evidence function. The letters in the table are each metric's own parameters, as resolved in the scoring config: the offset `h`, the stability length `k`, the window `W` and the horizon `H`. Here `W` is Future@W's window, not the weight matrix.
+`min_follow_up(n)` comes from one explicit table, read off each metric's evidence function. The letters in the table are each metric's own parameters, as resolved in the scoring config: the offset `h`, the stability length `k`, the window `W` and the horizon `H`. Here `W` is the window of Future@W and of the anticipation lead, not the weight matrix.
 
 | Metric (registry key) | `min_follow_up` |
 |---|---|
 | `exact_match` | `h` |
 | `stable_f1` | `k` |
-| `future_at_w` | `W + k − 1` |
+| `future_at_w`, `lead`, `lead_lines` | `W + k − 1` |
 | `durability`, `rollback_at_h`, `exact_within`, `line_burden` | `H` |
-| immediate metrics, which only look at the next state | `1` |
+| `survival`, `terminal_f1` | `1` |
+| every other metric (no row is censored) | `1` |
 
-Every scheduled example has at least one observed next state, so `E_n = S` for immediate metrics.
+Every scheduled example has at least one observed next state, so `E_n = S` for every metric whose threshold is `1`. Two of them need a note:
 
-[established, checked by a unit test] Each evidence function censors a row by comparing the available follow-up with a fixed threshold. It does not look at the prediction. So `E_n` is the same set in both arms. A unit test checks, on the CI fixture, that the table agrees with the `censored` statuses in every metric's evidence.
+- `survival` never gives a row the status `censored`: it right-censors each block's duration inside its `ok` rows, and its Kaplan–Meier estimate handles follow-up itself. So `E_n = S`, and the control does not align survival's follow-up.
+- `terminal_f1` has no censoring, but its reference is the last observed state, so its reference already depends on the trajectory (on how far it was observed).
+
+[design choice, checked by a unit test (Task 11)] For every metric whose rows can have the status `censored`, the evidence function gives that status by comparing the available follow-up with the threshold in the table. It does not look at the prediction. So `E_n` is the same set in both arms. The unit test checks, on the CI fixture, that the table agrees with the `censored` row statuses in every metric's evidence. It covers row statuses only, not survival's right-censoring inside `ok` rows.
 
 **The control.** Recompute the conventional difference on the examples that are in its own paired population, in the novel metric's paired population, and in `E_n`:
 
@@ -158,9 +162,9 @@ The control aligns the two restrictions that are shared by both arms: validity (
   - rollback at H needs predicted blocks that are present in the next state;
   - line burden needs predicted added lines.
 
-  These sets are arm-specific: they differ between the arms. There is no single set to restrict `c` to without making each arm's value depend on the other arm's predictions (`paired_tests.md`, section 3). So the control does not cover them. A flip between edit F1 and durability can still come from durability counting only the examples where each model proposed an edit.
+  These sets are arm-specific. `n_A` is pooled over the examples where arm A's prediction qualifies, and `n_B` over those where arm B's does, so no single set equals `n`'s population in both arms. One could restrict `c` to the examples where both arms qualify, for example where both proposed at least one block. But `n` never uses that set, so it would not put `c` on `n`'s examples, and it would add a further selection on both arms' outputs. So the control does not cover these restrictions. A flip between edit F1 and durability can still come from durability counting only the examples where each model proposed an edit.
 
-  Validity is different. It also depends on the predictions, but the set of examples valid in both arms is one set shared by the arms. That is why the control can intersect `I_n`, and does.
+  Validity is different. For a `valid` novel metric, `I_n` is the paired population that `n` itself is computed on, the same set in both arms (`paired_tests.md`, section 3). Restricting `c` to `I_n` puts `c` on the examples that `n` uses. That is why the control intersects `I_n`.
 - **Weighting.** Each metric is a ratio of sums with its own denominator. Even on the same examples, `c` and `n` weight them differently: for example by the number of predicted and reference blocks, or equally per example. The control aligns which examples count, not how much each counts. Weighting is part of each metric's definition, so a flip that survives the control can come from it.
 
 ## 6. Why rank correlation over a few conditions is descriptive only
@@ -223,7 +227,7 @@ Then two possible outcomes:
 ## 9. Assumptions
 
 - [assumption] Everything assumed in `paired_tests.md`, section 11.
-- [established, checked by a unit test on the CI fixture] Censoring depends only on the available follow-up, through the thresholds in the table of section 4.
+- [design choice, checked by a unit test (Task 11)] The `censored` row statuses depend only on the available follow-up, through the thresholds in the table of section 4. This covers row statuses only, not survival's right-censoring inside its `ok` rows.
 - [assumption] The sign of a resolved difference is correct (section 2).
 
 ## Where it is computed
