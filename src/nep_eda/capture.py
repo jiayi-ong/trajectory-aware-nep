@@ -5,6 +5,7 @@ partway through a line, and a **truncation** that loses the end (or the start) o
 restores it. Notebooks 08, 09 and 12 use these rules to keep capture defects apart from real edits.
 """
 import difflib
+from collections import Counter
 from collections.abc import Sequence
 
 
@@ -109,27 +110,37 @@ def _lost_lines(previous: str, text: str, side: str) -> list[str]:
     return lost[::-1] if side == "head" else lost
 
 
-def _restores(lost: list[str], text: str, restore_share: float) -> bool:
-    """Tells whether `text` holds at least `restore_share` of the lost lines again, in their order."""
+def _restores(lost: list[str], cut: str, text: str, restore_share: float) -> bool:
+    """Tells whether `text` holds at least `restore_share` of the lost lines again.
+
+    Two conditions, each on at least that share of the lost lines:
+    - `text` holds them in their order;
+    - `text` holds more copies of them than the cut state does. A line the cut state still holds elsewhere (a
+      closing brace, or a block that the file repeats) is not brought back by a state that merely keeps it.
+    """
     lines = [line for line in _lines(text) if line.strip()]
     blocks = difflib.SequenceMatcher(None, lost, lines, autojunk=False).get_matching_blocks()
-    return sum(block.size for block in blocks) >= restore_share * len(lost)
+    in_order = sum(block.size for block in blocks)
+    cut_counts = Counter(line for line in _lines(cut) if line.strip())
+    text_counts = Counter(lines)
+    added = sum(min(n, max(0, text_counts[line] - cut_counts[line])) for line, n in Counter(lost).items())
+    return min(in_order, added) >= restore_share * len(lost)
 
 
-def truncation_runs(texts: Sequence[str], side: str, min_lines: int, restore_share: float, max_k: int
-                    ) -> list[int | None]:
+def truncation_runs(texts: Sequence[str], side: str, min_lines: int, restore_share: float, max_k: int, *,
+                    require_signature: bool) -> list[int | None]:
     """Finds the snapshots of one stream that lost the end (or start) of the file until a later state restored it.
 
     The stream is read as states (runs of equal texts). A truncation starts at state i when, compared with state
     i - 1, it lacks at least `min_lines` non-blank lines at its end (`side` = "tail") or start ("head"). It is
-    confirmed when one of the next `max_k` states holds at least `restore_share` of those lines again, in order;
-    the first such state j ends the run, and states i .. j - 1 are truncated, with k = j - i.
+    confirmed when one of the next `max_k` states holds at least `restore_share` of those lines again, in order and
+    as copies that state i lacks; the first such state j ends the run, and states i .. j - 1 are truncated, with
+    k = j - i.
 
-    - k = 1: the next state restores the lost lines at once. A developer who deletes that many lines and types
-      them back exactly within one capture is rare, so the restore alone is taken as the evidence.
-    - k > 1: more time passes, so a deletion that the developer later undoes would look the same. The first state
-      of the run must also end mid-line (`ends_mid_line`; `starts_mid_line` for the head), as a cut by the capture
-      does and a deletion of whole lines does not.
+    A developer who deletes a block and undoes the deletion, at once or later, leaves the same pattern. So, with
+    `require_signature`, state i must also end mid-line relative to state i - 1 (`ends_mid_line`; `starts_mid_line`
+    for the head), as a cut by the capture does and a deletion of whole lines does not. Without it, every restored
+    cut counts; notebook 07 uses that only to size what the signature excludes.
 
     Args:
         texts: The texts of one stream, in order.
@@ -137,6 +148,7 @@ def truncation_runs(texts: Sequence[str], side: str, min_lines: int, restore_sha
         min_lines: The fewest non-blank lines that must be lost.
         restore_share: The smallest share of the lost lines that the restoring state must hold, in order.
         max_k: The most states a run may last.
+        require_signature: Whether the first state of a run must end (or start) mid-line.
 
     Returns:
         For each position, the k of the truncated run it belongs to, or None when it is not truncated.
@@ -150,9 +162,9 @@ def truncation_runs(texts: Sequence[str], side: str, min_lines: int, restore_sha
         if len(lost) < min_lines:
             continue
         for j in range(i + 1, min(i + max_k, len(states) - 1) + 1):
-            if _restores(lost, states[j], restore_share):
+            if _restores(lost, states[i], states[j], restore_share):
                 k = j - i
-                if k == 1 or signature(states[i], states[i - 1]):
+                if not require_signature or signature(states[i], states[i - 1]):
                     for s in range(i, j):
                         state_k[s] = state_k[s] if state_k[s] is not None else k
                 break
