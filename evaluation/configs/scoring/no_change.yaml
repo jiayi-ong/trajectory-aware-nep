@@ -1,0 +1,19 @@
+# Scoring config for the no-change baseline: the same metrics as example.yaml, with
+# the current file as the prediction. Only `predictions` differs from example.yaml.
+# The notebook applies the notebook's OVERRIDES to these values.
+predictions: no_change  # "model" or "no_change"
+parser: fenced_v1
+candidate_policy: first
+allow_incomplete_run: false  # true scores a model run that still has unfinished work
+metrics:
+  - {name: em_h1, key: exact_match, params: {h: 1}}
+  - {name: em_h2, key: exact_match, params: {h: 2}}
+  - {name: line_jaccard, key: line_jaccard, params: {}}
+  - {name: edit_f1, key: edit_f1, params: {}}
+  - {name: fir, key: fir, params: {}}
+  - {name: work_reduction, key: work_reduction, params: {}}
+  - {name: coverage, key: coverage, params: {}}
+  - {name: stable_f1_k3, key: stable_f1, params: {k: 3}}
+  - {name: future_at_w, key: future_at_w, params: {}}
+  - {name: durability, key: durability, params: {}}
+  - {name: rollback_at_h, key: rollback_at_h, params: {}}
