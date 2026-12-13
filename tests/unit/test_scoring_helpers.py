@@ -123,7 +123,7 @@ def _four_state_world() -> tuple[list[ScheduledItem], dict, dict, dict]:
 
 def test_examples_table_rows_and_dtypes() -> None:
     schedule, resolved, parsed, trajectories = _four_state_world()
-    table = examples_table("run", "scoring_v1-abcd1234", "cond", schedule, resolved, parsed, trajectories)
+    table = examples_table("run", "scoring_v1-abcd1234", "cond", "model", schedule, resolved, parsed, trajectories)
     assert list(table.columns) == list(EXAMPLE_COLUMNS)
     assert {c: str(t) for c, t in table.dtypes.items()} == EXAMPLE_COLUMNS
     assert_code_free(table, "examples")
@@ -138,9 +138,29 @@ def test_examples_table_rows_and_dtypes() -> None:
     assert not missing["is_valid"] and (table["n_ref_blocks"] >= 0).all()
 
 
+def test_no_change_tables_and_bad_predictions() -> None:
+    schedule, resolved, parsed, trajectories = _four_state_world()
+    table = examples_table("run", "sid", "no_change", "no_change", schedule, resolved, parsed, trajectories)
+    assert (table["generation_status"] == "baseline").all()
+    assert (table["context_length_used"] == table["context_length"]).all()
+    generation = ["attempts", "failure_reason", "stop_reason", "hit_max_new_tokens", "prompt_token_count",
+                  "generated_token_count", "n_dropped_diffs", "session_id", "worker_id", "batch_id",
+                  "batch_size", "batch_latency_s", "batch_duration_s", "gpu_peak_allocated_bytes",
+                  "gpu_peak_reserved_bytes"]
+    assert table[generation].isna().all().all()
+    assert list(table["parse_status"]) == [parsed[e][1] for e in table["example_id"]]
+    texts = texts_table("no_change", schedule, resolved, parsed)
+    assert texts["prompt_text"].isna().all() and texts["raw_output"].isna().all()
+    assert list(texts["predicted"].isna()) == [parsed[e][0] is None for e in texts["example_id"]]
+    with pytest.raises(ValueError, match="predictions"):
+        examples_table("run", "sid", "c", "oracle", schedule, resolved, parsed, trajectories)
+    with pytest.raises(ValueError, match="predictions"):
+        texts_table("oracle", schedule, resolved, parsed)
+
+
 def test_texts_table_columns() -> None:
     schedule, resolved, parsed, _ = _four_state_world()
-    table = texts_table(schedule, resolved, parsed)
+    table = texts_table("model", schedule, resolved, parsed)
     assert list(table.columns) == ["example_id", "prompt_text", "raw_output", "predicted"]
     assert table.iloc[0]["prompt_text"] == "PROMPT" and table.iloc[0]["predicted"] == "new text"
     assert table.iloc[1]["prompt_text"] == "PROMPT" and pd.isna(table.iloc[1]["raw_output"])
@@ -156,8 +176,8 @@ def test_schedule_hash_ignores_order_and_later_candidates() -> None:
 
 def _write(tmp_path: Path, cfg: ScoringConfig, out_dir: Path) -> None:
     schedule, resolved, parsed, trajectories = _four_state_world()
-    examples = examples_table("run", "sid", "cond", schedule, resolved, parsed, trajectories)
-    write_scored(out_dir, examples, {}, texts_table(schedule, resolved, parsed), cfg,
+    examples = examples_table("run", "sid", "cond", "model", schedule, resolved, parsed, trajectories)
+    write_scored(out_dir, examples, {}, texts_table("model", schedule, resolved, parsed), cfg,
                  {"identity": scoring_identity(cfg)})
 
 
@@ -190,11 +210,11 @@ def test_evidence_round_trip_preserves_pooled_values(tmp_path: Path, cfg: Scorin
         tables[key] = evidence_table(definition, inputs, resolve_params(definition, {}))
         evidence[key] = tables[key].assign(run_id="run", scoring_id="sid")
     schedule, resolved, parsed, trajectories = _four_state_world()
-    examples = examples_table("run", "sid", "cond", schedule, resolved, parsed, trajectories)
+    examples = examples_table("run", "sid", "cond", "model", schedule, resolved, parsed, trajectories)
     identity = {"metrics": [{"name": k, "key": k, "version": METRICS[k].version,
                              "params": resolve_params(METRICS[k], {})} for k in METRICS]}
     out = tmp_path / "scored"
-    write_scored(out, examples, evidence, texts_table(schedule, resolved, parsed), cfg,
+    write_scored(out, examples, evidence, texts_table("model", schedule, resolved, parsed), cfg,
                  {"identity": identity})
     stored = json.loads((out / "scoring_metadata.json").read_text(encoding="utf-8"))["identity"]["metrics"]
     stored_params = {m["name"]: m["params"] for m in stored}

@@ -37,6 +37,19 @@ _RECORD_FIELDS = (
 )
 
 
+# Columns filled from the generation, null for the no-change baseline.
+_GENERATION_COLUMNS = (
+    "attempts", "failure_reason", "context_length_used", "n_dropped_diffs",
+    *_RECORD_FIELDS, "gpu_peak_allocated_bytes", "gpu_peak_reserved_bytes",
+)
+
+
+def _check_predictions(predictions: str) -> None:
+    """Raises ValueError unless predictions is "model" or "no_change"."""
+    if predictions not in ("model", "no_change"):
+        raise ValueError(f"predictions={predictions!r} is not allowed; allowed: ['model', 'no_change']")
+
+
 def typed_table(rows: list[dict], columns: dict[str, str]) -> pd.DataFrame:
     """Builds a DataFrame with exactly the given columns and nullable dtypes."""
     for row in rows:
@@ -50,6 +63,7 @@ def examples_table(
     run_id: str,
     scoring_id: str,
     condition_id: str,
+    predictions: str,
     schedule: list[ScheduledItem],
     resolved: dict[Key, dict],
     parsed: dict[str, tuple[str | None, str, str | None]],
@@ -61,6 +75,9 @@ def examples_table(
         run_id: The run being scored.
         scoring_id: This scoring's ID.
         condition_id: The run's condition ID, or "no_change" for the baseline.
+        predictions: "model" or "no_change". For "no_change" every row has
+            generation_status "baseline" and null generation fields, so the
+            run's own generation failures do not appear as the baseline's.
         schedule: The run's schedule.
         resolved: resolve_items output.
         parsed: example_id -> (predicted, parse_status, parse_reason).
@@ -69,13 +86,15 @@ def examples_table(
 
     Returns:
         A table with exactly EXAMPLE_COLUMNS.
+
+    Raises:
+        ValueError: If predictions is not "model" or "no_change".
     """
+    _check_predictions(predictions)
     rows: list[dict] = []
     for item in schedule:
         if item.candidate_index != 0:
             continue
-        info = resolved[(item.example_id, item.candidate_index)]
-        record = info["record"]
         _, parse_status, parse_reason = parsed[item.example_id]
         row: dict = {
             "run_id": run_id, "scoring_id": scoring_id, "condition_id": condition_id,
@@ -85,11 +104,25 @@ def examples_table(
             "requested_context_cap": item.requested_context_cap,
             "context_length": item.context_length,
             "available_follow_up": item.available_follow_up,
-            "generation_status": info["generation_status"], "attempts": info["attempts"],
-            "failure_reason": info["failure_reason"],
             "parse_status": parse_status, "parse_reason": parse_reason,
             "is_valid": parse_status == "valid",
         }
+        # The reference edit is the step from the anchor to the next state.
+        trajectory = trajectories[item.trajectory_id]
+        current = trajectory.content(item.anchor_index)
+        target = trajectory.content(item.anchor_index + 1)
+        row["n_ref_blocks"] = len(extract_blocks(current, target))
+        row["work_needed"] = line_work(current, target)
+        if predictions == "no_change":
+            # No model ran: generation fields are null and the context is the scheduled one.
+            row.update({c: None for c in _GENERATION_COLUMNS})
+            row.update(generation_status="baseline", context_length_used=item.context_length)
+            rows.append(row)
+            continue
+        info = resolved[(item.example_id, item.candidate_index)]
+        record = info["record"]
+        row.update(generation_status=info["generation_status"], attempts=info["attempts"],
+                   failure_reason=info["failure_reason"])
         for field in _RECORD_FIELDS:
             row[field] = record[field] if record is not None else None
         row["context_length_used"] = record["context_length_used"] if record is not None else None
@@ -106,33 +139,35 @@ def examples_table(
         peak = (record["peak_memory"] if record is not None else None) or {}
         row["gpu_peak_allocated_bytes"] = peak.get("allocated_bytes")
         row["gpu_peak_reserved_bytes"] = peak.get("reserved_bytes")
-        # The reference edit is the step from the anchor to the next state.
-        trajectory = trajectories[item.trajectory_id]
-        current = trajectory.content(item.anchor_index)
-        target = trajectory.content(item.anchor_index + 1)
-        row["n_ref_blocks"] = len(extract_blocks(current, target))
-        row["work_needed"] = line_work(current, target)
         rows.append(row)
     return typed_table(rows, EXAMPLE_COLUMNS)
 
 
 def texts_table(
-    schedule: list[ScheduledItem], resolved: dict[Key, dict], parsed: dict
+    predictions: str, schedule: list[ScheduledItem], resolved: dict[Key, dict], parsed: dict
 ) -> pd.DataFrame:
     """Builds texts.parquet: the code-bearing prompt, raw output and prediction.
 
     A failed example shows the prompt of its last failed attempt and no output.
     A skipped or missing example has no prompt text.
 
+    For predictions == "no_change" there is no prompt or output: both are null.
+
     Returns:
         A table with columns example_id, prompt_text, raw_output, predicted.
+
+    Raises:
+        ValueError: If predictions is not "model" or "no_change".
     """
+    _check_predictions(predictions)
     rows: list[dict] = []
     for item in schedule:
         if item.candidate_index != 0:
             continue
-        info = resolved[(item.example_id, item.candidate_index)]
-        source = info["record"] or info["last_failed_record"]
+        source = None
+        if predictions == "model":
+            info = resolved[(item.example_id, item.candidate_index)]
+            source = info["record"] or info["last_failed_record"]
         rows.append({
             "example_id": item.example_id,
             "prompt_text": source["prompt_text"] if source else None,
