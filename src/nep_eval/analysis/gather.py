@@ -142,10 +142,18 @@ def metric_info(metadata: dict) -> dict[str, dict]:
     The params are re-resolved through resolve_params, so params that went
     through JSON still pool correctly. The direction, primary output, unit
     and population come from the current registry.
+
+    Raises:
+        ValueError: If a metric's stored version differs from the registry's,
+            so an older scoring is never re-pooled with newer code.
     """
     info: dict[str, dict] = {}
     for metric in metadata["identity"]["metrics"]:
         definition = METRICS[metric["key"]]
+        if metric["version"] != definition.version:
+            raise ValueError(
+                f"metric {metric['name']!r}: scored with version {metric['version']!r} but the "
+                f"registry now has {definition.version!r}; re-score before analysing")
         info[metric["name"]] = {
             "key": metric["key"], "version": metric["version"],
             "params": resolve_params(definition, metric["params"]),

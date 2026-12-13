@@ -145,3 +145,11 @@ def test_prepare_analysis_dir(tmp_path: Path) -> None:
     (other / "notes.txt").write_text("x")
     with pytest.raises(FileExistsError, match="notes.txt"):
         prepare_analysis_dir(other)
+
+
+def test_metric_info_refuses_changed_registry_version(root: Path) -> None:
+    index = scan_scored(root)
+    metadata = read_scoring_metadata(Path(index.iloc[0]["path"]))
+    metadata["identity"]["metrics"][0]["version"] = "old_version"
+    with pytest.raises(ValueError, match="edit_f1.*old_version"):
+        metric_info(metadata)
