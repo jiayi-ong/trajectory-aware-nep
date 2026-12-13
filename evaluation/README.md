@@ -175,7 +175,7 @@ Details of the settings:
 
 The statistics are explained, with worked examples, in `methods/paired_tests.md`, `methods/ranking_flips.md` and `methods/power_and_mde.md`.
 
-To read single examples, use `cases.ipynb`: set `SCORED_DIR`, `DATASET_PATH` and `EXAMPLE_ID` (taken from an analysis table).
+To read single examples, use `cases.ipynb`: set `SCORED_DIR` (replace its CI default with your scored folder), `DATASET_PATH` and `EXAMPLE_ID`. Unlike analysis, it reads `texts.parquet`, so the scored folder must include that file. Analysis tables hold no example-level rows, so take `EXAMPLE_ID` from the `example_id` column of the scored folder's `examples.parquet` or of one of its evidence tables. It has the form `<trajectory_id>:<anchor_index>`, for example `t1:3`.
 
 ## 6. Versioning rules
 
