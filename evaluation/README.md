@@ -148,7 +148,7 @@ Score the baseline with `configs/scoring/no_change.yaml` (`predictions: no_chang
 - coverage is 1.0;
 - the run need **not** be finished, because no generation is used. It still needs the run's schedule, which fixes the examples.
 
-Score the baseline once per run you want to compare it with.
+The baseline's predictions do not depend on the run's model, only on its schedule (and the dataset). So score the baseline once per schedule, with the same scoring config as the runs, not once per run. When several runs share a schedule (the same `schedule_hash`), select only one baseline in the analysis with `SELECT_IDS`. Two baselines of one schedule would collide on the label `no_change`, and a repeated arm only adds tests to the Holm family.
 
 ### Code-free and code-bearing files
 

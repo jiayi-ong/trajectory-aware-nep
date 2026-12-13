@@ -23,7 +23,7 @@ uv sync --extra hf --extra test       # also install torch and transformers
 uv run pytest -m "not hf"             # the CI suite; it must pass before you open a pull request
 ```
 
-The project targets Python 3.11 (`requires-python = ">=3.11,<3.12"`). Add dependencies in `pyproject.toml` and commit the updated `uv.lock`. Packages needed only by the model backend go in the `hf` extra, because scoring, analysis and tests must run without torch.
+The project supports Python 3.11 to 3.13 (`requires-python = ">=3.11,<3.14"`); GitHub CI runs on 3.11. Add dependencies in `pyproject.toml` and commit the updated `uv.lock`. Packages needed only by the model backend go in the `hf` extra, because scoring, analysis and tests must run without torch.
 
 ## Workflow
 
@@ -61,7 +61,7 @@ Before you push, run `uv run --with ruff ruff check --select F src tests`. It mu
 ## Changing methodology
 
 Results stay comparable only while the scoring rules are fixed. So:
-- **Version every rule change.** Changing the output parser, the diff and block policy or the match credit means a new name for the matching constant: `PARSER_VERSION` in `parsing.py`, `DIFF_VERSION` in `diffs.py` or `MATCH_VERSION` in `matching.py`. Keep the old name's behaviour reproducible, or record that it was retired. These versions go into `provenance.json`, and analysis refuses to compare conditions whose versions differ.
+- **Version every rule change.** Changing the output parser, the diff and block policy or the match credit means a new name for the matching constant: `PARSER_VERSION` in `parsing.py`, `DIFF_VERSION` in `diffs.py` or `MATCH_VERSION` in `matching.py`. Keep the old name's behaviour reproducible, or record that it was retired. These versions, and each metric's registry `version`, go into the `identity` block of `scoring_metadata.json`, so they are part of the scoring ID. Analysis refuses to compare conditions whose versions differ.
 - **New prompt formats get a new name.** Register a new template in `PROMPTS` in `prompts.py`. Don't change an existing one, because its name and version are part of every run fingerprint.
 - **Keep failures visible.** A metric must declare its eligible population and return `unavailable` (with a reason) or `censored` instead of crashing, guessing or dropping rows.
 - **Pool from counts.** Pooled metrics are recomputed from summed counts, including inside bootstrap replicates. Macro means are labelled as such.
@@ -74,10 +74,12 @@ Record each methodological decision in the design spec or a plan document. Label
 ## Common extensions
 
 - **A metric.**
-  - Add a module under `src/nep_eval/metrics/` with a per-example function and a pooled function that takes the examples table.
-  - Add its evidence columns in `scoring/columns.py` and `scoring/rows.py`.
-  - Register a `MetricSpec` with its population (`scheduled` or `valid`) in `analysis/specs.py`.
-  - Extend the fixture and the hand-derived expected values (see [Tests](#tests)).
+  - Add an evidence function and a pooled function under `src/nep_eval/metrics/`. The evidence function returns the rows of one `MetricInput`, each with the status `ok`, `censored` or `unavailable` and a reason. The pooled function turns an evidence table into named `PooledValue`s.
+  - Register a `MetricDefinition` in `METRICS` in `metrics/registry.py`: its evidence and pooled functions, its `version`, its population (`scheduled` or `valid`), direction, unit, primary output and default parameters. Add its key to `DOCUMENTED_KEYS` in `tests/unit/test_metric_registry.py` and define it in `docs/metric-definitions.md`.
+  - Add its censoring threshold to `MIN_FOLLOW_UP_RULES` in `analysis/flips.py`: the follow-up below which its evidence function gives a row the status `censored` (`1` if it never does). `tests/unit/test_analysis_paired.py` checks the rule against the evidence function.
+  - To score it, add a `{name, key, params}` entry to a scoring config (a copy of `evaluation/configs/scoring/example.yaml`).
+  - Extend the fixture and the hand-derived expected values in `tests/fixtures/expected_scores.yaml`, with each derivation in `tests/fixtures/expected_scores_derivation.md` (see [Tests](#tests)).
+  - A change to an existing metric's rule gets a new `version`. Analysis refuses a scored folder whose metric version differs from the registry's.
 - **A model backend.** Implement the `Generator` protocol from `generators/base.py`, add a branch to `build_generator` in `generators/__init__.py`, and import heavy dependencies lazily inside the backend's own module.
 - **An analysis step.** Write a small function in the matching `analysis/` module, unit-test it, and call it from its own cell in `evaluation/notebooks/analysis_v1.ipynb`. If that notebook's results have already been committed in an analysis, its code cells are frozen: put the change in a new `analysis_v2.ipynb` (see the versioning rules in [`evaluation/README.md`](evaluation/README.md#6-versioning-rules)).
 
@@ -103,10 +105,10 @@ Record each methodological decision in the design spec or a plan document. Label
 
 ## Data and outputs
 
-- Don't commit datasets, model weights, credentials or generated outputs. Template defaults write only under `outputs/ci/`, which is gitignored. Never commit `runs/`, `texts.parquet` or an executed `cases.ipynb`: they hold code.
+- Don't commit datasets, model weights, credentials or generated outputs. Template defaults write only under `outputs/ci/`, which is gitignored. Never commit `runs/`, `texts.parquet` or an executed `cases.ipynb`: they hold code. `.gitignore` ignores every folder named `runs/` or `scored/` and every `texts.parquet`, wherever they are.
 - Raw and processed datasets live in `data/` (`data/raw/`, `data/processed/`), which is gitignored.
 - The only data in the repository is the small simulated fixture under `tests/`, plus small aggregate CSVs in `eda/results/` and `data_engineering/results/`. These hold counts, distributions and summary statistics only: no code text and no raw developer or user IDs.
-- Seed every source of randomness explicitly through config (`generation_seed`, `bootstrap_seed`), and keep data, generation and resampling randomness separate.
+- Seed every source of randomness explicitly, through the inference config (`generation_seed`) or the analysis notebook's settings (`BOOTSTRAP_SEED`), and keep data, generation and resampling randomness separate.
 
 ## Commit messages
 

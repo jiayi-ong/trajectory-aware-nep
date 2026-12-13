@@ -55,11 +55,11 @@ The tables below list metrics 1–5 of [`docs/project-context.md`](docs/project-
 | 4 | False-intervention rate | share of no-edit targets where the model proposes an edit | valid predictions with no reference edit |
 | 5 | Work reduction | `1 − Σ remaining work / Σ needed work` | valid predictions whose target has an edit |
 
-Edit blocks come from a versioned line diff (`diff_v1`). They are matched one-to-one with the credit `q = L · C · O`: location, content (exact LCS) and operation (`match_v1`). Outputs are parsed with `fenced_v1`. Changing any of these changes the versioned name recorded in provenance.
+Edit blocks come from a versioned line diff (`diff_v1`). They are matched one-to-one with the credit `q = L · C · O`: location, content (exact LCS) and operation (`match_v1`). Outputs are parsed with `fenced_v1`. Changing any of these changes the versioned name recorded in each scored folder's `scoring_metadata.json`.
 
 ## Installation
 
-You need Python 3.11 and [uv](https://docs.astral.sh/uv/).
+You need Python 3.11 to 3.13 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone <repository-url>
@@ -94,8 +94,8 @@ src/nep_eval/          # reusable, tested logic
   matching.py  metrics/                            # block matching and the metrics
   generators/          # generator protocol, dummy and Hugging Face causal backends
   inference/           # run directory, sessions, work accounting, workers
-  scoring/             # status resolution, per-example rows, output tables
-  analysis/            # gathering and checks, bootstrap, paired tests, flips, power, tables, figures
+  scoring/             # status resolution, parsing, metric inputs, output tables, the scored folder
+  analysis/            # gathering and checks, descriptive tables, paired tests, flips, power, output checks
 src/nep_data/          # placeholder: stable data-transformation package
 evaluation/            # the pipeline: notebooks/, configs/, methods/, analyses/ (see evaluation/README.md)
 tests/                 # unit/, integration/, fixtures/ with hand-derived expected scores
@@ -117,9 +117,9 @@ The end-to-end tests run the three notebooks on six simulated trajectories from 
 
 ## Reproducibility
 
-- Every stage saves its resolved config. Processed and analysis directories also save a `provenance.json`: git commit and dirty flag, Python, platform and package versions. In a run, each line of `sessions.jsonl` holds the same provenance with the runtime settings of that session, and `workers/` records each worker's device, model and library details.
+- Every stage saves its resolved config or settings, and the provenance: git commit, Python, platform and package versions. A run saves it in `run_metadata.json`, a scored folder in `scoring_metadata.json`, and an analysis in `metadata.json` (its settings in `settings.json`). In a run, each line of `sessions.jsonl` holds the same provenance with the runtime settings of that session, and `workers/` records each worker's device, model and library details. Commit code changes before running a stage: the commit identifies the code only if all of it was committed.
 - A run's fingerprint hashes every input that determines model outputs: the condition ID, dataset and manifest checksums, schedule, prompt version, model (including quantization), decoding and budgets. A resume with different inputs raises.
-- Randomness has separate, recorded seeds: `generation_seed`, from which sampling derives one seed per request so sampled output doesn't depend on batching or resume, and `bootstrap_seed`.
+- Randomness has separate, recorded seeds: `generation_seed` in the inference config, from which sampling derives one seed per request so sampled output doesn't depend on batching or resume, and `BOOTSTRAP_SEED`, a setting of the analysis notebook saved in `settings.json`.
 - Exact reproducibility across different hardware or software is not claimed.
 
 ## Scope and limitations
