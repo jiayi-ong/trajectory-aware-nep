@@ -1,0 +1,129 @@
+"""Descriptive tables: pooled values, statuses, breakdowns and rankings (design 6.7.5).
+
+These tables carry no intervals or tests. Breakdown cells are not clusters, so
+a cell's value is a plain pooled value.
+"""
+
+import itertools
+
+import pandas as pd
+from scipy.stats import kendalltau
+
+from nep_eval.metrics.registry import METRICS
+
+
+def _pool(table: pd.DataFrame, metric: dict) -> dict:
+    """Pools one evidence table with the registry pool of the metric's key."""
+    return METRICS[metric["key"]].pool(table, metric["params"])
+
+
+def _float(value: float | None) -> float:
+    """Turns an unavailable value (None) into NaN."""
+    return float("nan") if value is None else float(value)
+
+
+def pooled_table(evidence: dict[str, dict[str, pd.DataFrame]], info: dict[str, dict]) -> pd.DataFrame:
+    """Pools every output of every metric for every condition.
+
+    Args:
+        evidence: label -> metric name -> evidence table.
+        info: metric name -> metric_info entry.
+
+    Returns:
+        One row per label, metric and output, with the numerator, denominator,
+        number eligible and the reason when unavailable.
+    """
+    rows = []
+    for label, tables in evidence.items():
+        for name, table in tables.items():
+            for output, pooled in _pool(table, info[name]).items():
+                rows.append({
+                    "label": label, "metric_name": name, "output": output,
+                    "primary": output == info[name]["primary"], "value": _float(pooled.value),
+                    "numerator": pooled.numerator, "denominator": pooled.denominator,
+                    "n_eligible": pooled.n_eligible, "reason": pooled.reason})
+    return pd.DataFrame(rows, columns=["label", "metric_name", "output", "primary", "value",
+                                       "numerator", "denominator", "n_eligible", "reason"])
+
+
+def status_table(evidence: dict[str, dict[str, pd.DataFrame]]) -> pd.DataFrame:
+    """Counts evidence rows by status (ok, censored, unavailable) per label and metric."""
+    rows = []
+    for label, tables in evidence.items():
+        for name, table in tables.items():
+            counts = table["status"].value_counts()
+            rows.append({"label": label, "metric_name": name,
+                         **{s: int(counts.get(s, 0)) for s in ("ok", "censored", "unavailable")}})
+    return pd.DataFrame(rows, columns=["label", "metric_name", "ok", "censored", "unavailable"])
+
+
+def breakdown_table(
+    examples: dict[str, pd.DataFrame],
+    evidence: dict[str, dict[str, pd.DataFrame]],
+    info: dict[str, dict],
+    by: str,
+    work_bins: list[float],
+) -> pd.DataFrame:
+    """Pools each metric's primary output within each cell of `by`.
+
+    Args:
+        examples: label -> examples table.
+        evidence: label -> metric name -> evidence table.
+        info: metric name -> metric_info entry.
+        by: An examples column (such as "language" or "context_length"), or
+            "work_bin", which cuts work_needed with pd.cut(..., work_bins, right=False).
+        work_bins: Bin edges for "work_bin".
+
+    Returns:
+        One row per label, cell and metric. Evidence rows join to their cell
+        by example_id. The cells are descriptive only: they are not clusters.
+    """
+    rows = []
+    for label, table in examples.items():
+        if by == "work_bin":
+            cells = pd.cut(table["work_needed"].astype(float), work_bins, right=False)
+        else:
+            cells = table[by]
+        cell_of = pd.Series(cells.astype(object).values, index=table["example_id"].values)
+        cell_of = cell_of.dropna().map(str)
+        for name, evidence_rows in evidence[label].items():
+            row_cells = evidence_rows["example_id"].map(cell_of)
+            for cell in sorted(cell_of.unique()):
+                pooled = _pool(evidence_rows[row_cells == cell], info[name])[info[name]["primary"]]
+                rows.append({"label": label, "by": by, "cell": cell, "metric_name": name,
+                             "value": _float(pooled.value), "n_eligible": pooled.n_eligible})
+    return pd.DataFrame(rows, columns=["label", "by", "cell", "metric_name", "value", "n_eligible"])
+
+
+def rank_table(pooled: pd.DataFrame, info: dict[str, dict], metric_names: list[str]) -> pd.DataFrame:
+    """Ranks conditions per metric by the primary output; rank 1 is best.
+
+    A "lower" metric ranks the smallest value first. Ties take the average
+    rank. An unavailable value, a missing label and a metric with direction
+    "descriptive" (no better or worse, R11) give NaN.
+
+    Returns:
+        A table with one row per label and one column per metric name.
+    """
+    primary = pooled[pooled["primary"]]
+    values = primary.pivot(index="label", columns="metric_name", values="value")
+    ranks = pd.DataFrame(index=pooled["label"].drop_duplicates().values, columns=metric_names, dtype=float)
+    for name in metric_names:
+        direction = info[name]["direction"]
+        if direction == "descriptive" or name not in values.columns:
+            continue
+        ranks[name] = values[name].rank(ascending=(direction == "lower"), method="average")
+    return ranks
+
+
+def kendall_tau_table(ranks: pd.DataFrame) -> pd.DataFrame:
+    """Kendall's tau between every two metrics' rankings, over the labels ranked by both.
+
+    The value is NaN when fewer than two labels are ranked by both metrics.
+    """
+    tau = pd.DataFrame(float("nan"), index=ranks.columns, columns=ranks.columns)
+    for a, b in itertools.product(ranks.columns, repeat=2):
+        shared = ranks[[a, b]].dropna() if a != b else ranks[a].dropna()
+        if len(shared) >= 2:
+            tau.loc[a, b] = kendalltau(shared if a == b else shared[a], shared if a == b else shared[b]).statistic
+    return tau
