@@ -33,14 +33,3 @@ extra:
   pool_developers: 800
   sample_developers: 114
   mc_replicates: 400
-  heterogeneity:
-  - 0.0
-  - 0.5
-  - 1.0
-  heterogeneity_developers: 120
-  heterogeneity_metrics:
-  - edit_f1
-  - fir
-  - stable_f1
-  - durability
-  - line_burden

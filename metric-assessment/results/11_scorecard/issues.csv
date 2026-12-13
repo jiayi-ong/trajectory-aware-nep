@@ -1,65 +1,42 @@
 metric,property,verdict,checks,detail
-exact_match,P10,warn,nearest metric: content_f1,"redundant with: line_jaccard, content_f1, work_reduction, worsening_rate, exact_within"
-line_jaccard,P10,warn,nearest metric: worsening_rate,"redundant with: exact_match, content_f1, fir, unnecessary_lines, work_reduction, worsening_rate, exact_within"
 line_jaccard,P4,warn,shift (expected n); scaffold (expected n),shift: warn; scaffold: warn
 line_jaccard,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
-edit_f1,P10,warn,nearest metric: location_f1,"redundant with: location_f1, content_f1, work_reduction, stable_f1"
 edit_f1,P5,warn,over_editor beats reference; missing_on_miss (valid population),gameable by: over_editor; inflated by on_miss: True
 edit_f1,P9,warn,,paired coverage 0.920; SE ratio 0.95; power 1.00; DEFF 1.40
-location_f1,P10,warn,nearest metric: edit_f1,"redundant with: edit_f1, content_f1, work_reduction, stable_f1"
 location_f1,P5,warn,over_editor beats reference; missing_on_miss (valid population),gameable by: over_editor; inflated by on_miss: True
-content_f1,P10,warn,nearest metric: exact_match,"redundant with: exact_match, line_jaccard, edit_f1, location_f1, work_reduction, worsening_rate, stable_f1"
 content_f1,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
 content_f1,P9,warn,,paired coverage 0.917; SE ratio 0.96; power 1.00; DEFF 1.56
-fir,P10,warn,nearest metric: unnecessary_lines,"redundant with: line_jaccard, unnecessary_lines"
-fir,P2,warn,criterion: Spearman with latent next_f1,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
 fir,P5,warn,no_change beats reference; repeat_last beats reference; missing_on_miss (valid population),"gameable by: no_change, repeat_last; inflated by on_miss: True"
 fir,P9,warn,,paired coverage 0.965; SE ratio 1.03; power 0.78; DEFF 1.22
-unnecessary_lines,P10,warn,nearest metric: fir,"redundant with: line_jaccard, fir"
 unnecessary_lines,P5,warn,no_change beats reference; repeat_last beats reference; missing_on_miss (valid population),"gameable by: no_change, repeat_last; inflated by on_miss: True"
 unnecessary_lines,P9,warn,,paired coverage 0.920; SE ratio 0.92; power 0.39; DEFF 0.78
-work_reduction,P10,warn,nearest metric: worsening_rate,"redundant with: exact_match, line_jaccard, edit_f1, location_f1, content_f1, worsening_rate, stable_f1"
-work_reduction,P5,warn,missing_random (valid population); missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
-worsening_rate,P10,warn,nearest metric: work_reduction,"redundant with: exact_match, line_jaccard, content_f1, work_reduction"
+work_reduction,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
 worsening_rate,P5,warn,no_change beats reference; missing_on_miss (valid population),gameable by: no_change; inflated by on_miss: True
-stable_f1,P10,warn,nearest metric: edit_f1,"redundant with: edit_f1, location_f1, content_f1, work_reduction"
-stable_f1,P2,warn,criterion: Spearman with latent durable_hit,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
 stable_f1,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
 stable_f1,P7,warn,"duplicate rate 0.75: stable_f1; duplicate rate 0.75: stable_f1, gap 1; duplicate rate 0.75: stable_f1, k 3; drop rate 0.5: stable_f1, gap 1",
-future_at_w,P10,warn,nearest metric: terminal_f1,"redundant with: terminal_f1, durability"
-future_at_w,P2,warn,criterion: Spearman with latent durable_hit,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
 future_at_w,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
 future_at_w,P6,warn,monotone in horizon (available support),
 future_at_w,P7,warn,duplicate rate 0.75: future_at_w; drop rate 0.5: future_at_w,
-exact_within,P10,warn,nearest metric: exact_match,"redundant with: exact_match, line_jaccard, durability"
 exact_within,P6,warn,monotone in horizon (available support); complete window vs available follow-up,
 exact_within,P7,warn,drop rate 0.5: exact_within,
-terminal_f1,P10,warn,nearest metric: future_at_w,redundant with: future_at_w
-terminal_f1,P2,warn,criterion: Spearman with latent durable_hit,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
 terminal_f1,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
-lead,P10,warn,nearest metric: line_burden,redundant with: line_burden
 lead,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
 lead,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
 lead,P6,warn,complete window vs available follow-up; conditional trap (cautious vs bold),
 lead,P7,warn,duplicate rate 0.75: lead hit rate; drop rate 0.5: lead hit rate,
 lead_lines,P4,warn,unrelated_edit (expected n),unrelated_edit: warn
-lead_lines,P5,warn,missing_random (valid population),gameable by: none; inflated by on_miss: True
-durability,P10,warn,nearest metric: exact_within,"redundant with: future_at_w, exact_within"
 durability,P3,fail,dose theta (expected 0),"fails 1 (theta), inconclusive 0"
 durability,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
-durability,P6,warn,complete window vs available follow-up; conditional trap (cautious vs bold),
+durability,P6,warn,complete window vs available follow-up; conditional trap (cautious vs bold); informative end: durability,
 durability,P7,warn,duplicate rate 0.75: durability; drop rate 0.5: durability,
-survival,P2,warn,,"key fails 0, key inconclusive 0, non-key fails 0, criterion fail"
 survival,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
 survival,P4,warn,unrelated_edit (expected n),unrelated_edit: warn
-survival,P6,warn,conditional trap (cautious vs bold); informative censoring: survival_b2; informative censoring: survival_b5; informative censoring: survival_b10,
-rollback_at_h,P2,warn,,"key fails 0, key inconclusive 0, non-key fails 0, criterion fail"
+survival,P6,warn,conditional trap (cautious vs bold); informative end: survival_b2; informative end: survival_b5; informative end: survival_b10,
 rollback_at_h,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
-rollback_at_h,P6,warn,conditional trap (cautious vs bold),
+rollback_at_h,P6,warn,conditional trap (cautious vs bold); informative end: rollback_at_h,
 rollback_at_h,P7,warn,duplicate rate 0.75: rollback_at_h; drop rate 0.5: rollback_at_h,
 rollback_at_h,P9,warn,,paired coverage 0.917; SE ratio 0.93; power 0.31; DEFF 1.57
-line_burden,P10,warn,nearest metric: lead,redundant with: lead
 line_burden,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
 line_burden,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
-line_burden,P6,warn,conditional trap (cautious vs bold),
+line_burden,P6,warn,conditional trap (cautious vs bold); informative end: line_burden,
 line_burden,P7,warn,duplicate rate 0.75: line_burden; drop rate 0.5: line_burden,

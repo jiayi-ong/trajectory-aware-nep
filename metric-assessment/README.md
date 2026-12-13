@@ -7,11 +7,11 @@ This area tests the **metrics themselves** before they are used to score real ne
 - cannot be won by a trivial strategy;
 - handles short traces and missing outputs honestly;
 - can be estimated from about 114 developers;
-- adds information beyond the other metrics.
+- changes how models compare, compared with immediate next-edit accuracy, and for the right reason.
 
-The grounding is [`docs/nep-evaluation.md`](../docs/nep-evaluation.md).
+The last point is the research question, *does measuring persistence change how models compare?*, asked of the metrics. The grounding is [`docs/nep-evaluation.md`](../docs/nep-evaluation.md).
 
-Every test runs on **simulated** trajectories, where the true answer is known by construction (`src/nep_assess/simulation/`). Every verdict is therefore conditional on the simulator's generative model. The verdicts are evidence for choosing and interpreting metrics; the effects they point to still need to be checked on DECODE.
+Every test runs on **simulated** trajectories, where the true answer is known by construction. How the simulator works, how to configure it, and what it cannot represent are in [`docs/simulation.md`](../docs/simulation.md). Every verdict is therefore conditional on the simulator's generative model. The verdicts are evidence for choosing and interpreting metrics; the effects they point to still need to be checked on DECODE.
 
 ## Layout
 
@@ -28,15 +28,15 @@ Every test runs on **simulated** trajectories, where the true answer is known by
 |---|---|---|---|
 | `00_simulator_check` | (P0) | Is the simulator reproducible, and calibrated to DECODE's published shape? | 3 |
 | `01_P1_definitions` | P1 definitions | Does every metric give the hand-computed value on 35 edge cases? | 6, 7.7, 14 |
-| `02_P2_construct_validity` | P2 construct validity | Does each metric separate policies that differ in its construct, in the declared direction, and rank policies like its latent truth? | 4 |
+| `02_P2_construct_validity` | P2 construct validity | Does each metric separate policies that differ in its construct, in the declared direction? | 4 |
 | `03_P3_sensitivity` | P3 sensitivity | Does it respond to a graded change in skill, monotonically, and stay blind to changes it should ignore? | 4 |
 | `04_P4_nuisance` | P4 nuisance invariance | Is it unchanged by unrelated code, shifted line numbers and unrelated later edits? | 4, 5 |
-| `05_P5_degenerate` | P5 degenerate strategies, missing outputs | Can a do-nothing or over-editing strategy beat a skilled model? Do invalid outputs bias it? | 6, 11 |
-| `06_P6_horizon` | P6 horizon and censoring | Does it behave sensibly as the horizon grows? Does it handle short traces and conditional populations honestly? Is Kaplan–Meier biased? | 7.4–7.7 |
+| `05_P5_degenerate` | P5 degenerate strategies, missing outputs | Can a do-nothing or over-editing strategy beat a skilled model? Do missing outputs, when they are the wrong ones, flatter it? | 6, 11 |
+| `06_P6_horizon` | P6 horizon and censoring | Does it behave sensibly as the horizon grows? Does it handle short traces and conditional populations honestly? Does the way traces end bias it? | 7.4–7.7 |
 | `07_P7_capture` | P7 capture and clock | Does it depend on how often snapshots were captured? | 3, 11 |
 | `08_P8_retention_alignment` | P8 retention alignment | Does the text rule `retention_v1` agree with the latent truth? | 7.3, 14 |
 | `09_P9_estimability` | P9 estimability | Are its cluster-bootstrap intervals honest at 114 developers? How large is its design effect, and how much power does it have? | 3, 9, 13 |
-| `10_P10_redundancy` | P10 redundancy | Does it rank model pairs like another metric? Where do metrics disagree? | 9 |
+| `10_P10_persistence_rankings` | P10 persistence and rankings | Does it rank models differently from joint edit F1, and for the right reason? Which metrics duplicate each other? | 9 |
 | `11_scorecard` | all | Collects every verdict into a metric × property table. | |
 
 ## Running
@@ -52,19 +52,17 @@ PYTHONUTF8=1 uv run --with nbclient --with ipykernel jupyter-execute --inplace m
 | Notebook | Runtime |
 |---|---|
 | 00, 01, 11 | under 1 minute |
-| 06, 08 | 1–2 minutes |
-| 04, 05, 07, 10 | 3–6 minutes |
-| 03, 09 | about 10 minutes |
-| 02 | about 14 minutes |
+| 08 | 1–2 minutes |
+| 04, 05, 07 | 3–6 minutes |
+| 03, 06 | 8–9 minutes |
+| 02, 09 | about 11 minutes |
+| 10 | about 25 minutes |
 
-**Follow-up cells.** Some notebooks end with a follow-up section marked *added after the first run*. It investigates a result that the declared rules did not anticipate:
+**Rules set with results in view.** Most decision rules were declared before a notebook first ran. The exceptions say so where they apply:
 
-- 03: a population check;
-- 05 and 06: a re-test of bias over 20 draws;
-- 06: a corrected common support;
-- 10: a second policy space.
-
-Each says what changed and why. Where a follow-up changes a verdict, the notebook states the rule it applied.
+- 03: a follow-up population check, *added after the first run*, investigates a result the declared rules did not anticipate;
+- 06: the censoring rules were set with an exploratory run of the same mechanisms in view;
+- 10: the expected signs were written with the results of notebooks 02–09 in view.
 
 ## Configuration
 
@@ -117,8 +115,8 @@ Each notebook writes `results/NN_<topic>/summary.csv`. It has one row per check,
 | `config` | `AssessmentConfig`, `load_config`, `load_scenarios`, `start_run`, `save_summary` |
 | `evaluate` | `run_metric(s)`: evidence table and pooled values of registry metrics; `pooled_frame` |
 | `cases` | the 35 hand-built edge cases of P1 (also used by the unit tests) |
-| `simulation/` | `seeding`, `codegen` (generated Python-like files), `units` (latent edit units), `developer` (scenarios, the developer process), `policies` (prediction policies and presets), `truth` (latent ground truth), `transforms` (nuisance and capture transforms), `generate` (datasets) |
-| `stats/` | `bootstrap` (fast cluster bootstrap for ratios of sums), `inference` (equivalence, Wilson, design effect, power, jackknife), `compare` (paired estimates) |
+| `simulation/` | `seeding`, `codegen` (generated Python-like files), `units` (latent edit units), `developer` (scenarios, the developer process), `policies` (prediction policies and presets), `truth` (latent ground truth), `transforms` (nuisance and capture transforms), `generate` (datasets). Documented in `docs/simulation.md`. |
+| `stats/` | `bootstrap` (fast cluster bootstrap for ratios of sums), `inference` (verdict rules, equivalence, Wilson, design effect, power), `compare` (replicates on shared developer weights, for paired differences) |
 | `plotting` | the shared figure style |
 
 The metrics are in `src/nep_eval/metrics/` (`registry.py` lists all 20), and the retention rule is in `src/nep_eval/retention.py`. Tests are in `tests/unit/` (`test_simulation.py`, `test_assess_stats.py`, `test_cases.py`, `test_metric*.py`).
@@ -138,3 +136,4 @@ Each `findings/NN_<topic>.md` keeps what was observed separate from what it is t
 - No notebook reads another notebook's output, except `11_scorecard`, which only reads `summary.csv` files.
 - Commit the source a notebook uses before executing it, so `provenance.json` names a commit that reproduces the run.
 - A helper moves into `src/nep_assess/` only with a unit test, and only once more than one notebook needs it, or it is research logic that must be tested.
+- No multiplicity correction is applied. Each verdict stands for one declared check, and a metric meets 10 to 30 checks across the notebooks. A few inconclusive results (warns) are therefore expected by chance alone. A single warn is a prompt to read the notebook, not a finding.

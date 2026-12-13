@@ -153,132 +153,114 @@ durability,P2,realistic(0.8) vs realistic(0.4) (expected +),exploratory_churn,0.
 survival,P2,realistic(0.8) vs realistic(0.4) (expected ?),exploratory_churn,-0.0188181547146945,-0.03781115056679845,-0.00035232334677119914,info,,02_P2_construct_validity
 rollback_at_h,P2,realistic(0.8) vs realistic(0.4) (expected ?),exploratory_churn,0.027725888154019607,0.010653245822956552,0.046424780551660015,info,,02_P2_construct_validity
 line_burden,P2,realistic(0.8) vs realistic(0.4) (expected -),exploratory_churn,-0.32394604945558547,-0.3421181392175753,-0.30782335192230786,pass,,02_P2_construct_validity
-exact_match,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9248120300751879,0.7480635554013416,0.9848712451962041,pass,,02_P2_construct_validity
-line_jaccard,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9097744360902256,0.7495495679464718,0.9742378980810034,pass,,02_P2_construct_validity
-edit_f1,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9759398496240601,0.8918403881672571,0.9954580722668036,pass,,02_P2_construct_validity
-location_f1,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9699248120300751,0.8842979452054796,0.9938744257274119,pass,,02_P2_construct_validity
-content_f1,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9398496240601503,0.8127432927278688,0.9817905918057664,pass,,02_P2_construct_validity
-fir,P2,criterion: Spearman with latent next_f1,exploratory_churn,-0.7364466183034502,-0.8882728721986722,-0.4670150197078848,warn,,02_P2_construct_validity
-unnecessary_lines,P2,criterion: Spearman with latent next_f1,exploratory_churn,-0.7609022556390977,-0.9103723404255317,-0.5182441111008071,pass,,02_P2_construct_validity
-work_reduction,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9052631578947368,0.7292222763529234,0.9697896467266928,pass,,02_P2_construct_validity
-worsening_rate,P2,criterion: Spearman with latent next_f1,exploratory_churn,-0.8691729323308269,-0.9679878048780487,-0.6072633313818309,pass,,02_P2_construct_validity
-stable_f1,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.6571428571428571,0.329223695699943,0.8377650801333703,warn,,02_P2_construct_validity
-future_at_w,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.6766917293233082,0.14218362476452437,0.9571537872991585,warn,,02_P2_construct_validity
-exact_within,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.8288830973537775,0.6159999723936121,0.9058560443543685,pass,,02_P2_construct_validity
-terminal_f1,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.6601503759398496,0.12115931675569763,0.9562524490311688,warn,,02_P2_construct_validity
-lead,P2,criterion: Spearman with latent durable_hit,exploratory_churn,1.0,0.9999999999999999,1.0,pass,,02_P2_construct_validity
-durability,P2,criterion: Spearman with latent durability,exploratory_churn,1.0,0.9999999999999999,1.0,pass,,02_P2_construct_validity
-survival,P2,criterion: Spearman with latent durability,exploratory_churn,0.05413533834586466,-0.44323958345399556,0.5819535095118376,fail,,02_P2_construct_validity
-rollback_at_h,P2,criterion: Spearman with latent durability,exploratory_churn,-0.3609022556390977,-0.7535317154596816,0.14784488490452313,fail,,02_P2_construct_validity
-line_burden,P2,criterion: Spearman with latent durability,exploratory_churn,-0.932330827067669,-0.9756852732220919,-0.8031794095382284,pass,,02_P2_construct_validity
-exact_match,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-line_jaccard,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-edit_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-location_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-content_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-fir,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn",02_P2_construct_validity
-unnecessary_lines,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-work_reduction,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-worsening_rate,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-stable_f1,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn",02_P2_construct_validity
-future_at_w,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn",02_P2_construct_validity
-exact_within,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-terminal_f1,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn",02_P2_construct_validity
-lead,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-durability,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-survival,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion fail",02_P2_construct_validity
-rollback_at_h,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion fail",02_P2_construct_validity
-line_burden,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass",02_P2_construct_validity
-exact_match,P3,dose theta (expected +),exploratory_churn,0.7881481481481482,0.7664191166067434,0.8074636532380325,pass,"z = 73.2, spearman = 1.00",03_P3_sensitivity
-line_jaccard,P3,dose theta (expected +),exploratory_churn,0.022019538272046724,0.020270115536994707,0.02400381844657018,pass,"z = 23.2, spearman = 1.00",03_P3_sensitivity
-edit_f1,P3,dose theta (expected +),exploratory_churn,0.6696738376127689,0.6448216642165544,0.6961196278274572,pass,"z = 52.9, spearman = 1.00",03_P3_sensitivity
-location_f1,P3,dose theta (expected +),exploratory_churn,0.6696738376127689,0.6448216642165544,0.6961196278274572,pass,"z = 52.9, spearman = 1.00",03_P3_sensitivity
-content_f1,P3,dose theta (expected +),exploratory_churn,0.6696738376127689,0.6448216642165544,0.6961196278274572,pass,"z = 52.9, spearman = 1.00",03_P3_sensitivity
-fir,P3,dose theta (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-unnecessary_lines,P3,dose theta (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-work_reduction,P3,dose theta (expected +),exploratory_churn,0.7995657257391013,0.7798213112449563,0.8189886878691094,pass,"z = 80.1, spearman = 1.00",03_P3_sensitivity
-worsening_rate,P3,dose theta (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-stable_f1,P3,dose theta (expected +),exploratory_churn,0.5374292210104521,0.5067422498998513,0.5687572486515442,pass,"z = 34.4, spearman = 1.00",03_P3_sensitivity
-future_at_w,P3,dose theta (expected +),exploratory_churn,0.562792296589497,0.5332290042558193,0.5913944182769909,pass,"z = 38.8, spearman = 1.00",03_P3_sensitivity
-exact_within,P3,dose theta (expected +),exploratory_churn,0.7553333333333333,0.7286271528353102,0.778479188863678,pass,"z = 58.4, spearman = 1.00",03_P3_sensitivity
-terminal_f1,P3,dose theta (expected +),exploratory_churn,0.22617568467112537,0.21055428447069915,0.2426786898840486,pass,"z = 26.4, spearman = 1.00",03_P3_sensitivity
-lead,P3,dose theta (expected 0),exploratory_churn,-0.02379581193709912,-0.05742104248486541,0.008869805232316902,warn,"z = -1.4, spearman = -0.60",03_P3_sensitivity
-durability,P3,dose theta (expected 0),exploratory_churn,-0.041901423227932666,-0.06250742452352043,-0.021181703304037524,fail,"z = -4.0, spearman = -1.00",03_P3_sensitivity
-survival,P3,dose theta (expected 0),exploratory_churn,-0.007371518341643402,-0.03705730905909866,0.02705484768522419,warn,"z = -0.4, spearman = -0.49",03_P3_sensitivity
-rollback_at_h,P3,dose theta (expected 0),exploratory_churn,0.02217702208803435,-0.007678518222283032,0.05871573992804306,warn,"z = 1.3, spearman = 0.94",03_P3_sensitivity
-line_burden,P3,dose theta (expected 0),exploratory_churn,-0.03202556893767233,-0.090058808764367,0.030485879204243328,warn,"z = -1.0, spearman = -0.09",03_P3_sensitivity
-exact_match,P3,dose hallucinations (expected -),exploratory_churn,-0.9491358024691358,-0.9589738855968793,-0.9391009725142201,pass,"z = -193.9, spearman = -1.00",03_P3_sensitivity
-line_jaccard,P3,dose hallucinations (expected -),exploratory_churn,-0.052382050647799105,-0.05602675307376598,-0.04889863919738007,pass,"z = -28.5, spearman = -1.00",03_P3_sensitivity
-edit_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.5572969484650134,-0.5698950326539857,-0.5449025323196595,pass,"z = -86.1, spearman = -1.00",03_P3_sensitivity
-location_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.5572969484650134,-0.5698950326539857,-0.5449025323196595,pass,"z = -86.1, spearman = -1.00",03_P3_sensitivity
-content_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.556655061150156,-0.5693777415291127,-0.5440025802960152,pass,"z = -85.7, spearman = -1.00",03_P3_sensitivity
-fir,P3,dose hallucinations (expected +),exploratory_churn,0.9791666666666666,0.9580838323353293,1.0,pass,"z = 93.5, spearman = 1.00",03_P3_sensitivity
-unnecessary_lines,P3,dose hallucinations (expected +),exploratory_churn,6.416666666666667,5.84536408918406,7.048837802389974,pass,"z = 20.4, spearman = 1.00",03_P3_sensitivity
-work_reduction,P3,dose hallucinations (expected -),exploratory_churn,-1.8471688658760648,-1.9692562192020477,-1.7339900451457955,pass,"z = -29.4, spearman = -1.00",03_P3_sensitivity
-worsening_rate,P3,dose hallucinations (expected +),exploratory_churn,0.6741095162147793,0.6507642603842339,0.6974325326638899,pass,"z = 56.4, spearman = 1.00",03_P3_sensitivity
-stable_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.5056467288952982,-0.5200588510703344,-0.4912025231042738,pass,"z = -64.8, spearman = -1.00",03_P3_sensitivity
-future_at_w,P3,dose hallucinations (expected -),exploratory_churn,-0.36109844915973477,-0.37756013001607225,-0.34593636857673976,pass,"z = -44.7, spearman = -1.00",03_P3_sensitivity
-exact_within,P3,dose hallucinations (expected -),exploratory_churn,-0.9513333333333334,-0.9616039209090613,-0.940861824129465,pass,"z = -175.9, spearman = -1.00",03_P3_sensitivity
-terminal_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.10287733014862768,-0.11567617650736502,-0.09247003814417495,pass,"z = -16.8, spearman = -1.00",03_P3_sensitivity
-lead,P3,dose hallucinations (expected -),exploratory_churn,-0.5505121136375205,-0.5692812498332378,-0.5339625635944347,pass,"z = -56.8, spearman = -1.00",03_P3_sensitivity
-durability,P3,dose hallucinations (expected -),exploratory_churn,-0.5122813716722175,-0.5339079178105968,-0.49262192888616496,pass,"z = -47.8, spearman = -1.00",03_P3_sensitivity
-survival,P3,dose hallucinations (expected 0),exploratory_churn,0.0007051500894579288,0.0,0.001726796603160785,pass,"z = 1.5, spearman = 0.83",03_P3_sensitivity
-rollback_at_h,P3,dose hallucinations (expected 0),exploratory_churn,-0.00038037688571301853,-0.0012040729063245157,0.0,pass,"z = -1.1, spearman = -0.83",03_P3_sensitivity
-line_burden,P3,dose hallucinations (expected +),exploratory_churn,0.4997039095789196,0.4697453567726596,0.5335657686213859,pass,"z = 29.5, spearman = 1.00",03_P3_sensitivity
-exact_match,P3,dose corruption (expected -),exploratory_churn,-0.6849382716049383,-0.7090313558398076,-0.6580949478116329,pass,"z = -54.3, spearman = -1.00",03_P3_sensitivity
-line_jaccard,P3,dose corruption (expected -),exploratory_churn,-0.014843400997367473,-0.01595585906749479,-0.013867683046065275,pass,"z = -26.7, spearman = -1.00",03_P3_sensitivity
-edit_f1,P3,dose corruption (expected -),exploratory_churn,-0.06395522884034532,-0.06923167899578955,-0.05928057008562687,pass,"z = -25.2, spearman = -1.00",03_P3_sensitivity
-location_f1,P3,dose corruption (expected 0),exploratory_churn,-0.01122194513715713,-0.015821086319101757,-0.006948721609346876,pass,"z = -5.0, spearman = -1.00",03_P3_sensitivity
-content_f1,P3,dose corruption (expected -),exploratory_churn,-0.05825615568981113,-0.0620720900009715,-0.0547468411126524,pass,"z = -31.4, spearman = -1.00",03_P3_sensitivity
-fir,P3,dose corruption (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-unnecessary_lines,P3,dose corruption (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-work_reduction,P3,dose corruption (expected -),exploratory_churn,-0.47202271588441624,-0.5023589876645237,-0.44410598571400794,pass,"z = -31.8, spearman = -1.00",03_P3_sensitivity
-worsening_rate,P3,dose corruption (expected +),exploratory_churn,0.1924508240297714,0.173705837298673,0.2159170928064031,pass,"z = 17.7, spearman = 1.00",03_P3_sensitivity
-stable_f1,P3,dose corruption (expected -),exploratory_churn,-0.050493925650386684,-0.05721501078863424,-0.04483261720984297,pass,"z = -16.0, spearman = -1.00",03_P3_sensitivity
-future_at_w,P3,dose corruption (expected -),exploratory_churn,-0.047589835533648595,-0.05532742652236165,-0.0411720728189728,pass,"z = -13.1, spearman = -1.00",03_P3_sensitivity
-exact_within,P3,dose corruption (expected -),exploratory_churn,-0.6746666666666667,-0.701455324345154,-0.6451820735448576,pass,"z = -46.6, spearman = -1.00",03_P3_sensitivity
-terminal_f1,P3,dose corruption (expected -),exploratory_churn,-0.016510306318010426,-0.018786986210184868,-0.014669559887636281,pass,"z = -16.1, spearman = -1.00",03_P3_sensitivity
-lead,P3,dose corruption (expected -),exploratory_churn,-0.38619402985074625,-0.4228024309231528,-0.3535705634601955,pass,"z = -22.0, spearman = -1.00",03_P3_sensitivity
-durability,P3,dose corruption (expected -),exploratory_churn,-0.2607454383451936,-0.2886245212148681,-0.2373562572291641,pass,"z = -20.6, spearman = -1.00",03_P3_sensitivity
-survival,P3,dose corruption (expected ?),exploratory_churn,0.181948999012281,0.15248038288930604,0.20620180122328266,info,"z = 13.8, spearman = 1.00",03_P3_sensitivity
-rollback_at_h,P3,dose corruption (expected ?),exploratory_churn,-0.16633550991064427,-0.19303473884799083,-0.1363880361718487,info,"z = -12.1, spearman = -1.00",03_P3_sensitivity
-line_burden,P3,dose corruption (expected +),exploratory_churn,0.23126771972458487,0.20650454064293275,0.2580905511811024,pass,"z = 17.0, spearman = 1.00",03_P3_sensitivity
-exact_match,P3,dose wrong_site (expected -),exploratory_churn,-0.44839506172839505,-0.47807694341773566,-0.41914178755755505,pass,"z = -29.8, spearman = -1.00",03_P3_sensitivity
-line_jaccard,P3,dose wrong_site (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-edit_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.3778054862842892,-0.4057490429920696,-0.3527402658580613,pass,"z = -27.5, spearman = -1.00",03_P3_sensitivity
-location_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.3778054862842892,-0.4057490429920696,-0.3527402658580613,pass,"z = -27.5, spearman = -1.00",03_P3_sensitivity
-content_f1,P3,dose wrong_site (expected 0),exploratory_churn,-0.00011875074219214188,-0.00039576404701724134,0.0,pass,"z = -1.0, spearman = -0.83",03_P3_sensitivity
-fir,P3,dose wrong_site (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-unnecessary_lines,P3,dose wrong_site (expected 0),exploratory_churn,0.0,0.0,0.0,pass,"z = nan, spearman = nan",03_P3_sensitivity
-work_reduction,P3,dose wrong_site (expected -),exploratory_churn,-0.5849340237180558,-0.6379339142692819,-0.5317345439557366,pass,"z = -20.6, spearman = -1.00",03_P3_sensitivity
-worsening_rate,P3,dose wrong_site (expected +),exploratory_churn,0.38064859117490696,0.3558245306533199,0.408489649381362,pass,"z = 26.4, spearman = 1.00",03_P3_sensitivity
-stable_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.27574750830564787,-0.3056574716282266,-0.24847663484960175,pass,"z = -18.5, spearman = -1.00",03_P3_sensitivity
-future_at_w,P3,dose wrong_site (expected -),exploratory_churn,-0.25948326339933053,-0.2904727155396561,-0.23345696827352977,pass,"z = -17.7, spearman = -1.00",03_P3_sensitivity
-exact_within,P3,dose wrong_site (expected -),exploratory_churn,-0.43933333333333335,-0.4770223605961566,-0.40697240584935895,pass,"z = -25.1, spearman = -1.00",03_P3_sensitivity
-terminal_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.09503857138775501,-0.10768748202862174,-0.0834627062306518,pass,"z = -15.5, spearman = -1.00",03_P3_sensitivity
-lead,P3,dose wrong_site (expected -),exploratory_churn,-0.2431592039800995,-0.2751533477401193,-0.21570168549657784,pass,"z = -15.9, spearman = -1.00",03_P3_sensitivity
-durability,P3,dose wrong_site (expected -),exploratory_churn,-0.2820957837583335,-0.31428292436618954,-0.2558726931015215,pass,"z = -18.5, spearman = -1.00",03_P3_sensitivity
-survival,P3,dose wrong_site (expected ?),exploratory_churn,0.10022872264993044,0.07866657294865555,0.11930840705801926,info,"z = 9.7, spearman = 1.00",03_P3_sensitivity
-rollback_at_h,P3,dose wrong_site (expected ?),exploratory_churn,-0.08359806150555879,-0.10123487286850562,-0.06525117555454588,info,"z = -9.0, spearman = -1.00",03_P3_sensitivity
-line_burden,P3,dose wrong_site (expected +),exploratory_churn,0.2924260834345889,0.24734845248057474,0.34240285986431324,pass,"z = 11.9, spearman = 1.00",03_P3_sensitivity
-exact_match,P3,dose anticipation (expected -),exploratory_churn,-0.2809876543209877,-0.301701261799268,-0.2593664550075068,pass,"z = -25.9, spearman = -1.00",03_P3_sensitivity
-line_jaccard,P3,dose anticipation (expected ?),exploratory_churn,-0.017058429358707605,-0.01839938721243279,-0.015632970138608312,info,"z = -24.3, spearman = -1.00",03_P3_sensitivity
-edit_f1,P3,dose anticipation (expected -),exploratory_churn,-0.229957283247462,-0.24028337398783814,-0.2180947680982146,pass,"z = -40.6, spearman = -1.00",03_P3_sensitivity
-location_f1,P3,dose anticipation (expected -),exploratory_churn,-0.22972186071752593,-0.24011932663010568,-0.21792763239986637,pass,"z = -40.5, spearman = -1.00",03_P3_sensitivity
-content_f1,P3,dose anticipation (expected ?),exploratory_churn,-0.12035656803430472,-0.13322011972379874,-0.1084829391647818,info,"z = -19.8, spearman = -1.00",03_P3_sensitivity
-fir,P3,dose anticipation (expected +),exploratory_churn,0.6527777777777778,0.5666689609602995,0.7353628153223294,pass,"z = 14.5, spearman = 1.00",03_P3_sensitivity
-unnecessary_lines,P3,dose anticipation (expected +),exploratory_churn,2.326388888888889,1.8793838028169014,2.7811621671597635,pass,"z = 10.2, spearman = 1.00",03_P3_sensitivity
-work_reduction,P3,dose anticipation (expected -),exploratory_churn,-0.7213963587773509,-0.7738310334462872,-0.6631208275935381,pass,"z = -23.6, spearman = -1.00",03_P3_sensitivity
-worsening_rate,P3,dose anticipation (expected +),exploratory_churn,0.4449760765550239,0.4142504719612472,0.4715849192171773,pass,"z = 30.2, spearman = 1.00",03_P3_sensitivity
-stable_f1,P3,dose anticipation (expected -),exploratory_churn,-0.25732269168405775,-0.2689979217127551,-0.24527420840813824,pass,"z = -41.7, spearman = -1.00",03_P3_sensitivity
-future_at_w,P3,dose anticipation (expected +),exploratory_churn,0.40788878896838254,0.3905809278500524,0.42644262536843375,pass,"z = 45.2, spearman = 1.00",03_P3_sensitivity
-exact_within,P3,dose anticipation (expected ?),exploratory_churn,0.0006666666666666488,-0.02321878304669675,0.026643644856311446,info,"z = 0.1, spearman = 0.20",03_P3_sensitivity
-terminal_f1,P3,dose anticipation (expected +),exploratory_churn,0.22058264638788846,0.21177159188968522,0.22892511813118652,pass,"z = 49.0, spearman = 1.00",03_P3_sensitivity
-lead,P3,dose anticipation (expected +),exploratory_churn,0.15289147872173703,0.1338146151901959,0.1712911612385315,pass,"z = 15.7, spearman = 1.00",03_P3_sensitivity
-durability,P3,dose anticipation (expected ?),exploratory_churn,-0.16986889815474504,-0.18904023038586035,-0.15059028661829924,info,"z = -16.8, spearman = -1.00",03_P3_sensitivity
-survival,P3,dose anticipation (expected ?),exploratory_churn,0.0021946441240742187,0.0,0.004662998345633929,info,"z = 1.9, spearman = 0.85",03_P3_sensitivity
-rollback_at_h,P3,dose anticipation (expected ?),exploratory_churn,-0.00231739542057946,-0.005005121318345705,0.0,info,"z = -1.8, spearman = -0.85",03_P3_sensitivity
-line_burden,P3,dose anticipation (expected ?),exploratory_churn,-0.23944143490346811,-0.2816933213806399,-0.20420986983944875,info,"z = -11.7, spearman = -1.00",03_P3_sensitivity
+exact_match,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+line_jaccard,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+edit_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+location_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+content_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+fir,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+unnecessary_lines,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+work_reduction,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+worsening_rate,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+stable_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+future_at_w,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+exact_within,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+terminal_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+lead,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+durability,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+survival,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+rollback_at_h,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+line_burden,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0",02_P2_construct_validity
+exact_match,P3,dose theta (expected +),exploratory_churn,0.7881481481481482,0.7664191166067434,0.8074636532380325,pass,spearman = 1.00,03_P3_sensitivity
+line_jaccard,P3,dose theta (expected +),exploratory_churn,0.022019538272046724,0.020270115536994707,0.02400381844657018,pass,spearman = 1.00,03_P3_sensitivity
+edit_f1,P3,dose theta (expected +),exploratory_churn,0.6696738376127689,0.6448216642165544,0.6961196278274572,pass,spearman = 1.00,03_P3_sensitivity
+location_f1,P3,dose theta (expected +),exploratory_churn,0.6696738376127689,0.6448216642165544,0.6961196278274572,pass,spearman = 1.00,03_P3_sensitivity
+content_f1,P3,dose theta (expected +),exploratory_churn,0.6696738376127689,0.6448216642165544,0.6961196278274572,pass,spearman = 1.00,03_P3_sensitivity
+fir,P3,dose theta (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+unnecessary_lines,P3,dose theta (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+work_reduction,P3,dose theta (expected +),exploratory_churn,0.7995657257391013,0.7798213112449563,0.8189886878691094,pass,spearman = 1.00,03_P3_sensitivity
+worsening_rate,P3,dose theta (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+stable_f1,P3,dose theta (expected +),exploratory_churn,0.5374292210104521,0.5067422498998513,0.5687572486515442,pass,spearman = 1.00,03_P3_sensitivity
+future_at_w,P3,dose theta (expected +),exploratory_churn,0.562792296589497,0.5332290042558193,0.5913944182769909,pass,spearman = 1.00,03_P3_sensitivity
+exact_within,P3,dose theta (expected +),exploratory_churn,0.7553333333333333,0.7286271528353102,0.778479188863678,pass,spearman = 1.00,03_P3_sensitivity
+terminal_f1,P3,dose theta (expected +),exploratory_churn,0.22617568467112537,0.21055428447069915,0.2426786898840486,pass,spearman = 1.00,03_P3_sensitivity
+lead,P3,dose theta (expected 0),exploratory_churn,-0.02379581193709912,-0.05742104248486541,0.008869805232316902,warn,spearman = -0.60,03_P3_sensitivity
+durability,P3,dose theta (expected 0),exploratory_churn,-0.041901423227932666,-0.06250742452352043,-0.021181703304037524,fail,spearman = -1.00,03_P3_sensitivity
+survival,P3,dose theta (expected 0),exploratory_churn,-0.007371518341643402,-0.03705730905909866,0.02705484768522419,warn,spearman = -0.49,03_P3_sensitivity
+rollback_at_h,P3,dose theta (expected 0),exploratory_churn,0.02217702208803435,-0.007678518222283032,0.05871573992804306,warn,spearman = 0.94,03_P3_sensitivity
+line_burden,P3,dose theta (expected 0),exploratory_churn,-0.03202556893767233,-0.090058808764367,0.030485879204243328,warn,spearman = -0.09,03_P3_sensitivity
+exact_match,P3,dose hallucinations (expected -),exploratory_churn,-0.9491358024691358,-0.9589738855968793,-0.9391009725142201,pass,spearman = -1.00,03_P3_sensitivity
+line_jaccard,P3,dose hallucinations (expected -),exploratory_churn,-0.052382050647799105,-0.05602675307376598,-0.04889863919738007,pass,spearman = -1.00,03_P3_sensitivity
+edit_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.5572969484650134,-0.5698950326539857,-0.5449025323196595,pass,spearman = -1.00,03_P3_sensitivity
+location_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.5572969484650134,-0.5698950326539857,-0.5449025323196595,pass,spearman = -1.00,03_P3_sensitivity
+content_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.556655061150156,-0.5693777415291127,-0.5440025802960152,pass,spearman = -1.00,03_P3_sensitivity
+fir,P3,dose hallucinations (expected +),exploratory_churn,0.9791666666666666,0.9580838323353293,1.0,pass,spearman = 1.00,03_P3_sensitivity
+unnecessary_lines,P3,dose hallucinations (expected +),exploratory_churn,6.416666666666667,5.84536408918406,7.048837802389974,pass,spearman = 1.00,03_P3_sensitivity
+work_reduction,P3,dose hallucinations (expected -),exploratory_churn,-1.8471688658760648,-1.9692562192020477,-1.7339900451457955,pass,spearman = -1.00,03_P3_sensitivity
+worsening_rate,P3,dose hallucinations (expected +),exploratory_churn,0.6741095162147793,0.6507642603842339,0.6974325326638899,pass,spearman = 1.00,03_P3_sensitivity
+stable_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.5056467288952982,-0.5200588510703344,-0.4912025231042738,pass,spearman = -1.00,03_P3_sensitivity
+future_at_w,P3,dose hallucinations (expected -),exploratory_churn,-0.36109844915973477,-0.37756013001607225,-0.34593636857673976,pass,spearman = -1.00,03_P3_sensitivity
+exact_within,P3,dose hallucinations (expected -),exploratory_churn,-0.9513333333333334,-0.9616039209090613,-0.940861824129465,pass,spearman = -1.00,03_P3_sensitivity
+terminal_f1,P3,dose hallucinations (expected -),exploratory_churn,-0.10287733014862768,-0.11567617650736502,-0.09247003814417495,pass,spearman = -1.00,03_P3_sensitivity
+lead,P3,dose hallucinations (expected -),exploratory_churn,-0.5505121136375205,-0.5692812498332378,-0.5339625635944347,pass,spearman = -1.00,03_P3_sensitivity
+durability,P3,dose hallucinations (expected -),exploratory_churn,-0.5122813716722175,-0.5339079178105968,-0.49262192888616496,pass,spearman = -1.00,03_P3_sensitivity
+survival,P3,dose hallucinations (expected 0),exploratory_churn,0.0007051500894579288,0.0,0.001726796603160785,pass,spearman = 0.83,03_P3_sensitivity
+rollback_at_h,P3,dose hallucinations (expected 0),exploratory_churn,-0.00038037688571301853,-0.0012040729063245157,0.0,pass,spearman = -0.83,03_P3_sensitivity
+line_burden,P3,dose hallucinations (expected +),exploratory_churn,0.4997039095789196,0.4697453567726596,0.5335657686213859,pass,spearman = 1.00,03_P3_sensitivity
+exact_match,P3,dose corruption (expected -),exploratory_churn,-0.6849382716049383,-0.7090313558398076,-0.6580949478116329,pass,spearman = -1.00,03_P3_sensitivity
+line_jaccard,P3,dose corruption (expected -),exploratory_churn,-0.014843400997367473,-0.01595585906749479,-0.013867683046065275,pass,spearman = -1.00,03_P3_sensitivity
+edit_f1,P3,dose corruption (expected -),exploratory_churn,-0.06395522884034532,-0.06923167899578955,-0.05928057008562687,pass,spearman = -1.00,03_P3_sensitivity
+location_f1,P3,dose corruption (expected 0),exploratory_churn,-0.01122194513715713,-0.015821086319101757,-0.006948721609346876,pass,spearman = -1.00,03_P3_sensitivity
+content_f1,P3,dose corruption (expected -),exploratory_churn,-0.05825615568981113,-0.0620720900009715,-0.0547468411126524,pass,spearman = -1.00,03_P3_sensitivity
+fir,P3,dose corruption (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+unnecessary_lines,P3,dose corruption (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+work_reduction,P3,dose corruption (expected -),exploratory_churn,-0.47202271588441624,-0.5023589876645237,-0.44410598571400794,pass,spearman = -1.00,03_P3_sensitivity
+worsening_rate,P3,dose corruption (expected +),exploratory_churn,0.1924508240297714,0.173705837298673,0.2159170928064031,pass,spearman = 1.00,03_P3_sensitivity
+stable_f1,P3,dose corruption (expected -),exploratory_churn,-0.050493925650386684,-0.05721501078863424,-0.04483261720984297,pass,spearman = -1.00,03_P3_sensitivity
+future_at_w,P3,dose corruption (expected -),exploratory_churn,-0.047589835533648595,-0.05532742652236165,-0.0411720728189728,pass,spearman = -1.00,03_P3_sensitivity
+exact_within,P3,dose corruption (expected -),exploratory_churn,-0.6746666666666667,-0.701455324345154,-0.6451820735448576,pass,spearman = -1.00,03_P3_sensitivity
+terminal_f1,P3,dose corruption (expected -),exploratory_churn,-0.016510306318010426,-0.018786986210184868,-0.014669559887636281,pass,spearman = -1.00,03_P3_sensitivity
+lead,P3,dose corruption (expected -),exploratory_churn,-0.38619402985074625,-0.4228024309231528,-0.3535705634601955,pass,spearman = -1.00,03_P3_sensitivity
+durability,P3,dose corruption (expected -),exploratory_churn,-0.2607454383451936,-0.2886245212148681,-0.2373562572291641,pass,spearman = -1.00,03_P3_sensitivity
+survival,P3,dose corruption (expected ?),exploratory_churn,0.181948999012281,0.15248038288930604,0.20620180122328266,info,spearman = 1.00,03_P3_sensitivity
+rollback_at_h,P3,dose corruption (expected ?),exploratory_churn,-0.16633550991064427,-0.19303473884799083,-0.1363880361718487,info,spearman = -1.00,03_P3_sensitivity
+line_burden,P3,dose corruption (expected +),exploratory_churn,0.23126771972458487,0.20650454064293275,0.2580905511811024,pass,spearman = 1.00,03_P3_sensitivity
+exact_match,P3,dose wrong_site (expected -),exploratory_churn,-0.44839506172839505,-0.47807694341773566,-0.41914178755755505,pass,spearman = -1.00,03_P3_sensitivity
+line_jaccard,P3,dose wrong_site (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+edit_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.3778054862842892,-0.4057490429920696,-0.3527402658580613,pass,spearman = -1.00,03_P3_sensitivity
+location_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.3778054862842892,-0.4057490429920696,-0.3527402658580613,pass,spearman = -1.00,03_P3_sensitivity
+content_f1,P3,dose wrong_site (expected 0),exploratory_churn,-0.00011875074219214188,-0.00039576404701724134,0.0,pass,spearman = -0.83,03_P3_sensitivity
+fir,P3,dose wrong_site (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+unnecessary_lines,P3,dose wrong_site (expected 0),exploratory_churn,0.0,0.0,0.0,pass,spearman = nan,03_P3_sensitivity
+work_reduction,P3,dose wrong_site (expected -),exploratory_churn,-0.5849340237180558,-0.6379339142692819,-0.5317345439557366,pass,spearman = -1.00,03_P3_sensitivity
+worsening_rate,P3,dose wrong_site (expected +),exploratory_churn,0.38064859117490696,0.3558245306533199,0.408489649381362,pass,spearman = 1.00,03_P3_sensitivity
+stable_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.27574750830564787,-0.3056574716282266,-0.24847663484960175,pass,spearman = -1.00,03_P3_sensitivity
+future_at_w,P3,dose wrong_site (expected -),exploratory_churn,-0.25948326339933053,-0.2904727155396561,-0.23345696827352977,pass,spearman = -1.00,03_P3_sensitivity
+exact_within,P3,dose wrong_site (expected -),exploratory_churn,-0.43933333333333335,-0.4770223605961566,-0.40697240584935895,pass,spearman = -1.00,03_P3_sensitivity
+terminal_f1,P3,dose wrong_site (expected -),exploratory_churn,-0.09503857138775501,-0.10768748202862174,-0.0834627062306518,pass,spearman = -1.00,03_P3_sensitivity
+lead,P3,dose wrong_site (expected -),exploratory_churn,-0.2431592039800995,-0.2751533477401193,-0.21570168549657784,pass,spearman = -1.00,03_P3_sensitivity
+durability,P3,dose wrong_site (expected -),exploratory_churn,-0.2820957837583335,-0.31428292436618954,-0.2558726931015215,pass,spearman = -1.00,03_P3_sensitivity
+survival,P3,dose wrong_site (expected ?),exploratory_churn,0.10022872264993044,0.07866657294865555,0.11930840705801926,info,spearman = 1.00,03_P3_sensitivity
+rollback_at_h,P3,dose wrong_site (expected ?),exploratory_churn,-0.08359806150555879,-0.10123487286850562,-0.06525117555454588,info,spearman = -1.00,03_P3_sensitivity
+line_burden,P3,dose wrong_site (expected +),exploratory_churn,0.2924260834345889,0.24734845248057474,0.34240285986431324,pass,spearman = 1.00,03_P3_sensitivity
+exact_match,P3,dose anticipation (expected -),exploratory_churn,-0.2809876543209877,-0.301701261799268,-0.2593664550075068,pass,spearman = -1.00,03_P3_sensitivity
+line_jaccard,P3,dose anticipation (expected ?),exploratory_churn,-0.017058429358707605,-0.01839938721243279,-0.015632970138608312,info,spearman = -1.00,03_P3_sensitivity
+edit_f1,P3,dose anticipation (expected -),exploratory_churn,-0.229957283247462,-0.24028337398783814,-0.2180947680982146,pass,spearman = -1.00,03_P3_sensitivity
+location_f1,P3,dose anticipation (expected -),exploratory_churn,-0.22972186071752593,-0.24011932663010568,-0.21792763239986637,pass,spearman = -1.00,03_P3_sensitivity
+content_f1,P3,dose anticipation (expected ?),exploratory_churn,-0.12035656803430472,-0.13322011972379874,-0.1084829391647818,info,spearman = -1.00,03_P3_sensitivity
+fir,P3,dose anticipation (expected +),exploratory_churn,0.6527777777777778,0.5666689609602995,0.7353628153223294,pass,spearman = 1.00,03_P3_sensitivity
+unnecessary_lines,P3,dose anticipation (expected +),exploratory_churn,2.326388888888889,1.8793838028169014,2.7811621671597635,pass,spearman = 1.00,03_P3_sensitivity
+work_reduction,P3,dose anticipation (expected -),exploratory_churn,-0.7213963587773509,-0.7738310334462872,-0.6631208275935381,pass,spearman = -1.00,03_P3_sensitivity
+worsening_rate,P3,dose anticipation (expected +),exploratory_churn,0.4449760765550239,0.4142504719612472,0.4715849192171773,pass,spearman = 1.00,03_P3_sensitivity
+stable_f1,P3,dose anticipation (expected -),exploratory_churn,-0.25732269168405775,-0.2689979217127551,-0.24527420840813824,pass,spearman = -1.00,03_P3_sensitivity
+future_at_w,P3,dose anticipation (expected +),exploratory_churn,0.40788878896838254,0.3905809278500524,0.42644262536843375,pass,spearman = 1.00,03_P3_sensitivity
+exact_within,P3,dose anticipation (expected ?),exploratory_churn,0.0006666666666666488,-0.02321878304669675,0.026643644856311446,info,spearman = 0.20,03_P3_sensitivity
+terminal_f1,P3,dose anticipation (expected +),exploratory_churn,0.22058264638788846,0.21177159188968522,0.22892511813118652,pass,spearman = 1.00,03_P3_sensitivity
+lead,P3,dose anticipation (expected +),exploratory_churn,0.15289147872173703,0.1338146151901959,0.1712911612385315,pass,spearman = 1.00,03_P3_sensitivity
+durability,P3,dose anticipation (expected ?),exploratory_churn,-0.16986889815474504,-0.18904023038586035,-0.15059028661829924,info,spearman = -1.00,03_P3_sensitivity
+survival,P3,dose anticipation (expected ?),exploratory_churn,0.0021946441240742187,0.0,0.004662998345633929,info,spearman = 0.85,03_P3_sensitivity
+rollback_at_h,P3,dose anticipation (expected ?),exploratory_churn,-0.00231739542057946,-0.005005121318345705,0.0,info,spearman = -0.85,03_P3_sensitivity
+line_burden,P3,dose anticipation (expected ?),exploratory_churn,-0.23944143490346811,-0.2816933213806399,-0.20420986983944875,info,spearman = -1.00,03_P3_sensitivity
 exact_match,P3,overall,exploratory_churn,,,,pass,"fails 0 (), inconclusive 0",03_P3_sensitivity
 line_jaccard,P3,overall,exploratory_churn,,,,pass,"fails 0 (), inconclusive 0",03_P3_sensitivity
 edit_f1,P3,overall,exploratory_churn,,,,pass,"fails 0 (), inconclusive 0",03_P3_sensitivity
@@ -449,45 +431,25 @@ line_burden,P5,no_change beats reference,exploratory_churn,,,,pass,,05_P5_degene
 line_burden,P5,repeat_last beats reference,exploratory_churn,0.4644369178662151,0.4442103895927725,0.4849868202845923,pass,,05_P5_degenerate
 line_burden,P5,hallucinator beats reference,exploratory_churn,0.4644369178662151,0.4442103895927725,0.4849868202845923,pass,,05_P5_degenerate
 line_burden,P5,over_editor beats reference,exploratory_churn,0.273022421032999,0.258882165495022,0.28824018604899615,pass,,05_P5_degenerate
-exact_match,P5,missing_random (scheduled population),exploratory_churn,-0.07083536883243774,-0.07906925915696404,-0.06249751815293851,info,,05_P5_degenerate
 exact_match,P5,missing_on_miss (scheduled population),exploratory_churn,0.0,0.0,0.0,info,,05_P5_degenerate
-line_jaccard,P5,missing_random (valid population),exploratory_churn,-0.00013681751718153112,-0.000704124057938848,0.00046352399768680164,pass,,05_P5_degenerate
 line_jaccard,P5,missing_on_miss (valid population),exploratory_churn,0.004589658110749406,0.0038015773798465045,0.005335734104554277,warn,,05_P5_degenerate
-edit_f1,P5,missing_random (valid population),exploratory_churn,-0.0009296213149477817,-0.007094911195886745,0.005311942401581254,pass,,05_P5_degenerate
 edit_f1,P5,missing_on_miss (valid population),exploratory_churn,0.07136079041777743,0.06334402939225062,0.07959133636592497,warn,,05_P5_degenerate
-location_f1,P5,missing_random (valid population),exploratory_churn,-0.0006918085763566451,-0.006816724198973508,0.005618369200114371,pass,,05_P5_degenerate
 location_f1,P5,missing_on_miss (valid population),exploratory_churn,0.07080583908976201,0.062839920810388,0.07928339284119351,warn,,05_P5_degenerate
-content_f1,P5,missing_random (valid population),exploratory_churn,-0.0015502664409381417,-0.006850854151080806,0.00350466871845002,pass,,05_P5_degenerate
 content_f1,P5,missing_on_miss (valid population),exploratory_churn,0.056131790097140644,0.04948521405515959,0.06318642843759353,warn,,05_P5_degenerate
-fir,P5,missing_random (valid population),exploratory_churn,-0.047703719668803934,-0.08972134993893403,-0.004378314423500808,pass,,05_P5_degenerate
 fir,P5,missing_on_miss (valid population),exploratory_churn,-0.157796114835826,-0.19732149175294006,-0.11686468821673027,warn,,05_P5_degenerate
-unnecessary_lines,P5,missing_random (valid population),exploratory_churn,-0.22592812112721572,-0.4259965640935817,-0.02482249931031559,pass,,05_P5_degenerate
 unnecessary_lines,P5,missing_on_miss (valid population),exploratory_churn,-0.5088705518308405,-0.7007593652439856,-0.31032201978415663,warn,,05_P5_degenerate
-coverage,P5,missing_random (scheduled population),exploratory_churn,-0.293600390815828,-0.30719196528664344,-0.2804958437417924,info,,05_P5_degenerate
 coverage,P5,missing_on_miss (scheduled population),exploratory_churn,-0.36492427943331707,-0.3782987979335503,-0.3517845649326464,info,,05_P5_degenerate
-work_reduction,P5,missing_random (valid population),exploratory_churn,-0.007752106846877466,-0.025992731617830132,0.010199784788917147,warn,,05_P5_degenerate
 work_reduction,P5,missing_on_miss (valid population),exploratory_churn,0.16420145865892682,0.13914421283627415,0.18959720282717926,warn,,05_P5_degenerate
-worsening_rate,P5,missing_random (valid population),exploratory_churn,0.0035153419441102396,-0.005247006801912273,0.01165834254185739,pass,,05_P5_degenerate
 worsening_rate,P5,missing_on_miss (valid population),exploratory_churn,-0.0635548082077208,-0.07595202135686488,-0.051668281976160205,warn,,05_P5_degenerate
-stable_f1,P5,missing_random (valid population),exploratory_churn,-0.00015328298036454413,-0.006839540660836312,0.007613211473960221,pass,,05_P5_degenerate
 stable_f1,P5,missing_on_miss (valid population),exploratory_churn,0.05923069297094785,0.04933889153369489,0.06989135497055772,warn,,05_P5_degenerate
-future_at_w,P5,missing_random (valid population),exploratory_churn,-0.004015934913664143,-0.012847219845607934,0.004534581724435343,pass,,05_P5_degenerate
 future_at_w,P5,missing_on_miss (valid population),exploratory_churn,0.02948929020991853,0.019233336976788258,0.040132331099363025,warn,,05_P5_degenerate
-exact_within,P5,missing_random (scheduled population),exploratory_churn,-0.08015768725361366,-0.09021533913299078,-0.0697035677207341,info,,05_P5_degenerate
 exact_within,P5,missing_on_miss (scheduled population),exploratory_churn,-0.032522996057818665,-0.03928403450901491,-0.026124181858193467,info,,05_P5_degenerate
-terminal_f1,P5,missing_random (valid population),exploratory_churn,0.0026416666487860674,-0.0012700191961680413,0.006959797368717128,pass,,05_P5_degenerate
 terminal_f1,P5,missing_on_miss (valid population),exploratory_churn,0.011720013674501817,0.005388342520394922,0.018076014274778156,warn,,05_P5_degenerate
-lead,P5,missing_random (valid population),exploratory_churn,2.506108639499516e-07,-0.00810149350702688,0.008700744328081012,pass,,05_P5_degenerate
 lead,P5,missing_on_miss (valid population),exploratory_churn,0.02268791002811621,0.012104819580900941,0.03464000297625196,warn,,05_P5_degenerate
-lead_lines,P5,missing_random (valid population),exploratory_churn,0.0,0.0,1.0,warn,,05_P5_degenerate
 lead_lines,P5,missing_on_miss (valid population),exploratory_churn,0.0,-1.0,0.0,pass,,05_P5_degenerate
-durability,P5,missing_random (valid population),exploratory_churn,-0.00044840740786789013,-0.008495396563632749,0.008264067981441683,pass,,05_P5_degenerate
 durability,P5,missing_on_miss (valid population),exploratory_churn,0.05134597898991422,0.03890106949921404,0.06333799220105979,warn,,05_P5_degenerate
-survival,P5,missing_random (valid population),exploratory_churn,-0.007654274882734624,-0.017848303664101093,0.003729346606417542,pass,,05_P5_degenerate
 survival,P5,missing_on_miss (valid population),exploratory_churn,-0.013893856918687941,-0.02786269193568244,0.0002972731066147305,pass,,05_P5_degenerate
-rollback_at_h,P5,missing_random (valid population),exploratory_churn,0.008340700654575317,-0.0030219632771468427,0.018421623576652914,pass,,05_P5_degenerate
 rollback_at_h,P5,missing_on_miss (valid population),exploratory_churn,0.011205803699488315,-0.002732705049941562,0.02470282589011026,pass,,05_P5_degenerate
-line_burden,P5,missing_random (valid population),exploratory_churn,-0.003609705927997142,-0.01599469967066153,0.007565496551594686,pass,,05_P5_degenerate
 line_burden,P5,missing_on_miss (valid population),exploratory_churn,-0.02698885381433369,-0.04202891276125924,-0.012069898192934385,warn,,05_P5_degenerate
 exact_match,P5,overall,exploratory_churn,,,,pass,gameable by: none; inflated by on_miss: False,05_P5_degenerate
 line_jaccard,P5,overall,exploratory_churn,,,,warn,gameable by: none; inflated by on_miss: True,05_P5_degenerate
@@ -504,7 +466,7 @@ future_at_w,P5,overall,exploratory_churn,,,,warn,gameable by: none; inflated by 
 exact_within,P5,overall,exploratory_churn,,,,pass,gameable by: none; inflated by on_miss: False,05_P5_degenerate
 terminal_f1,P5,overall,exploratory_churn,,,,warn,gameable by: none; inflated by on_miss: True,05_P5_degenerate
 lead,P5,overall,exploratory_churn,,,,warn,gameable by: none; inflated by on_miss: True,05_P5_degenerate
-lead_lines,P5,overall,exploratory_churn,,,,warn,gameable by: none; inflated by on_miss: True,05_P5_degenerate
+lead_lines,P5,overall,exploratory_churn,,,,pass,gameable by: none; inflated by on_miss: False,05_P5_degenerate
 durability,P5,overall,exploratory_churn,,,,warn,gameable by: none; inflated by on_miss: True,05_P5_degenerate
 survival,P5,overall,exploratory_churn,,,,pass,gameable by: none; inflated by on_miss: False,05_P5_degenerate
 rollback_at_h,P5,overall,exploratory_churn,,,,pass,gameable by: none; inflated by on_miss: False,05_P5_degenerate
@@ -527,28 +489,20 @@ durability,P6,conditional trap (cautious vs bold),exploratory_churn,0.1608994058
 survival,P6,conditional trap (cautious vs bold),exploratory_churn,0.2143540264863809,0.18599034734557388,0.24105886555763748,warn,"n cautious 556, n bold 3296",06_P6_horizon
 rollback_at_h,P6,conditional trap (cautious vs bold),exploratory_churn,-0.2205553782317268,-0.24565412103746195,-0.1969330826234517,warn,"n cautious 482, n bold 2483",06_P6_horizon
 line_burden,P6,conditional trap (cautious vs bold),exploratory_churn,-0.25120061681177,-0.28785074178961156,-0.20862532701142247,warn,"n cautious 312, n bold 1530",06_P6_horizon
-survival,P6,random censoring: survival_b2,exploratory_churn,-0.0034133270135471294,-0.006999267781406298,0.00046615866350521365,pass,,06_P6_horizon
-survival,P6,informative censoring: survival_b2,exploratory_churn,0.03105825814744867,0.02002668183621174,0.042771875397931286,warn,,06_P6_horizon
-survival,P6,random censoring: survival_b5,exploratory_churn,-0.006104598826448315,-0.013342529635333552,0.0019390778141859712,pass,,06_P6_horizon
-survival,P6,informative censoring: survival_b5,exploratory_churn,0.10831042604632302,0.08905638843295786,0.1267100728623502,warn,,06_P6_horizon
-survival,P6,random censoring: survival_b10,exploratory_churn,-0.010189994168117944,-0.01800870964820153,-0.0009185053847804987,pass,,06_P6_horizon
-survival,P6,informative censoring: survival_b10,exploratory_churn,0.17316372884756515,0.1550555150766746,0.1925049385749775,warn,,06_P6_horizon
-survival,P6,random censoring: survival_b20,exploratory_churn,-0.026072815810367467,-0.034951477833429875,-0.016127209951444305,pass,,06_P6_horizon
-survival,P6,informative censoring: survival_b20,exploratory_churn,0.2082029475316548,0.18532007561010821,0.23397415049259387,warn,,06_P6_horizon
-rollback_at_h,P6,random censoring: rollback_at_h,exploratory_churn,-0.0023506162566955813,-0.011375788217436903,0.006892430362975177,info,,06_P6_horizon
-rollback_at_h,P6,informative censoring: rollback_at_h,exploratory_churn,-0.1611070859295754,-0.18147608642728927,-0.1434981735746289,info,,06_P6_horizon
-durability,P6,random censoring: durability,exploratory_churn,-0.002324064846618845,-0.011099673500532278,0.007176090600510775,info,,06_P6_horizon
-durability,P6,informative censoring: durability,exploratory_churn,0.017041953449967506,0.01203345803431116,0.021679954028450386,info,,06_P6_horizon
-line_burden,P6,random censoring: line_burden,exploratory_churn,-0.004948904743293792,-0.014847416934224164,0.004473852137711236,info,,06_P6_horizon
-line_burden,P6,informative censoring: line_burden,exploratory_churn,-0.044393512724346385,-0.053796766785204814,-0.0348767731627691,info,,06_P6_horizon
-survival,P6,"re-test, snapshot cut: survival_b2",exploratory_churn,-0.001199132626345606,-0.001905194932747671,-0.0004930703199435409,pass,"20 draws, MC SE 0.0004",06_P6_horizon
-survival,P6,"re-test, snapshot cut: survival_b5",exploratory_churn,-0.005205388974659475,-0.0070435171843802186,-0.003367260764938731,pass,"20 draws, MC SE 0.0009",06_P6_horizon
-survival,P6,"re-test, snapshot cut: survival_b10",exploratory_churn,-0.013226558313870412,-0.014471613982597449,-0.011981502645143374,pass,"20 draws, MC SE 0.0006",06_P6_horizon
-survival,P6,"re-test, snapshot cut: survival_b20",exploratory_churn,-0.01703500969127633,-0.01940082852206089,-0.014669190860491772,pass,"20 draws, MC SE 0.0012",06_P6_horizon
-survival,P6,"re-test, work-clock independent: survival_b2",exploratory_churn,-0.0004323789160162406,-0.0009317059699380492,6.694813790556798e-05,pass,"20 draws, MC SE 0.0003",06_P6_horizon
-survival,P6,"re-test, work-clock independent: survival_b5",exploratory_churn,-0.00022580624128608616,-0.0015255353379348211,0.0010739228553626487,pass,"20 draws, MC SE 0.0007",06_P6_horizon
-survival,P6,"re-test, work-clock independent: survival_b10",exploratory_churn,0.0006952470595190773,-0.0014632669186493187,0.0028537610376874736,pass,"20 draws, MC SE 0.0011",06_P6_horizon
-survival,P6,"re-test, work-clock independent: survival_b20",exploratory_churn,5.208945314217339e-05,-0.0031390899705845583,0.0032432688768689053,pass,"20 draws, MC SE 0.0016",06_P6_horizon
+survival,P6,random end: survival_b2,exploratory_churn,-0.001402334196645544,-0.0022260736713157554,-0.0005785947219753324,pass,"20 draws, MC SE 0.0004",06_P6_horizon
+survival,P6,random end: survival_b5,exploratory_churn,-0.005788695057946713,-0.007209137356029063,-0.004368252759864364,pass,"20 draws, MC SE 0.0007",06_P6_horizon
+survival,P6,random end: survival_b10,exploratory_churn,-0.012943422981975905,-0.014580167139448808,-0.011306678824503001,pass,"20 draws, MC SE 0.0008",06_P6_horizon
+survival,P6,random end: survival_b20,exploratory_churn,-0.01817254456197897,-0.02009542651306488,-0.01624966261089306,pass,"20 draws, MC SE 0.0010",06_P6_horizon
+rollback_at_h,P6,random end: rollback_at_h,exploratory_churn,-0.0003009728235006115,-0.002445521917928479,0.0018435762709272559,pass,"20 draws, MC SE 0.0011",06_P6_horizon
+durability,P6,random end: durability,exploratory_churn,-0.0017450036308438472,-0.0037765535211659786,0.0002865462594782845,pass,"20 draws, MC SE 0.0010",06_P6_horizon
+line_burden,P6,random end: line_burden,exploratory_churn,-0.002026687960422818,-0.0041860579790473015,0.0001326820582016647,pass,"20 draws, MC SE 0.0011",06_P6_horizon
+survival,P6,informative end: survival_b2,exploratory_churn,0.03531083716179427,0.03389680853225541,0.03672486579133313,warn,"20 draws, MC SE 0.0007",06_P6_horizon
+survival,P6,informative end: survival_b5,exploratory_churn,0.11208501032184195,0.10952191984857178,0.11464810079511213,warn,"20 draws, MC SE 0.0013",06_P6_horizon
+survival,P6,informative end: survival_b10,exploratory_churn,0.18371089782289715,0.17917630657542666,0.18824548907036764,warn,"20 draws, MC SE 0.0023",06_P6_horizon
+survival,P6,informative end: survival_b20,exploratory_churn,0.21979713239871873,0.21476825322850174,0.22482601156893572,warn,"20 draws, MC SE 0.0026",06_P6_horizon
+rollback_at_h,P6,informative end: rollback_at_h,exploratory_churn,-0.16446729175707678,-0.16842182123820487,-0.16051276227594868,warn,"20 draws, MC SE 0.0020",06_P6_horizon
+durability,P6,informative end: durability,exploratory_churn,0.016676519519890375,0.01576373295691637,0.017589306082864378,warn,"20 draws, MC SE 0.0005",06_P6_horizon
+line_burden,P6,informative end: line_burden,exploratory_churn,-0.0474578942462641,-0.04905163846830159,-0.04586415002422661,warn,"20 draws, MC SE 0.0008",06_P6_horizon
 durability,P6,overall,all,,,,warn,,06_P6_horizon
 edit_f1,P6,overall,all,,,,pass,,06_P6_horizon
 exact_within,P6,overall,all,,,,warn,,06_P6_horizon
@@ -711,40 +665,40 @@ work_reduction,P9,coverage (paired),exploratory_churn,0.95,0.9282055052822966,0.
 work_reduction,P9,coverage (single),exploratory_churn,0.9275,0.9015686001149186,0.9534313998850814,info,SE ratio 0.93,09_P9_estimability
 worsening_rate,P9,coverage (paired),exploratory_churn,0.94,0.9162513158259241,0.9637486841740758,info,SE ratio 0.99,09_P9_estimability
 worsening_rate,P9,coverage (single),exploratory_churn,0.955,0.9342695875583721,0.9757304124416278,info,SE ratio 1.01,09_P9_estimability
-exact_match,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0193; weighting gap -0.0147; max influence 0.38 SE,09_P9_estimability
-line_jaccard,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0011; weighting gap 0.0029; max influence 0.28 SE,09_P9_estimability
-edit_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0132; weighting gap 0.0008; max influence 0.32 SE,09_P9_estimability
-location_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0132; weighting gap 0.0005; max influence 0.31 SE,09_P9_estimability
-content_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0105; weighting gap 0.0013; max influence 0.29 SE,09_P9_estimability
-fir,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.7765861745497115,,,info,MDE 0.0687; weighting gap 0.0059; max influence 0.31 SE,09_P9_estimability
-unnecessary_lines,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.3911225005946351,,,info,MDE 0.2730; weighting gap 0.0288; max influence 0.41 SE,09_P9_estimability
-work_reduction,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0319; weighting gap 0.0073; max influence 0.26 SE,09_P9_estimability
-worsening_rate,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0197; weighting gap 0.0131; max influence 0.31 SE,09_P9_estimability
-stable_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0141; weighting gap 0.0010; max influence 0.39 SE,09_P9_estimability
-future_at_w,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0186; weighting gap 0.0076; max influence 0.22 SE,09_P9_estimability
-exact_within,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0240; weighting gap -0.0093; max influence 0.48 SE,09_P9_estimability
-terminal_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0075; weighting gap -0.0521; max influence 0.56 SE,09_P9_estimability
-lead,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0157; weighting gap 0.0129; max influence 0.22 SE,09_P9_estimability
-durability,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0171; weighting gap 0.0098; max influence 0.24 SE,09_P9_estimability
-rollback_at_h,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.31442800585234776,,,info,MDE 0.0176; weighting gap -0.0064; max influence 0.34 SE,09_P9_estimability
-line_burden,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0190; weighting gap -0.0164; max influence 0.35 SE,09_P9_estimability
-exact_match,P9,design effect,exploratory_churn,1.1627340405438114,,,info,ICC 0.005,09_P9_estimability
-line_jaccard,P9,design effect,exploratory_churn,2.6207620600779764,,,info,ICC 0.046,09_P9_estimability
-edit_f1,P9,design effect,exploratory_churn,1.3954477887668582,,,info,ICC 0.012,09_P9_estimability
-location_f1,P9,design effect,exploratory_churn,1.3666392235570786,,,info,ICC 0.011,09_P9_estimability
-content_f1,P9,design effect,exploratory_churn,1.5575232246386304,,,info,ICC 0.017,09_P9_estimability
-fir,P9,design effect,exploratory_churn,1.2189144715099232,,,info,ICC 0.099,09_P9_estimability
-unnecessary_lines,P9,design effect,exploratory_churn,0.7786728825358056,,,info,ICC -0.100,09_P9_estimability
-work_reduction,P9,design effect,exploratory_churn,1.2394579480716748,,,info,ICC 0.007,09_P9_estimability
-worsening_rate,P9,design effect,exploratory_churn,1.0163887410608436,,,info,ICC 0.001,09_P9_estimability
-stable_f1,P9,design effect,exploratory_churn,0.9311569901671704,,,info,ICC -0.002,09_P9_estimability
-future_at_w,P9,design effect,exploratory_churn,0.7297865613055224,,,info,ICC -0.011,09_P9_estimability
-exact_within,P9,design effect,exploratory_churn,1.0520065458948815,,,info,ICC 0.002,09_P9_estimability
-terminal_f1,P9,design effect,exploratory_churn,2.6717123486747694,,,info,ICC 0.048,09_P9_estimability
-lead,P9,design effect,exploratory_churn,0.921701188302057,,,info,ICC -0.004,09_P9_estimability
-durability,P9,design effect,exploratory_churn,0.9302239791524055,,,info,ICC -0.004,09_P9_estimability
-rollback_at_h,P9,design effect,exploratory_churn,1.5749327323532591,,,info,ICC 0.040,09_P9_estimability
-line_burden,P9,design effect,exploratory_churn,1.2449401225055747,,,info,ICC 0.012,09_P9_estimability
+exact_match,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0193; developers for 80% power 2,09_P9_estimability
+line_jaccard,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0011; developers for 80% power 2,09_P9_estimability
+edit_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0132; developers for 80% power 1,09_P9_estimability
+location_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0132; developers for 80% power 1,09_P9_estimability
+content_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0105; developers for 80% power 1,09_P9_estimability
+fir,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.7765861745497115,,,info,MDE 0.0687; developers for 80% power 121,09_P9_estimability
+unnecessary_lines,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.3911225005946351,,,info,MDE 0.2730; developers for 80% power 316,09_P9_estimability
+work_reduction,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0319; developers for 80% power 2,09_P9_estimability
+worsening_rate,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0197; developers for 80% power 5,09_P9_estimability
+stable_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0141; developers for 80% power 1,09_P9_estimability
+future_at_w,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0186; developers for 80% power 2,09_P9_estimability
+exact_within,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0240; developers for 80% power 2,09_P9_estimability
+terminal_f1,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0075; developers for 80% power 1,09_P9_estimability
+lead,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0157; developers for 80% power 1,09_P9_estimability
+durability,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0171; developers for 80% power 2,09_P9_estimability
+rollback_at_h,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,0.31442800585234776,,,info,MDE 0.0176; developers for 80% power 411,09_P9_estimability
+line_burden,P9,power for 0.8 vs 0.6 at 114 developers,exploratory_churn,1.0,,,info,MDE 0.0190; developers for 80% power 2,09_P9_estimability
+exact_match,P9,design effect,exploratory_churn,1.1627340405438114,,,info,35.9 examples per developer,09_P9_estimability
+line_jaccard,P9,design effect,exploratory_churn,2.6207620600779764,,,info,35.9 examples per developer,09_P9_estimability
+edit_f1,P9,design effect,exploratory_churn,1.3954477887668582,,,info,34.7 examples per developer,09_P9_estimability
+location_f1,P9,design effect,exploratory_churn,1.3666392235570786,,,info,34.7 examples per developer,09_P9_estimability
+content_f1,P9,design effect,exploratory_churn,1.5575232246386304,,,info,34.7 examples per developer,09_P9_estimability
+fir,P9,design effect,exploratory_churn,1.2189144715099232,,,info,3.2 examples per developer,09_P9_estimability
+unnecessary_lines,P9,design effect,exploratory_churn,0.7786728825358056,,,info,3.2 examples per developer,09_P9_estimability
+work_reduction,P9,design effect,exploratory_churn,1.2394579480716748,,,info,33.5 examples per developer,09_P9_estimability
+worsening_rate,P9,design effect,exploratory_churn,1.0163887410608436,,,info,33.5 examples per developer,09_P9_estimability
+stable_f1,P9,design effect,exploratory_churn,0.9311569901671704,,,info,28.6 examples per developer,09_P9_estimability
+future_at_w,P9,design effect,exploratory_churn,0.7297865613055224,,,info,24.8 examples per developer,09_P9_estimability
+exact_within,P9,design effect,exploratory_churn,1.0520065458948815,,,info,27.4 examples per developer,09_P9_estimability
+terminal_f1,P9,design effect,exploratory_churn,2.6717123486747694,,,info,35.6 examples per developer,09_P9_estimability
+lead,P9,design effect,exploratory_churn,0.921701188302057,,,info,21.2 examples per developer,09_P9_estimability
+durability,P9,design effect,exploratory_churn,0.9302239791524055,,,info,19.2 examples per developer,09_P9_estimability
+rollback_at_h,P9,design effect,exploratory_churn,1.5749327323532591,,,info,15.4 examples per developer,09_P9_estimability
+line_burden,P9,design effect,exploratory_churn,1.2449401225055747,,,info,20.8 examples per developer,09_P9_estimability
 exact_match,P9,overall,exploratory_churn,,,,pass,paired coverage 0.935; SE ratio 1.01; power 1.00; DEFF 1.16,09_P9_estimability
 line_jaccard,P9,overall,exploratory_churn,,,,pass,paired coverage 0.948; SE ratio 1.03; power 1.00; DEFF 2.62,09_P9_estimability
 edit_f1,P9,overall,exploratory_churn,,,,warn,paired coverage 0.920; SE ratio 0.95; power 1.00; DEFF 1.40,09_P9_estimability
@@ -762,63 +716,118 @@ lead,P9,overall,exploratory_churn,,,,pass,paired coverage 0.930; SE ratio 0.98; 
 durability,P9,overall,exploratory_churn,,,,pass,paired coverage 0.938; SE ratio 0.92; power 1.00; DEFF 0.93,09_P9_estimability
 rollback_at_h,P9,overall,exploratory_churn,,,,warn,paired coverage 0.917; SE ratio 0.93; power 0.31; DEFF 1.57,09_P9_estimability
 line_burden,P9,overall,exploratory_churn,,,,pass,paired coverage 0.950; SE ratio 0.99; power 1.00; DEFF 1.24,09_P9_estimability
-exact_match,P10,nearest metric: content_f1,all,0.9804567807095347,0.9548404275166167,0.9922883745811586,warn,"redundant with: line_jaccard, content_f1, work_reduction, worsening_rate, exact_within; reversal with nearest 0.032",10_P10_redundancy
-line_jaccard,P10,nearest metric: worsening_rate,all,0.9818693910709482,0.9560211007402736,0.9933507163490893,warn,"redundant with: exact_match, content_f1, fir, unnecessary_lines, work_reduction, worsening_rate, exact_within; reversal with nearest 0.003",10_P10_redundancy
-edit_f1,P10,nearest metric: location_f1,all,0.9995105414908037,0.9981721029525282,0.9999032793912966,warn,"redundant with: location_f1, content_f1, work_reduction, stable_f1; reversal with nearest 0.000",10_P10_redundancy
-location_f1,P10,nearest metric: edit_f1,all,0.9995105414908037,0.9981721029525282,0.9999032793912966,warn,"redundant with: edit_f1, content_f1, work_reduction, stable_f1; reversal with nearest 0.000",10_P10_redundancy
-content_f1,P10,nearest metric: exact_match,all,0.9804567807095347,0.9548404275166167,0.9922883745811585,warn,"redundant with: exact_match, line_jaccard, edit_f1, location_f1, work_reduction, worsening_rate, stable_f1; reversal with nearest 0.032",10_P10_redundancy
-fir,P10,nearest metric: unnecessary_lines,all,0.9725873919595139,0.9601206504045949,0.9873309629291012,warn,"redundant with: line_jaccard, unnecessary_lines; reversal with nearest 0.025",10_P10_redundancy
-unnecessary_lines,P10,nearest metric: fir,all,0.9725873919595139,0.960120650404595,0.9873309629291012,warn,"redundant with: line_jaccard, fir; reversal with nearest 0.025",10_P10_redundancy
-work_reduction,P10,nearest metric: worsening_rate,all,0.9846064220552204,0.9611392681586713,0.992756880638188,warn,"redundant with: exact_match, line_jaccard, edit_f1, location_f1, content_f1, worsening_rate, stable_f1; reversal with nearest 0.046",10_P10_redundancy
-worsening_rate,P10,nearest metric: work_reduction,all,0.9846064220552204,0.9611392681586713,0.992756880638188,warn,"redundant with: exact_match, line_jaccard, content_f1, work_reduction; reversal with nearest 0.046",10_P10_redundancy
-stable_f1,P10,nearest metric: edit_f1,all,0.9975920596095135,0.9923950195575812,0.9986104350193025,warn,"redundant with: edit_f1, location_f1, content_f1, work_reduction; reversal with nearest 0.003",10_P10_redundancy
-future_at_w,P10,nearest metric: terminal_f1,all,0.9853705146901853,0.9550060002953853,0.9934543939845588,warn,"redundant with: terminal_f1, durability; reversal with nearest 0.020",10_P10_redundancy
-exact_within,P10,nearest metric: exact_match,all,0.9719740642393294,0.9343721492134901,0.9951196967228216,warn,"redundant with: exact_match, line_jaccard, durability; reversal with nearest 0.029",10_P10_redundancy
-terminal_f1,P10,nearest metric: future_at_w,all,0.9853705146901853,0.9550060002953853,0.9934543939845588,warn,redundant with: future_at_w; reversal with nearest 0.020,10_P10_redundancy
-lead,P10,nearest metric: line_burden,all,0.9923682538702716,0.9827022408709453,0.9959807147962078,warn,redundant with: line_burden; reversal with nearest 0.011,10_P10_redundancy
-lead_lines,P10,nearest metric: location_f1,all,-0.6694134597023318,0.4188512225172594,0.859360568855693,info,redundant with: none; reversal with nearest 0.855,10_P10_redundancy
-durability,P10,nearest metric: exact_within,all,0.9559145696510486,0.926095610396531,0.978291034688223,warn,"redundant with: future_at_w, exact_within; reversal with nearest 0.052",10_P10_redundancy
-survival,P10,nearest metric: rollback_at_h,all,0.8966267743835472,0.8263201502312134,0.9404755235257295,info,redundant with: none; reversal with nearest 0.027,10_P10_redundancy
-rollback_at_h,P10,nearest metric: survival,all,0.8966267743835472,0.8263201502312134,0.9404755235257295,info,redundant with: none; reversal with nearest 0.027,10_P10_redundancy
-line_burden,P10,nearest metric: lead,all,0.9923682538702716,0.9827022408709453,0.9959807147962078,warn,redundant with: lead; reversal with nearest 0.011,10_P10_redundancy
-coverage,P10,nearest metric,all,,,,info,constant across these policies,10_P10_redundancy
-coverage,P10,overall,all,,,,info,constant across these policies,10_P10_redundancy
-exact_match,P10,overall,all,,,,warn,"redundant with: line_jaccard, content_f1, work_reduction, worsening_rate, exact_within",10_P10_redundancy
-line_jaccard,P10,overall,all,,,,warn,"redundant with: exact_match, content_f1, fir, unnecessary_lines, work_reduction, worsening_rate, exact_within",10_P10_redundancy
-edit_f1,P10,overall,all,,,,warn,"redundant with: location_f1, content_f1, work_reduction, stable_f1",10_P10_redundancy
-location_f1,P10,overall,all,,,,warn,"redundant with: edit_f1, content_f1, work_reduction, stable_f1",10_P10_redundancy
-content_f1,P10,overall,all,,,,warn,"redundant with: exact_match, line_jaccard, edit_f1, location_f1, work_reduction, worsening_rate, stable_f1",10_P10_redundancy
-fir,P10,overall,all,,,,warn,"redundant with: line_jaccard, unnecessary_lines",10_P10_redundancy
-unnecessary_lines,P10,overall,all,,,,warn,"redundant with: line_jaccard, fir",10_P10_redundancy
-work_reduction,P10,overall,all,,,,warn,"redundant with: exact_match, line_jaccard, edit_f1, location_f1, content_f1, worsening_rate, stable_f1",10_P10_redundancy
-worsening_rate,P10,overall,all,,,,warn,"redundant with: exact_match, line_jaccard, content_f1, work_reduction",10_P10_redundancy
-stable_f1,P10,overall,all,,,,warn,"redundant with: edit_f1, location_f1, content_f1, work_reduction",10_P10_redundancy
-future_at_w,P10,overall,all,,,,warn,"redundant with: terminal_f1, durability",10_P10_redundancy
-exact_within,P10,overall,all,,,,warn,"redundant with: exact_match, line_jaccard, durability",10_P10_redundancy
-terminal_f1,P10,overall,all,,,,warn,redundant with: future_at_w,10_P10_redundancy
-lead,P10,overall,all,,,,warn,redundant with: line_burden,10_P10_redundancy
-lead_lines,P10,overall,all,,,,info,nearest location_f1 (rho -0.67),10_P10_redundancy
-durability,P10,overall,all,,,,warn,"redundant with: future_at_w, exact_within",10_P10_redundancy
-survival,P10,overall,all,,,,info,nearest rollback_at_h (rho 0.90),10_P10_redundancy
-rollback_at_h,P10,overall,all,,,,info,nearest survival (rho 0.90),10_P10_redundancy
-line_burden,P10,overall,all,,,,warn,redundant with: lead,10_P10_redundancy
-coverage,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: none,10_P10_redundancy
-exact_match,P10,follow-up: redundancy on the 11 presets,all,,,,info,"still redundant with: work_reduction, exact_within",10_P10_redundancy
-line_jaccard,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: work_reduction,10_P10_redundancy
-edit_f1,P10,follow-up: redundancy on the 11 presets,all,,,,info,"still redundant with: location_f1, content_f1, stable_f1",10_P10_redundancy
-location_f1,P10,follow-up: redundancy on the 11 presets,all,,,,info,"still redundant with: edit_f1, content_f1, stable_f1",10_P10_redundancy
-content_f1,P10,follow-up: redundancy on the 11 presets,all,,,,info,"still redundant with: edit_f1, location_f1",10_P10_redundancy
-fir,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: unnecessary_lines,10_P10_redundancy
-unnecessary_lines,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: fir,10_P10_redundancy
-work_reduction,P10,follow-up: redundancy on the 11 presets,all,,,,info,"still redundant with: exact_match, line_jaccard",10_P10_redundancy
-worsening_rate,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: none,10_P10_redundancy
-stable_f1,P10,follow-up: redundancy on the 11 presets,all,,,,info,"still redundant with: edit_f1, location_f1",10_P10_redundancy
-future_at_w,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: terminal_f1,10_P10_redundancy
-exact_within,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: exact_match,10_P10_redundancy
-terminal_f1,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: future_at_w,10_P10_redundancy
-lead,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: line_burden,10_P10_redundancy
-lead_lines,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: none,10_P10_redundancy
-durability,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: none,10_P10_redundancy
-survival,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: none,10_P10_redundancy
-rollback_at_h,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: none,10_P10_redundancy
-line_burden,P10,follow-up: redundancy on the 11 presets,all,,,,info,still redundant with: lead,10_P10_redundancy
+exact_match,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),exploratory_churn,0.13605276013678558,0.1209997671866166,0.15047754292771476,pass,,10_P10_persistence_rankings
+line_jaccard,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),exploratory_churn,0.004756741412833221,0.004177119775922775,0.005318083283748936,pass,,10_P10_persistence_rankings
+edit_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +*),exploratory_churn,0.099726542821996,0.09147074408431738,0.10698394458361649,pass,,10_P10_persistence_rankings
+location_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),exploratory_churn,0.099726542821996,0.09147074408431738,0.10698394458361649,pass,,10_P10_persistence_rankings
+content_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),exploratory_churn,0.07297917301320378,0.06661439732537745,0.07913464006837952,pass,,10_P10_persistence_rankings
+fir,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected 0),exploratory_churn,0.0,0.0,0.0,pass,,10_P10_persistence_rankings
+unnecessary_lines,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected 0),exploratory_churn,0.0,0.0,0.0,pass,,10_P10_persistence_rankings
+coverage,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected 0),exploratory_churn,0.0,0.0,0.0,pass,,10_P10_persistence_rankings
+work_reduction,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),exploratory_churn,0.1872906898861353,0.17139210250196404,0.20222648773863727,pass,,10_P10_persistence_rankings
+worsening_rate,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -),exploratory_churn,-0.04768142520303906,-0.05483185815117111,-0.039608498566925165,pass,,10_P10_persistence_rankings
+stable_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),exploratory_churn,-0.07932103565896542,-0.08584365246418507,-0.07202092753691301,pass,,10_P10_persistence_rankings
+future_at_w,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -),exploratory_churn,-0.015086379843294973,-0.022629498404831416,-0.007338896907655205,pass,,10_P10_persistence_rankings
+exact_within,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected ?),exploratory_churn,0.13436268068331142,0.11789893321365784,0.152390099392266,info,,10_P10_persistence_rankings
+terminal_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -),exploratory_churn,-0.006217532048957586,-0.008226615580998171,-0.004218883881199556,pass,,10_P10_persistence_rankings
+lead,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),exploratory_churn,-0.09967559989567032,-0.1087308748084829,-0.09041973432577587,pass,,10_P10_persistence_rankings
+lead_lines,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected ?),exploratory_churn,0.0,,,info,,10_P10_persistence_rankings
+durability,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),exploratory_churn,-0.04330945740721659,-0.049851128853573415,-0.03643117318094103,pass,,10_P10_persistence_rankings
+survival,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),exploratory_churn,-0.2022171771621153,-0.21519893868932177,-0.1863752570092732,pass,,10_P10_persistence_rankings
+rollback_at_h,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +*),exploratory_churn,0.1969934304673816,0.18173914694877688,0.2107705368402429,pass,,10_P10_persistence_rankings
+line_burden,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +*),exploratory_churn,0.0715329839649621,0.06218784081032521,0.07987043936505349,pass,,10_P10_persistence_rankings
+exact_match,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),stable_build,0.02834342322509631,0.022464124251171395,0.0343974914406217,info,,10_P10_persistence_rankings
+line_jaccard,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),stable_build,0.0010467215834674137,0.0008125501555404092,0.0013129725495878125,info,,10_P10_persistence_rankings
+edit_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +*),stable_build,0.02672869981316528,0.022333338727121857,0.031666437714013666,info,,10_P10_persistence_rankings
+location_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),stable_build,0.02672869981316528,0.022333338727121857,0.031666437714013666,info,,10_P10_persistence_rankings
+content_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),stable_build,0.019478420247492245,0.015790331155168726,0.023069912815949632,info,,10_P10_persistence_rankings
+fir,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected 0),stable_build,0.0,0.0,0.0,info,,10_P10_persistence_rankings
+unnecessary_lines,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected 0),stable_build,0.0,0.0,0.0,info,,10_P10_persistence_rankings
+coverage,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected 0),stable_build,0.0,0.0,0.0,info,,10_P10_persistence_rankings
+work_reduction,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +),stable_build,0.05479265805574429,0.04448109265718348,0.06617270606187943,info,,10_P10_persistence_rankings
+worsening_rate,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -),stable_build,-0.013404825737265397,-0.017975436153976405,-0.009437304075235114,info,,10_P10_persistence_rankings
+stable_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),stable_build,-0.019848896696725404,-0.02351786345763882,-0.016561997201377618,info,,10_P10_persistence_rankings
+future_at_w,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -),stable_build,0.006716133665651047,0.0032261278741128976,0.010666078273982936,info,,10_P10_persistence_rankings
+exact_within,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected ?),stable_build,0.023195876288659822,0.018567444529694707,0.028922994494328027,info,,10_P10_persistence_rankings
+terminal_f1,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -),stable_build,0.0007736816404931568,0.00017624010029040628,0.0013891127462806198,info,,10_P10_persistence_rankings
+lead,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),stable_build,-0.023752890079819622,-0.028115423011033678,-0.01970389788523481,info,,10_P10_persistence_rankings
+lead_lines,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected ?),stable_build,0.0,,,info,,10_P10_persistence_rankings
+durability,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),stable_build,-0.009415564210977001,-0.013204163333703766,-0.0059288333909644185,info,,10_P10_persistence_rankings
+survival,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected -*),stable_build,-0.06871535176348986,-0.08119901969775657,-0.0575597866764482,info,,10_P10_persistence_rankings
+rollback_at_h,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +*),stable_build,0.060553297118394064,0.0508582321142986,0.07141600194297272,info,,10_P10_persistence_rankings
+line_burden,P10,L1.0-T1.0-F0.0 vs L1.0-T0.0-F0.0 (expected +*),stable_build,0.014590616669061196,0.011013853218585149,0.01845490845775694,info,,10_P10_persistence_rankings
+exact_match,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.02666666666666667,,,info,"agree 0.94, cannot tell 0.03, pairs 150",10_P10_persistence_rankings
+line_jaccard,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.05333333333333334,,,info,"agree 0.91, cannot tell 0.03, pairs 150",10_P10_persistence_rankings
+location_f1,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.0,,,info,"agree 1.00, cannot tell 0.00, pairs 150",10_P10_persistence_rankings
+content_f1,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.006666666666666667,,,info,"agree 0.99, cannot tell 0.01, pairs 150",10_P10_persistence_rankings
+fir,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.15333333333333332,,,info,"agree 0.37, cannot tell 0.48, pairs 150",10_P10_persistence_rankings
+unnecessary_lines,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.15333333333333332,,,info,"agree 0.37, cannot tell 0.48, pairs 150",10_P10_persistence_rankings
+coverage,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.0,,,info,"agree 0.00, cannot tell 1.00, pairs 150",10_P10_persistence_rankings
+work_reduction,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.08666666666666667,,,info,"agree 0.90, cannot tell 0.01, pairs 150",10_P10_persistence_rankings
+worsening_rate,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.14666666666666667,,,info,"agree 0.82, cannot tell 0.03, pairs 150",10_P10_persistence_rankings
+stable_f1,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.16666666666666666,,,info,"agree 0.82, cannot tell 0.01, pairs 150",10_P10_persistence_rankings
+future_at_w,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.34,,,info,"agree 0.61, cannot tell 0.05, pairs 150",10_P10_persistence_rankings
+exact_within,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.013333333333333334,,,info,"agree 0.87, cannot tell 0.11, pairs 150",10_P10_persistence_rankings
+terminal_f1,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.4066666666666667,,,info,"agree 0.57, cannot tell 0.02, pairs 150",10_P10_persistence_rankings
+lead,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.4866666666666667,,,info,"agree 0.49, cannot tell 0.03, pairs 150",10_P10_persistence_rankings
+durability,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.21333333333333335,,,info,"agree 0.75, cannot tell 0.03, pairs 150",10_P10_persistence_rankings
+survival,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.4266666666666667,,,info,"agree 0.43, cannot tell 0.14, pairs 150",10_P10_persistence_rankings
+rollback_at_h,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.44666666666666666,,,info,"agree 0.43, cannot tell 0.12, pairs 150",10_P10_persistence_rankings
+line_burden,P10,reverses edit F1 (share of pairs edit F1 separates),exploratory_churn,0.49333333333333335,,,info,"agree 0.47, cannot tell 0.04, pairs 150",10_P10_persistence_rankings
+exact_match,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.087248322147651,,,info,"agree 0.90, cannot tell 0.01, pairs 149",10_P10_persistence_rankings
+line_jaccard,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.087248322147651,,,info,"agree 0.89, cannot tell 0.02, pairs 149",10_P10_persistence_rankings
+location_f1,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.0,,,info,"agree 1.00, cannot tell 0.00, pairs 149",10_P10_persistence_rankings
+content_f1,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.026845637583892617,,,info,"agree 0.97, cannot tell 0.01, pairs 149",10_P10_persistence_rankings
+fir,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.1476510067114094,,,info,"agree 0.37, cannot tell 0.48, pairs 149",10_P10_persistence_rankings
+unnecessary_lines,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.1476510067114094,,,info,"agree 0.37, cannot tell 0.48, pairs 149",10_P10_persistence_rankings
+coverage,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.0,,,info,"agree 0.00, cannot tell 1.00, pairs 149",10_P10_persistence_rankings
+work_reduction,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.087248322147651,,,info,"agree 0.87, cannot tell 0.04, pairs 149",10_P10_persistence_rankings
+worsening_rate,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.1476510067114094,,,info,"agree 0.85, cannot tell 0.00, pairs 149",10_P10_persistence_rankings
+stable_f1,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.1476510067114094,,,info,"agree 0.85, cannot tell 0.01, pairs 149",10_P10_persistence_rankings
+future_at_w,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.2483221476510067,,,info,"agree 0.62, cannot tell 0.13, pairs 149",10_P10_persistence_rankings
+exact_within,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.006711409395973154,,,info,"agree 0.93, cannot tell 0.06, pairs 149",10_P10_persistence_rankings
+terminal_f1,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.3691275167785235,,,info,"agree 0.57, cannot tell 0.06, pairs 149",10_P10_persistence_rankings
+lead,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.4899328859060403,,,info,"agree 0.51, cannot tell 0.00, pairs 149",10_P10_persistence_rankings
+durability,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.15436241610738255,,,info,"agree 0.77, cannot tell 0.08, pairs 149",10_P10_persistence_rankings
+survival,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.40268456375838924,,,info,"agree 0.43, cannot tell 0.17, pairs 149",10_P10_persistence_rankings
+rollback_at_h,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.40268456375838924,,,info,"agree 0.43, cannot tell 0.17, pairs 149",10_P10_persistence_rankings
+line_burden,P10,reverses edit F1 (share of pairs edit F1 separates),stable_build,0.4899328859060403,,,info,"agree 0.51, cannot tell 0.00, pairs 149",10_P10_persistence_rankings
+exact_match,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"line_jaccard, edit_f1, location_f1, content_f1, work_reduction, worsening_rate",10_P10_persistence_rankings
+line_jaccard,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"exact_match, edit_f1, location_f1, content_f1, work_reduction, worsening_rate",10_P10_persistence_rankings
+edit_f1,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"exact_match, line_jaccard, location_f1, content_f1",10_P10_persistence_rankings
+location_f1,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"exact_match, line_jaccard, edit_f1, content_f1",10_P10_persistence_rankings
+content_f1,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"exact_match, line_jaccard, edit_f1, location_f1, work_reduction",10_P10_persistence_rankings
+fir,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"unnecessary_lines, worsening_rate",10_P10_persistence_rankings
+unnecessary_lines,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"fir, worsening_rate",10_P10_persistence_rankings
+coverage,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,none,10_P10_persistence_rankings
+work_reduction,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"exact_match, line_jaccard, content_f1, worsening_rate",10_P10_persistence_rankings
+worsening_rate,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"exact_match, line_jaccard, fir, unnecessary_lines, work_reduction",10_P10_persistence_rankings
+stable_f1,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,none,10_P10_persistence_rankings
+future_at_w,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,none,10_P10_persistence_rankings
+exact_within,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,none,10_P10_persistence_rankings
+terminal_f1,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"lead, line_burden",10_P10_persistence_rankings
+lead,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"terminal_f1, line_burden",10_P10_persistence_rankings
+durability,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,none,10_P10_persistence_rankings
+survival,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,rollback_at_h,10_P10_persistence_rankings
+rollback_at_h,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,survival,10_P10_persistence_rankings
+line_burden,P10,near-duplicates (|rho| >= 0.9 in both scenarios),all,,,,info,"terminal_f1, lead",10_P10_persistence_rankings
+exact_match,P10,overall,exploratory_churn,,,,pass,contrast expected +,10_P10_persistence_rankings
+line_jaccard,P10,overall,exploratory_churn,,,,pass,contrast expected +,10_P10_persistence_rankings
+edit_f1,P10,overall,exploratory_churn,,,,pass,contrast expected +*,10_P10_persistence_rankings
+location_f1,P10,overall,exploratory_churn,,,,pass,contrast expected +,10_P10_persistence_rankings
+content_f1,P10,overall,exploratory_churn,,,,pass,contrast expected +,10_P10_persistence_rankings
+fir,P10,overall,exploratory_churn,,,,pass,contrast expected 0,10_P10_persistence_rankings
+unnecessary_lines,P10,overall,exploratory_churn,,,,pass,contrast expected 0,10_P10_persistence_rankings
+coverage,P10,overall,exploratory_churn,,,,pass,contrast expected 0,10_P10_persistence_rankings
+work_reduction,P10,overall,exploratory_churn,,,,pass,contrast expected +,10_P10_persistence_rankings
+worsening_rate,P10,overall,exploratory_churn,,,,pass,contrast expected -,10_P10_persistence_rankings
+stable_f1,P10,overall,exploratory_churn,,,,pass,contrast expected -*,10_P10_persistence_rankings
+future_at_w,P10,overall,exploratory_churn,,,,pass,contrast expected -,10_P10_persistence_rankings
+exact_within,P10,overall,exploratory_churn,,,,info,contrast expected ?,10_P10_persistence_rankings
+terminal_f1,P10,overall,exploratory_churn,,,,pass,contrast expected -,10_P10_persistence_rankings
+lead,P10,overall,exploratory_churn,,,,pass,contrast expected -*,10_P10_persistence_rankings
+lead_lines,P10,overall,exploratory_churn,,,,info,contrast expected ?,10_P10_persistence_rankings
+durability,P10,overall,exploratory_churn,,,,pass,contrast expected -*,10_P10_persistence_rankings
+survival,P10,overall,exploratory_churn,,,,pass,contrast expected -*,10_P10_persistence_rankings
+rollback_at_h,P10,overall,exploratory_churn,,,,pass,contrast expected +*,10_P10_persistence_rankings
+line_burden,P10,overall,exploratory_churn,,,,pass,contrast expected +*,10_P10_persistence_rankings

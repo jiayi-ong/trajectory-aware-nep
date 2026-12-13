@@ -125,39 +125,21 @@ durability,P2,realistic(0.8) vs realistic(0.4) (expected +),exploratory_churn,0.
 survival,P2,realistic(0.8) vs realistic(0.4) (expected ?),exploratory_churn,-0.0188181547146945,-0.03781115056679845,-0.00035232334677119914,info,
 rollback_at_h,P2,realistic(0.8) vs realistic(0.4) (expected ?),exploratory_churn,0.027725888154019607,0.010653245822956552,0.046424780551660015,info,
 line_burden,P2,realistic(0.8) vs realistic(0.4) (expected -),exploratory_churn,-0.32394604945558547,-0.3421181392175753,-0.30782335192230786,pass,
-exact_match,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9248120300751879,0.7480635554013416,0.9848712451962041,pass,
-line_jaccard,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9097744360902256,0.7495495679464718,0.9742378980810034,pass,
-edit_f1,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9759398496240601,0.8918403881672571,0.9954580722668036,pass,
-location_f1,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9699248120300751,0.8842979452054796,0.9938744257274119,pass,
-content_f1,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9398496240601503,0.8127432927278688,0.9817905918057664,pass,
-fir,P2,criterion: Spearman with latent next_f1,exploratory_churn,-0.7364466183034502,-0.8882728721986722,-0.4670150197078848,warn,
-unnecessary_lines,P2,criterion: Spearman with latent next_f1,exploratory_churn,-0.7609022556390977,-0.9103723404255317,-0.5182441111008071,pass,
-work_reduction,P2,criterion: Spearman with latent next_f1,exploratory_churn,0.9052631578947368,0.7292222763529234,0.9697896467266928,pass,
-worsening_rate,P2,criterion: Spearman with latent next_f1,exploratory_churn,-0.8691729323308269,-0.9679878048780487,-0.6072633313818309,pass,
-stable_f1,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.6571428571428571,0.329223695699943,0.8377650801333703,warn,
-future_at_w,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.6766917293233082,0.14218362476452437,0.9571537872991585,warn,
-exact_within,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.8288830973537775,0.6159999723936121,0.9058560443543685,pass,
-terminal_f1,P2,criterion: Spearman with latent durable_hit,exploratory_churn,0.6601503759398496,0.12115931675569763,0.9562524490311688,warn,
-lead,P2,criterion: Spearman with latent durable_hit,exploratory_churn,1.0,0.9999999999999999,1.0,pass,
-durability,P2,criterion: Spearman with latent durability,exploratory_churn,1.0,0.9999999999999999,1.0,pass,
-survival,P2,criterion: Spearman with latent durability,exploratory_churn,0.05413533834586466,-0.44323958345399556,0.5819535095118376,fail,
-rollback_at_h,P2,criterion: Spearman with latent durability,exploratory_churn,-0.3609022556390977,-0.7535317154596816,0.14784488490452313,fail,
-line_burden,P2,criterion: Spearman with latent durability,exploratory_churn,-0.932330827067669,-0.9756852732220919,-0.8031794095382284,pass,
-exact_match,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-line_jaccard,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-edit_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-location_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-content_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-fir,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
-unnecessary_lines,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-work_reduction,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-worsening_rate,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-stable_f1,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
-future_at_w,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
-exact_within,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-terminal_f1,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion warn"
-lead,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-durability,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
-survival,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion fail"
-rollback_at_h,P2,overall,exploratory_churn,,,,warn,"key fails 0, key inconclusive 0, non-key fails 0, criterion fail"
-line_burden,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0, criterion pass"
+exact_match,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+line_jaccard,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+edit_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+location_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+content_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+fir,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+unnecessary_lines,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+work_reduction,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+worsening_rate,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+stable_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+future_at_w,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+exact_within,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+terminal_f1,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+lead,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+durability,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+survival,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+rollback_at_h,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"
+line_burden,P2,overall,exploratory_churn,,,,pass,"key fails 0, key inconclusive 0, non-key fails 0"

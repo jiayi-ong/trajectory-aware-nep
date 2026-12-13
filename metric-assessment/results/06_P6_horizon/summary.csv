@@ -17,28 +17,20 @@ durability,P6,conditional trap (cautious vs bold),exploratory_churn,0.1608994058
 survival,P6,conditional trap (cautious vs bold),exploratory_churn,0.2143540264863809,0.18599034734557388,0.24105886555763748,warn,"n cautious 556, n bold 3296"
 rollback_at_h,P6,conditional trap (cautious vs bold),exploratory_churn,-0.2205553782317268,-0.24565412103746195,-0.1969330826234517,warn,"n cautious 482, n bold 2483"
 line_burden,P6,conditional trap (cautious vs bold),exploratory_churn,-0.25120061681177,-0.28785074178961156,-0.20862532701142247,warn,"n cautious 312, n bold 1530"
-survival,P6,random censoring: survival_b2,exploratory_churn,-0.0034133270135471294,-0.006999267781406298,0.00046615866350521365,pass,
-survival,P6,informative censoring: survival_b2,exploratory_churn,0.03105825814744867,0.02002668183621174,0.042771875397931286,warn,
-survival,P6,random censoring: survival_b5,exploratory_churn,-0.006104598826448315,-0.013342529635333552,0.0019390778141859712,pass,
-survival,P6,informative censoring: survival_b5,exploratory_churn,0.10831042604632302,0.08905638843295786,0.1267100728623502,warn,
-survival,P6,random censoring: survival_b10,exploratory_churn,-0.010189994168117944,-0.01800870964820153,-0.0009185053847804987,pass,
-survival,P6,informative censoring: survival_b10,exploratory_churn,0.17316372884756515,0.1550555150766746,0.1925049385749775,warn,
-survival,P6,random censoring: survival_b20,exploratory_churn,-0.026072815810367467,-0.034951477833429875,-0.016127209951444305,pass,
-survival,P6,informative censoring: survival_b20,exploratory_churn,0.2082029475316548,0.18532007561010821,0.23397415049259387,warn,
-rollback_at_h,P6,random censoring: rollback_at_h,exploratory_churn,-0.0023506162566955813,-0.011375788217436903,0.006892430362975177,info,
-rollback_at_h,P6,informative censoring: rollback_at_h,exploratory_churn,-0.1611070859295754,-0.18147608642728927,-0.1434981735746289,info,
-durability,P6,random censoring: durability,exploratory_churn,-0.002324064846618845,-0.011099673500532278,0.007176090600510775,info,
-durability,P6,informative censoring: durability,exploratory_churn,0.017041953449967506,0.01203345803431116,0.021679954028450386,info,
-line_burden,P6,random censoring: line_burden,exploratory_churn,-0.004948904743293792,-0.014847416934224164,0.004473852137711236,info,
-line_burden,P6,informative censoring: line_burden,exploratory_churn,-0.044393512724346385,-0.053796766785204814,-0.0348767731627691,info,
-survival,P6,"re-test, snapshot cut: survival_b2",exploratory_churn,-0.001199132626345606,-0.001905194932747671,-0.0004930703199435409,pass,"20 draws, MC SE 0.0004"
-survival,P6,"re-test, snapshot cut: survival_b5",exploratory_churn,-0.005205388974659475,-0.0070435171843802186,-0.003367260764938731,pass,"20 draws, MC SE 0.0009"
-survival,P6,"re-test, snapshot cut: survival_b10",exploratory_churn,-0.013226558313870412,-0.014471613982597449,-0.011981502645143374,pass,"20 draws, MC SE 0.0006"
-survival,P6,"re-test, snapshot cut: survival_b20",exploratory_churn,-0.01703500969127633,-0.01940082852206089,-0.014669190860491772,pass,"20 draws, MC SE 0.0012"
-survival,P6,"re-test, work-clock independent: survival_b2",exploratory_churn,-0.0004323789160162406,-0.0009317059699380492,6.694813790556798e-05,pass,"20 draws, MC SE 0.0003"
-survival,P6,"re-test, work-clock independent: survival_b5",exploratory_churn,-0.00022580624128608616,-0.0015255353379348211,0.0010739228553626487,pass,"20 draws, MC SE 0.0007"
-survival,P6,"re-test, work-clock independent: survival_b10",exploratory_churn,0.0006952470595190773,-0.0014632669186493187,0.0028537610376874736,pass,"20 draws, MC SE 0.0011"
-survival,P6,"re-test, work-clock independent: survival_b20",exploratory_churn,5.208945314217339e-05,-0.0031390899705845583,0.0032432688768689053,pass,"20 draws, MC SE 0.0016"
+survival,P6,random end: survival_b2,exploratory_churn,-0.001402334196645544,-0.0022260736713157554,-0.0005785947219753324,pass,"20 draws, MC SE 0.0004"
+survival,P6,random end: survival_b5,exploratory_churn,-0.005788695057946713,-0.007209137356029063,-0.004368252759864364,pass,"20 draws, MC SE 0.0007"
+survival,P6,random end: survival_b10,exploratory_churn,-0.012943422981975905,-0.014580167139448808,-0.011306678824503001,pass,"20 draws, MC SE 0.0008"
+survival,P6,random end: survival_b20,exploratory_churn,-0.01817254456197897,-0.02009542651306488,-0.01624966261089306,pass,"20 draws, MC SE 0.0010"
+rollback_at_h,P6,random end: rollback_at_h,exploratory_churn,-0.0003009728235006115,-0.002445521917928479,0.0018435762709272559,pass,"20 draws, MC SE 0.0011"
+durability,P6,random end: durability,exploratory_churn,-0.0017450036308438472,-0.0037765535211659786,0.0002865462594782845,pass,"20 draws, MC SE 0.0010"
+line_burden,P6,random end: line_burden,exploratory_churn,-0.002026687960422818,-0.0041860579790473015,0.0001326820582016647,pass,"20 draws, MC SE 0.0011"
+survival,P6,informative end: survival_b2,exploratory_churn,0.03531083716179427,0.03389680853225541,0.03672486579133313,warn,"20 draws, MC SE 0.0007"
+survival,P6,informative end: survival_b5,exploratory_churn,0.11208501032184195,0.10952191984857178,0.11464810079511213,warn,"20 draws, MC SE 0.0013"
+survival,P6,informative end: survival_b10,exploratory_churn,0.18371089782289715,0.17917630657542666,0.18824548907036764,warn,"20 draws, MC SE 0.0023"
+survival,P6,informative end: survival_b20,exploratory_churn,0.21979713239871873,0.21476825322850174,0.22482601156893572,warn,"20 draws, MC SE 0.0026"
+rollback_at_h,P6,informative end: rollback_at_h,exploratory_churn,-0.16446729175707678,-0.16842182123820487,-0.16051276227594868,warn,"20 draws, MC SE 0.0020"
+durability,P6,informative end: durability,exploratory_churn,0.016676519519890375,0.01576373295691637,0.017589306082864378,warn,"20 draws, MC SE 0.0005"
+line_burden,P6,informative end: line_burden,exploratory_churn,-0.0474578942462641,-0.04905163846830159,-0.04586415002422661,warn,"20 draws, MC SE 0.0008"
 durability,P6,overall,all,,,,warn,
 edit_f1,P6,overall,all,,,,pass,
 exact_within,P6,overall,all,,,,warn,
