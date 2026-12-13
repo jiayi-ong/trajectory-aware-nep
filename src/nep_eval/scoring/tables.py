@@ -24,11 +24,19 @@ EXAMPLE_COLUMNS: dict[str, str] = {
     "n_ref_blocks": "Int64", "work_needed": "Int64",
 }
 
+# The text columns of the analysis tables (design 6.7.10): condition labels,
+# metric and output names, populations, breakdown names and cells, flip classes
+# and fixed reason strings. Analysis reads only code-free files, so none of
+# them can hold code.
+ANALYSIS_TEXT_COLUMNS: frozenset[str] = frozenset(
+    {"label", "label_a", "label_b", "output", "population", "by", "cell",
+     "conventional", "novel", "class", "design_effect_reason"})
+
 # The only string columns a code-free table may hold: IDs, statuses and reasons.
 # Evidence tables add status, reason and metric_name (design 6.4).
 TEXT_ALLOWED_COLUMNS: frozenset[str] = frozenset(
     {name for name, dtype in EXAMPLE_COLUMNS.items() if dtype == "string"}
-    | {"status", "reason", "metric_name"})
+    | {"status", "reason", "metric_name"} | ANALYSIS_TEXT_COLUMNS)
 
 # Record fields copied unchanged into the examples row of a completed example.
 _RECORD_FIELDS = (

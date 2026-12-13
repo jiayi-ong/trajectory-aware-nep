@@ -2,8 +2,7 @@
 
 The session fixture ci_outputs executes the notebooks once per test session,
 in pipeline order, with their committed default settings. Those defaults
-write only under the gitignored REPO/outputs/ci/. Later tasks extend the
-fixture with the scoring and analysis notebooks.
+write only under the gitignored REPO/outputs/ci/.
 
 Fixture facts, from tests/fixtures/expected_scores_derivation.md: under
 context cap 3 the schedule has 18 keys (one candidate per example). t5:0 does
@@ -23,6 +22,7 @@ import yaml
 from nbclient.exceptions import CellExecutionError
 
 from notebooks import execute_notebook
+from nep_eval.data import load_trajectories
 from nep_eval.inference.run_dir import load_run
 from nep_eval.metrics.registry import METRICS, resolve_params
 from nep_eval.scoring.resolve import resolve_items
@@ -33,7 +33,11 @@ CI_ROOT = REPO / "outputs" / "ci"
 RUNS = CI_ROOT / "drive" / "runs"
 INFERENCE_NB = REPO / "evaluation" / "notebooks" / "inference.ipynb"
 SCORING_NB = REPO / "evaluation" / "notebooks" / "scoring_v1.ipynb"
+ANALYSIS_NB = REPO / "evaluation" / "notebooks" / "analysis_v1.ipynb"
+CASES_NB = REPO / "evaluation" / "notebooks" / "cases.ipynb"
 SCORED = CI_ROOT / "drive" / "scored"
+ANALYSIS = CI_ROOT / "analysis" / "ci"
+FIXTURE = REPO / "tests" / "fixtures" / "trajectories.jsonl"
 EXPECTED = yaml.safe_load((REPO / "tests" / "fixtures" / "expected_scores.yaml").read_text(encoding="utf-8"))
 EXPECTED_POOLED_CAP3 = {
     output: value for group in EXPECTED["conditions"]["cap3"]["pooled"].values() for output, value in group.items()}
@@ -79,6 +83,10 @@ def ci_outputs() -> Path:
     4. scoring_v1.ipynb on ci_cap3 with the model predictions.
     5. scoring_v1.ipynb on ci_cap3 with the no-change baseline.
     6. scoring_v1.ipynb on ci_cap3_2w with the model predictions.
+    7. analysis_v1.ipynb over the three scored folders, with 200 bootstrap
+       replicates instead of 2000 to keep the test fast.
+    8. cases.ipynb on one example of ci_cap3. Its outputs hold code, so the
+       executed copy stays in memory and is never written.
     """
     if CI_ROOT.exists():
         shutil.rmtree(CI_ROOT)  # no ignore_errors: a failed delete must stop the tests
@@ -92,6 +100,10 @@ def ci_outputs() -> Path:
     execute_notebook(SCORING_NB, {"scoring/example.yaml": "scoring/no_change.yaml"})
     # 6. The two-device run scored with the model predictions.
     execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_cap3_2w"'})
+    # 7. The analysis of the three scored folders, written to outputs/ci/analysis/ci.
+    execute_notebook(ANALYSIS_NB, {"N_REPLICATES = 2000": "N_REPLICATES = 200"})
+    # 8. The cases notebook with its defaults. It writes no file.
+    execute_notebook(CASES_NB)
     return CI_ROOT
 
 
@@ -256,3 +268,106 @@ def test_incomplete_run_refused(ci_outputs: Path) -> None:
     # "of run ci_incomplete still need" appears only in the raised message, not in the cell's source.
     with pytest.raises(CellExecutionError, match=r"(?s)of run ci_incomplete still need generation.*allow_incomplete_run"):
         execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_incomplete"'})
+
+
+TABLES = {"coverage", "population_counts", "pooled_scores", "breakdown_language", "breakdown_context_length",
+          "breakdown_work_bin", "performance", "rankings", "condition_intervals", "paired_differences",
+          "ranking_flips", "power_mde", "mde_projection"}
+# The exact columns of the inferential tables (the Task 12 brief).
+TABLE_COLUMNS = {
+    "paired_differences": ["label_a", "label_b", "metric_name", "n_common", "n_excluded_not_valid_a",
+                           "n_excluded_not_valid_b", "estimate_diff", "lower", "upper", "undefined_share",
+                           "status", "reason", "p", "p_holm", "resolved"],
+    "ranking_flips": ["label_a", "label_b", "conventional", "novel", "delta_c", "delta_n", "resolved_c",
+                      "resolved_n", "point_flip", "class", "flip_support", "delta_c_common_support",
+                      "n_common_support", "population_driven"],
+    "power_mde": ["label_a", "label_b", "metric_name", "se", "mde_nominal", "mde_bonferroni", "power_at_sesoi",
+                  "design_effect", "design_effect_reason"],
+    "mde_projection": ["label_a", "label_b", "metric_name", "n_clusters", "se", "mde"],
+    "condition_intervals": ["label", "metric_name", "estimate", "lower", "upper", "undefined_share", "status",
+                            "reason"],
+}
+FLIP_CLASSES = {"confirmed flip", "agreement", "resolved under c only", "resolved under n only", "neither resolved"}
+TESTED = ["em_h1", "edit_f1", "stable_f1_k3", "future_at_w", "durability", "rollback_at_h"]
+
+
+def analysis_table(name: str) -> pd.DataFrame:
+    """Reads one table that the analysis notebook wrote."""
+    return pd.read_csv(ANALYSIS / "tables" / f"{name}.csv")
+
+
+def pair_rows(table: pd.DataFrame, a: str, b: str) -> tuple[pd.DataFrame, int]:
+    """The rows of the pair of labels a and b, stored in either order.
+
+    The pair order follows the selection order, which depends on scoring IDs
+    (hashes). Returns the rows and the sign that orients a difference as a - b:
+    1 when the rows are stored as (a, b), -1 when stored as (b, a).
+    """
+    forward = table[(table["label_a"] == a) & (table["label_b"] == b)]
+    backward = table[(table["label_a"] == b) & (table["label_b"] == a)]
+    assert (len(forward) > 0) != (len(backward) > 0), f"expected the pair ({a}, {b}) in exactly one order"
+    return (forward, 1) if len(forward) else (backward, -1)
+
+
+def test_analysis_outputs(ci_outputs: Path) -> None:
+    """The analysis folder holds every table, the settings, selection, metadata and figures."""
+    assert {p.stem for p in (ANALYSIS / "tables").glob("*.csv")} == TABLES
+    assert {"settings.json", "selection.csv", "metadata.json"} <= {p.name for p in ANALYSIS.iterdir()}
+    assert any((ANALYSIS / "figures").glob("*.png"))
+    settings = json.loads((ANALYSIS / "settings.json").read_text(encoding="utf-8"))
+    assert settings["N_REPLICATES"] == 200  # the test's replacement reached the notebook
+    assert len(pd.read_csv(ANALYSIS / "selection.csv")) == 3
+    for name, columns in TABLE_COLUMNS.items():
+        assert list(analysis_table(name).columns) == columns, name
+
+
+def test_identical_runs_differ_by_zero(ci_outputs: Path) -> None:
+    """ci_cap3 and ci_cap3_2w have identical outputs, so every defined difference and bound is 0."""
+    rows, _ = pair_rows(analysis_table("paired_differences"), "ci_cap3", "ci_cap3_2w")
+    assert sorted(rows["metric_name"]) == sorted(TESTED)
+    defined = rows[rows["estimate_diff"].notna()]
+    assert len(defined) > 0
+    for column in ("estimate_diff", "lower", "upper"):
+        assert (defined[column].dropna() == 0).all(), column
+    ok = rows[rows["status"] == "ok"]
+    assert len(ok) > 0 and (ok["p"] == 1).all() and not ok["resolved"].any()
+
+
+def test_model_vs_baseline_em(ci_outputs: Path) -> None:
+    """Exact match at h = 1: the model hits 5 of 18 scheduled examples, the baseline 3, so the difference is 1/9."""
+    rows, sign = pair_rows(analysis_table("paired_differences"), "ci_cap3", "no_change")
+    em = rows[rows["metric_name"] == "em_h1"]
+    assert len(em) == 1
+    assert sign * em["estimate_diff"].item() == pytest.approx(1 / 9)
+    assert em["n_common"].item() == 18  # a "scheduled" metric pairs every shared example
+
+
+def test_flip_classes_and_unavailable_rows(ci_outputs: Path) -> None:
+    """Every flip has one of the five classes; durability against the baseline is unavailable and not resolved."""
+    flips = analysis_table("ranking_flips")
+    assert len(flips) == 3 * 2 * 4  # 3 pairs x 2 conventional x 4 novel metrics
+    assert set(flips["class"]) <= FLIP_CLASSES
+    diffs = analysis_table("paired_differences")
+    rows, _ = pair_rows(diffs, "ci_cap3", "no_change")
+    durability = rows[rows["metric_name"] == "durability"]
+    assert durability["status"].item() == "unavailable"
+    assert durability["reason"].item() == "point estimate undefined"
+    assert not durability["resolved"].item() and pd.isna(durability["p"].item())
+    # Unavailable tests are outside the Holm family: p_holm is given exactly for the ok tests.
+    assert (diffs["p_holm"].notna() == (diffs["status"] == "ok")).all()
+    flip_rows, _ = pair_rows(flips, "ci_cap3", "no_change")
+    with_durability = flip_rows[flip_rows["novel"] == "durability"]
+    assert len(with_durability) == 2
+    assert not with_durability["resolved_n"].any()
+    # An undefined difference gives an undefined point flip, never "no flip".
+    assert with_durability["point_flip"].isna().all() and with_durability["population_driven"].isna().all()
+
+
+def test_analysis_outputs_hold_no_code(ci_outputs: Path) -> None:
+    """No line of fixture code (10 characters or more) appears in any analysis table or JSON file."""
+    lines = {line.strip() for t in load_trajectories(FIXTURE) for s in t.steps
+             for line in s.files[0].content.splitlines() if len(line.strip()) >= 10}
+    for f in ANALYSIS.rglob("*"):
+        if f.is_file() and f.suffix in {".csv", ".json"}:
+            text = f.read_text(encoding="utf-8")
+            assert not [line for line in lines if line in text], f.name
