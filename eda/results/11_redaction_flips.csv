@@ -1,8 +1,8 @@
 statistic,value
-flips: tag to literal,791.0
-flips: literal to tag,730.0
-flips: tag kind change,63.0
-flipping steps,1177.0
-streams with a flipping step,288.0
+flips: tag to literal,491.0
+flips: literal to tag,500.0
+flips: tag kind change,53.0
+flipping steps,765.0
+streams with a flipping step,229.0
 "flipped lines per flipping step, median",1.0
 "flipped lines per flipping step, max",12.0

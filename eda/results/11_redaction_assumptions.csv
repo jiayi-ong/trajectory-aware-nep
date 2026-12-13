@@ -1,4 +1,6 @@
 id,statement,test,exceptions,cases,informs,status
-A11.1,No stream transition is only a redaction flip,"section 2: flip only, among changed transitions",11,32840,"states (collapse), next-edit targets",holds with exceptions
-A11.2,No changed stream transition contains a redaction flip,section 2: flip only or flip and real change,1177,32840,next-edit targets,fails
-A11.3,Every one-line copy variant of a shared snapshot is a redaction flip,section 3: not flip only,0,83,"A02.7, A03.2 (one text per snapshot)",holds
+A11.1,No stream transition is only a redaction flip,"section 2: flip only, among changed transitions",3,32840,redaction labels; states (for DE),holds with exceptions
+A11.2,No changed stream transition contains a redaction flip,section 2: flip only or flip and real change,765,32840,redaction labels; targets (for DE),fails
+A11.3,Every snapshot whose copies differ differs by a redaction flip only,section 3: not flip only,74,83,copies (one text per snapshot),fails
+A11.3b,"Every snapshot whose copies differ differs only in the redaction of one line (a flip, or different spans)",section 3: neither flip only nor different spans,0,83,copies (one text per snapshot),holds
+A11.4,A neighbouring state settles the choice of copy for every snapshot whose copies differ,section 3: criterion other than neighbours,26,83,copies (one text per snapshot),fails
