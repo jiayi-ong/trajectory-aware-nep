@@ -59,6 +59,10 @@ POOLED_MAP = {
     "fir": ("fir", "fir"),
     "no_edit_prevalence": ("fir", "no_edit_prevalence"),
     "work_reduction": ("work_reduction", "work_reduction"),
+    "stable_precision": ("stable_f1_k3", "stable_precision"),
+    "stable_recall": ("stable_f1_k3", "stable_recall"),
+    "stable_f1": ("stable_f1_k3", "stable_f1"),
+    "stable_reference_prevalence": ("stable_f1_k3", "stable_reference_prevalence"),
 }
 # Hand-scored per-example field -> (metric name, evidence column).
 EXAMPLE_MAP = {
@@ -70,6 +74,8 @@ EXAMPLE_MAP = {
     "jaccard": ("line_jaccard", "jaccard"),
     "em_h1": ("em_h1", "em"),
     "em_h2": ("em_h2", "em"),
+    "n_stable_ref_k3": ("stable_f1_k3", "n_stable_ref"),
+    "match_credit_stable_k3": ("stable_f1_k3", "match_credit"),
 }
 
 
@@ -213,6 +219,7 @@ def test_scoring_matches_hand_scores(ci_outputs: Path) -> None:
             else:
                 assert float(got) == pytest.approx(float(Fraction(str(hand[field])))), (example_id, field)
         assert evidence["em_h2"].loc[example_id, "status"] == ("ok" if hand["em_h2_status"] == "ok" else "censored")
+        assert evidence["stable_f1_k3"].loc[example_id, "status"] == hand["stable_k3_status"], (example_id, "stable_k3_status")
 
 
 def test_no_change_matches_hand_scores(ci_outputs: Path) -> None:
