@@ -19,8 +19,6 @@ the same text elsewhere in the file.
 
 from collections.abc import Sequence
 
-import pandas as pd
-
 from nep_assess.simulation.developer import SimTrajectory
 from nep_assess.simulation.policies import Change, Prediction, unit_changes
 from nep_assess.simulation.units import LatentState, render, status
@@ -81,35 +79,6 @@ def durable_start(rho: Sequence[float], window: int, k: int) -> int | None:
         if all(r == 1.0 for r in rho[j - 1:j + k - 1]):
             return j
     return None
-
-
-def latent_next_f1(pred_truth: pd.DataFrame, ref_truth: pd.DataFrame) -> float | None:
-    """Latent next-change F1: 2 * exact matches / (predicted changes + next changes), pooled."""
-    matches = float(pred_truth["matches_next"].sum()) if len(pred_truth) else 0.0
-    denominator = len(pred_truth) + len(ref_truth)
-    return 2 * matches / denominator if denominator else None
-
-
-def latent_durability(pred_truth: pd.DataFrame, horizon: int, alpha: float) -> float | None:
-    """Latent analog of M9: macro mean over examples with F >= H of the
-    alpha-weighted mean latent retention of their changes."""
-    values = []
-    for _, group in pred_truth.groupby("example_id"):
-        paths = list(group["rho"])
-        if len(paths[0]) < horizon:
-            continue
-        weights = [alpha ** (h - 1) for h in range(1, horizon + 1)]
-        r = [sum(p[h - 1] for p in paths) / len(paths) for h in range(1, horizon + 1)]
-        values.append(sum(w * x for w, x in zip(weights, r)) / sum(weights))
-    return sum(values) / len(values) if values else None
-
-
-def latent_durable_hit_rate(pred_truth: pd.DataFrame, window: int, k: int) -> float | None:
-    """Latent analog of M8's hit rate: share of changes (with a complete window)
-    whose lines are all in place for k consecutive offsets starting within W."""
-    complete = [rho for rho in pred_truth["rho"] if len(rho) >= window + k - 1]
-    hits = sum(durable_start(rho, window, k) is not None for rho in complete)
-    return hits / len(complete) if complete else None
 
 
 def change_spans(traj: SimTrajectory, a: int, changes: Sequence[Change]

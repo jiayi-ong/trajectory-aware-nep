@@ -8,9 +8,7 @@ from nep_assess.stats.bootstrap import (
     cluster_components, percentile_interval, ratio_replicates, rowwise_replicates,
     weight_matrix, weights_from_resamples,
 )
-from nep_assess.stats.inference import (
-    bootstrap_p, holm, jackknife_ratio, mde, power_normal, sign_verdict, wilson_interval,
-)
+from nep_assess.stats.inference import mde, power_normal, sign_verdict, wilson_interval
 from nep_eval.analysis.bootstrap import cluster_bootstrap, draw_resamples
 from nep_eval.analysis.specs import MetricSpec
 from nep_eval.metrics.registry import METRICS, evidence_table, resolve_params
@@ -78,25 +76,12 @@ def test_sign_verdicts(expected: str, lo: float, hi: float, verdict: str) -> Non
     assert sign_verdict(expected, lo, hi, margin=0.03) == verdict
 
 
-def test_holm_adjusts_in_step_down_order() -> None:
-    """Hand-computed: sorted 0.01, 0.03, 0.04 times 3, 2, 1, made monotone."""
-    assert holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
-
-
 def test_wilson_interval_known_value() -> None:
     """5 of 10 at 95%: the standard textbook value."""
     assert wilson_interval(5, 10) == pytest.approx((0.2366, 0.7634), abs=1e-4)
 
 
-def test_bootstrap_p_and_power_helpers() -> None:
-    """A shifted bootstrap distribution, the 80% power MDE, and power at the MDE."""
-    replicates = np.array([0.1, 0.2, -0.1, 0.3, np.nan])
-    assert bootstrap_p(replicates) == pytest.approx(0.5)
+def test_power_helpers() -> None:
+    """The 80% power MDE, and power at the MDE."""
     assert mde(1.0) == pytest.approx(1.959964 + 0.841621, abs=1e-5)
     assert power_normal(mde(0.5), 0.5) == pytest.approx(0.8, abs=1e-4)
-
-
-def test_jackknife_leaves_one_cluster_out() -> None:
-    """Leaving out cluster 0 gives (2 + 3) / (4 + 4)."""
-    values = jackknife_ratio(np.array([1.0, 2.0, 3.0]), np.array([2.0, 4.0, 4.0]))
-    assert values == pytest.approx([5 / 8, 4 / 6, 3 / 6])

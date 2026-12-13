@@ -1,32 +1,14 @@
-"""Inference helpers: verdict rules, equivalence, multiplicity, proportions and design.
+"""Inference helpers: verdict rules, equivalence, proportions, design effect and power.
 
 Every rule here is written down before the notebooks run (the plan's
-"declared before results" rule); the notebooks only apply them.
+"declared before results" rule); the notebooks only apply them. No
+multiplicity correction is applied: each verdict stands for one declared
+check, and the notebooks say so.
 """
 
-from collections.abc import Sequence
 
 import numpy as np
 from scipy.stats import norm
-
-
-def bootstrap_p(replicates: np.ndarray) -> float:
-    """Two-sided bootstrap p-value of "no difference": 2 * min(P(d* <= 0), P(d* >= 0))."""
-    defined = replicates[~np.isnan(replicates)]
-    assert len(defined) > 0, "no defined replicates"
-    return float(min(1.0, 2 * min(np.mean(defined <= 0), np.mean(defined >= 0))))
-
-
-def holm(pvalues: Sequence[float]) -> list[float]:
-    """Holm step-down adjusted p-values, in the input order."""
-    p = np.asarray(pvalues, float)
-    order = np.argsort(p)
-    adjusted = np.empty_like(p)
-    running = 0.0
-    for rank, i in enumerate(order):
-        running = max(running, min(1.0, (len(p) - rank) * p[i]))
-        adjusted[i] = running
-    return adjusted.tolist()
 
 
 def equivalent(lo: float | None, hi: float | None, margin: float) -> bool:
@@ -79,11 +61,6 @@ def design_effect(var_cluster: float, var_iid: float) -> float:
     return var_cluster / var_iid
 
 
-def kish_icc(deff: float, mean_cluster_size: float) -> float:
-    """The ICC implied by DEFF = 1 + (m - 1) * ICC (Kish), m the mean cluster size."""
-    return (deff - 1) / (mean_cluster_size - 1)
-
-
 def mde(se: float, alpha: float = 0.05, power: float = 0.8) -> float:
     """Minimum detectable difference of a two-sided z-test: (z_{1-a/2} + z_power) * SE."""
     return float((norm.ppf(1 - alpha / 2) + norm.ppf(power)) * se)
@@ -94,12 +71,3 @@ def power_normal(delta: float, se: float, alpha: float = 0.05) -> float:
     z = norm.ppf(1 - alpha / 2)
     shift = abs(delta) / se
     return float(norm.cdf(shift - z) + norm.cdf(-shift - z))
-
-
-def jackknife_ratio(numerator: np.ndarray, denominator: np.ndarray) -> np.ndarray:
-    """Leave-one-cluster-out values of a ratio of sums (NaN when undefined)."""
-    num = numerator.sum() - numerator
-    den = denominator.sum() - denominator
-    out = np.full(len(numerator), np.nan)
-    np.divide(num, den, out=out, where=den != 0)
-    return out

@@ -10,7 +10,7 @@ from nep_assess.simulation.developer import Scenario, simulate_developer
 from nep_assess.simulation.generate import (
     anchors, predict_dataset, reference_table, simulate_dataset,
 )
-from nep_assess.simulation.policies import policy, predict, unit_changes
+from nep_assess.simulation.policies import PolicySpec, policy, predict, unit_changes
 from nep_assess.simulation.transforms import drop_snapshots, duplicate_snapshots, shift
 from nep_assess.simulation.truth import change_rho, change_spans, map_blocks_to_changes
 from nep_assess.simulation.units import EditUnit, render
@@ -100,6 +100,30 @@ def test_stable_and_transient_oracles_split_the_next_changes(clean_trajectories:
     assert len(stable) > 0 and len(transient) > 0
     assert all(rho[0] == 1.0 and rho[1] == 1.0 for rho in stable["rho"])
     assert all(rho[0] == 1.0 and rho[1] < 1.0 for rho in transient["rho"])
+
+
+def test_transient_recall_is_set_apart_from_lasting_recall(clean_trajectories: list) -> None:
+    """p_next_transient changes only the next changes that are undone before k = 2.
+
+    With p_next = 1 and p_next_transient = 0, the policy keeps every lasting or
+    not-yet-observed next change and drops every undone one, so it lies between
+    stable_oracle and next_oracle. Lowering p_next_transient only removes changes
+    (common random numbers), and leaving it unset reproduces p_next exactly.
+    """
+    def changes(spec):
+        _, truth, _ = predict_dataset(clean_trajectories, spec, CLEAN, SEED)
+        return set(zip(truth["example_id"], truth["unit_id"])), truth
+
+    oracle, _ = changes(policy("next_oracle"))
+    stable, _ = changes(policy("stable_oracle"))
+    lasting, lasting_truth = changes(PolicySpec("lasting", p_next=1.0, p_next_transient=0.0))
+    half, _ = changes(PolicySpec("half", p_next=1.0, p_next_transient=0.5))
+    unset, _ = changes(PolicySpec("unset", p_next=0.6))
+    same, _ = changes(PolicySpec("same", p_next=0.6, p_next_transient=0.6))
+    assert stable <= lasting < half < oracle
+    assert unset == same
+    complete = [rho for rho in lasting_truth["rho"] if len(rho) >= 2]
+    assert complete and all(rho[1] == 1.0 for rho in complete)
 
 
 def test_latent_truth_values_for_known_policies(clean_trajectories: list) -> None:

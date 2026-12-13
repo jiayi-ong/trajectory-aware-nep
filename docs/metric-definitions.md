@@ -147,7 +147,7 @@ Each entry uses the same fields. **Key** is the registry key. **Direction** says
 - **Population and status:** valid.
 - **Direction:** higher. **Conditional:** no.
 - **Source:** project-context M2.
-- **Failure modes:** unchanged code dominates it, and it ignores line order and repeats. It is kept as a **negative control**: P4 and P5 are expected to show the no-change baseline scoring high and the score barely moving when the edit is placed in the wrong spot.
+- **Failure modes:** unchanged code dominates it, and it ignores line order and repeats. It is kept as a **negative control**: P2 and P3 show the score barely moving when the edit is placed in the wrong spot, and P4 shows it moving when unchanged code is added.
 
 #### M3. Joint edit precision, recall and micro-F1
 
@@ -167,7 +167,7 @@ Each entry uses the same fields. **Key** is the registry key. **Direction** says
 - **Population and status:** valid. Unavailable on an empty denominator.
 - **Direction:** higher. **Conditional:** no.
 - **Source:** explorer, "Location-only edit F1". It is restated with `diff_v1` spans in place of the explorer's labelled sites.
-- **Failure modes:** it is blind to content by design. Strict location means one line of drift scores 0. P3 tests a tolerance setting as a dose.
+- **Failure modes:** it is blind to content by design. Strict location means one line of drift scores 0. No tolerance variant is assessed.
 
 #### A2. Content-only edit F1
 
@@ -177,7 +177,7 @@ Each entry uses the same fields. **Key** is the registry key. **Direction** says
 - **Population and status:** valid. Unavailable on an empty denominator.
 - **Direction:** higher. **Conditional:** no.
 - **Source:** explorer, "Content-only edit F1". Credit uses exact LCS, as in `match_v1`, not the explorer's SequenceMatcher-style run matching.
-- **Failure modes:** it is blind to site by design. Generic lines such as `return x` can earn credit between unrelated blocks. P3 measures this.
+- **Failure modes:** it is blind to site by design. Generic lines such as `return x` can earn credit between unrelated blocks; this is not measured separately.
 
 Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low A2 means the right place with the wrong text. A high A2 with a low A1 means the right text in the wrong place.
 
@@ -201,7 +201,7 @@ Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low
 - **Population and status:** $E_0$, as M4. Unavailable if $E_0$ is empty.
 - **Direction:** lower. **Conditional:** on a no-edit target.
 - **Source:** explorer, "Unnecessary lines on no-edit targets".
-- **Failure modes:** a mean of counts, so a few very large interventions can dominate it. P9 checks their influence.
+- **Failure modes:** a mean of counts, so a few very large interventions can dominate it.
 
 #### A10. Prediction coverage
 
@@ -327,7 +327,7 @@ Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low
 - **Question:** Once a predicted block is in the next state, how much further editing does it survive intact?
 - **Formula:** blocks enter when $\rho_i(p, 1) = 1$. The event is the first $j \ge 2$ with $\rho_i(p, j) < 1$, at progress $u_{i,j}$. A block still intact at $y_F$ is right-censored at $u_{i,F}$. Kaplan–Meier: $\hat S(B) = \prod_{b \le B} (1 - f_b / n_b)$. Greenwood's formula gives the standard error.
 - **Population and status:** entering blocks of valid predictions. A trace with $F = 1$ adds a censored observation at $u = 0$. Ties: at the same $b$, failures are counted before censorings, so a block censored at $b$ is still at risk there.
-- **Pooled outputs:** $\hat S(B)$ for $B \in \{2, 5, 10, 20\}$ changed lines (`survival_b{B}`), with `survival` $= \hat S(10)$ as the primary output (P6 may revise the primary budget), the number of entering blocks, and counts of events and censorings. An $\hat S(B)$ beyond the largest observed progress is unavailable.
+- **Pooled outputs:** $\hat S(B)$ for $B \in \{2, 5, 10, 20\}$ changed lines (`survival_b{B}`), with `survival` $= \hat S(10)$ as the primary output, the number of entering blocks, and counts of events and censorings. An $\hat S(B)$ beyond the largest observed progress is unavailable.
 - **Direction:** higher. **Conditional:** on entering, that is, on being present at the immediate target.
 - **Source:** project-context M10; nep-evaluation 7.6.
 - **Failure modes:** Kaplan–Meier assumes censoring is unrelated to the event. When a developer moves on because the edit was abandoned, that assumption fails (P6). A later restoration does not undo the first failure. A model with few entering blocks can still show high survival.
@@ -341,7 +341,7 @@ Reading M3, A1 and A2 together separates the kinds of miss. A high A1 with a low
 - **Parameters:** $H = 3$.
 - **Direction:** lower. **Conditional:** on being present at the immediate target.
 - **Source:** explorer, "Rollback rate at H".
-- **Failure modes:** it looks only at the checkpoint, so a block removed and restored before $H$ counts as present. Survival (M10) catches that case.
+- **Failure modes:** it looks only at the checkpoint, so a block removed and restored before $H$ counts as present. Survival (M10) catches that case. Like survival, it is biased when traces end *because* an edit was abandoned: those examples leave the complete-window population, and the value looks better (P6).
 
 #### A7. Line burden at $H$
 
