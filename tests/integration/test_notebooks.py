@@ -302,9 +302,9 @@ def test_completeness_check_uses_the_last_session(ci_outputs: Path) -> None:
         execute_notebook(SCORING_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_raised_attempts"'})
 
 
-TABLES = {"coverage", "population_counts", "pooled_scores", "breakdown_language", "breakdown_context_length",
-          "breakdown_work_bin", "performance", "rankings", "condition_intervals", "paired_differences",
-          "ranking_flips", "power_mde", "mde_projection"}
+TABLES = {"coverage", "population_counts", "pooled_scores", "pooled_common_support", "breakdown_language",
+          "breakdown_context_length", "breakdown_work_bin", "performance", "rankings", "condition_intervals",
+          "paired_differences", "ranking_flips", "power_mde", "mde_projection"}
 # The exact columns of the inferential tables (the Task 12 brief).
 TABLE_COLUMNS = {
     "paired_differences": ["label_a", "label_b", "metric_name", "n_common", "n_excluded_not_valid_a",

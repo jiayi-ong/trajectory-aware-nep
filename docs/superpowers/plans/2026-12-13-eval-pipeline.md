@@ -778,6 +778,7 @@ def test_analysis_outputs_hold_no_code(ci_outputs):
     - a coverage table (inline pandas over `generation_status` and `is_valid`);
     - `status_table` as `population_counts`;
     - `pooled_table`, with coverage joined in;
+    - `pooled_common_support(evidence, info, NOVEL, CONVENTIONAL)`, saved as `pooled_common_support.csv` (`label`, `novel`, `conventional`, `n_support`, `value`, `numerator`, `denominator`, `n_eligible`, `reason`); a plot of it must show an unavailable value as unavailable, not 0;
     - histograms of example-level values for example-unit metrics;
     - `breakdown_table` per `BREAKDOWNS`;
     - a performance table (inline pandas over `batch_latency_s`, token counts and peak memory), with the note that latency is measured per batch;

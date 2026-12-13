@@ -389,6 +389,7 @@ These outputs are labelled descriptive, with no intervals or tests:
 - coverage and generation status per condition (scheduled, completed, failed, skipped, missing, valid);
 - per metric and condition: evidence status counts (ok, censored, unavailable), which show each metric's eligible population;
 - pooled values per condition × metric (primary output and the others), with numerator, denominator and number eligible;
+- each conventional metric pooled again on each novel metric's support (the examples with an `ok` row of the novel metric), with `n_support`, so both values of a condition describe the same examples (`pooled_common_support.csv`; an unavailable value stays NaN with its reason, never 0);
 - distributions of example-level values (histograms) for metrics with example-level values;
 - breakdowns by `BREAKDOWNS` (pooled within cells, no intervals, because cells are not clusters);
 - generation performance: latency per batch, tokens, peak memory, with the batch-measurement caveat;

@@ -46,6 +46,59 @@ def pooled_table(evidence: dict[str, dict[str, pd.DataFrame]], info: dict[str, d
                                        "numerator", "denominator", "n_eligible", "reason"])
 
 
+COMMON_SUPPORT_COLUMNS = ["label", "novel", "conventional", "n_support", "value", "numerator",
+                          "denominator", "n_eligible", "reason"]
+
+
+def pooled_common_support(
+    evidence: dict[str, dict[str, pd.DataFrame]],
+    info: dict[str, dict],
+    novel: list[str],
+    conventional: list[str],
+) -> pd.DataFrame:
+    """Pools each conventional metric again on the examples each novel metric scores.
+
+    A novel metric scores fewer examples than a conventional one (it needs a long
+    enough follow-up, and some need predicted blocks), so the two values of one
+    condition can describe different examples. For one condition, a novel metric
+    n and a conventional metric c, the support is the set of examples with at
+    least one `ok` row of n; n_support is its size. c's evidence is restricted to
+    the support and pooled with c's own registry pool, and the row reports c's
+    primary output. n_eligible is the number of rows c pooled within the support.
+
+    Descriptive only (design 6.7.5): no intervals. Part 7's common-support control
+    (ranking_flips.md, section 4) is the inferential counterpart. Its support uses
+    only validity and follow-up, so it can be larger than this one when n is
+    unavailable for another reason, such as no predicted blocks.
+
+    Args:
+        evidence: label -> metric name -> evidence table.
+        info: metric name -> metric_info entry.
+        novel: Novel metric names.
+        conventional: Conventional metric names.
+
+    Returns:
+        One row per label, novel metric and conventional metric. An unavailable
+        value is NaN, with its reason.
+    """
+    rows = []
+    for label, tables in evidence.items():
+        for novel_name in novel:
+            novel_rows = tables[novel_name]
+            support = set(novel_rows.loc[novel_rows["status"] == "ok", "example_id"].astype(str))
+            for conventional_name in conventional:
+                conventional_rows = tables[conventional_name]
+                on_support = conventional_rows[conventional_rows["example_id"].astype(str).isin(support)]
+                metric = info[conventional_name]
+                pooled = _pool(on_support, metric)[metric["primary"]]
+                rows.append({
+                    "label": label, "novel": novel_name, "conventional": conventional_name,
+                    "n_support": len(support), "value": _float(pooled.value),
+                    "numerator": pooled.numerator, "denominator": pooled.denominator,
+                    "n_eligible": pooled.n_eligible, "reason": pooled.reason})
+    return pd.DataFrame(rows, columns=COMMON_SUPPORT_COLUMNS)
+
+
 def status_table(evidence: dict[str, dict[str, pd.DataFrame]]) -> pd.DataFrame:
     """Counts evidence rows by status (ok, censored, unavailable) per label and metric."""
     rows = []
