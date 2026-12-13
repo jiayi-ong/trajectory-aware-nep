@@ -124,7 +124,7 @@ The end-to-end tests run the three notebooks on six simulated trajectories from 
 
 ## Scope and limitations
 
-- The temporal metrics (stability, durability, rollback) are scored and analysed, but their retention rule has not yet been checked on hand-labelled data. Treat their results as provisional. Lead time and survival are not implemented.
+- The temporal metrics (stable F1, future-at-W, durability, rollback) are in the example scoring configs and are analysed. Lead time (`lead`, `lead_lines`) and survival (`survival`) are implemented in the metric registry but are not in the example configs. The retention rule behind all of these has not yet been accepted or checked on hand-labelled data, so treat their results as provisional.
 - Only candidate 0 is scored (`candidate_policy: first`), and states hold a single file.
 - One prompt template (`basic_diffs_v1`, completion format) and one parser (`fenced_v1`). Model backends: Hugging Face causal LMs and the CI dummy. Data parallelism only, with one model copy per device.
 - Statistical inference is limited to cluster-bootstrap percentile intervals and paired differences.

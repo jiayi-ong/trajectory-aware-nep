@@ -74,7 +74,7 @@ The config has two groups of fields:
 
 ### The `LOCK` message
 
-A session writes `runs/<run_id>/LOCK` with its session ID and a heartbeat time, and updates it after every batch. It removes the file at the end. If you start a second session on the same run while the first heartbeat is newer than `lock_timeout_min`, the notebook stops with a message that names the other session. Then:
+A session writes `runs/<run_id>/LOCK` with its session ID and a heartbeat time, and refreshes it while it runs: after every batch with one device, and every `progress_interval_s` seconds by the parent process when several devices are listed. It removes the file at the end. If you start a second session on the same run while the first heartbeat is newer than `lock_timeout_min`, the notebook stops with a message that names the other session. Then:
 
 - wait for that session to finish; or
 - if you know that session is dead (for example a closed Colab runtime), delete the `LOCK` file on Drive and start again.
@@ -83,17 +83,18 @@ The lock is soft, because Drive has no atomic lock. If two sessions race anyway,
 
 ### Observation files
 
-A worker starts a new observation file after `chunk_records` records (default 200), so Drive uploads small files instead of one growing file. When `batch_size` is larger than `chunk_records`, the chunk numbers can skip. No records are lost.
+A worker starts a new observation file after `chunk_records` records (a required config field with no code default; the example config uses 200), so Drive uploads small files instead of one growing file. When `batch_size` is larger than `chunk_records`, the chunk numbers can skip. No records are lost.
 
 A write cut off by a dying runtime leaves a half line at the end of a file. It is ignored on read, and that key is generated again. Records that Drive had not yet uploaded when the runtime died are also generated again. This is the accepted case of repeating unsaved work.
 
 ### T4 sizing and quantization
 
-A Colab T4 has 16 GB and compute capability 7.5, so it has **no bfloat16**. The notebook raises an error for `bfloat16` there. It does not fall back to another precision.
+A Colab T4 has 16 GB and compute capability 7.5, so it has **no bfloat16**. The environment check the notebook calls (`check_device_support`) raises an error for `bfloat16` there. It does not fall back to another precision.
 
 - About 3B parameters fit at `precision: float16` with `quantization: none`.
 - A 7B model needs `quantization: 4bit` (NF4 weights, float16 compute). `8bit` is LLM.int8.
 - Quantization needs the `quant` extra, which the Colab setup cell installs.
+- Any `quantization` other than `none` requires `precision` to be `float16` or `bfloat16`. On a T4 use `float16`, since bfloat16 is refused there.
 
 Quantization changes the model's outputs. A quantized run and an unquantized run are therefore **different conditions**. Comparing them mixes the effect of the model with the effect of quantization. Give them different `condition_id`s, and read such a comparison as "model plus quantization", never as the model alone. `quantization` is part of the fingerprint, so a run cannot silently change it.
 
@@ -104,7 +105,7 @@ Quantization changes the model's outputs. A quantized run and an unquantized run
   datasets/<dataset_name>/<version>/    trajectories.jsonl, manifest.yaml
   runs/<run_id>/                        inference output (code-bearing)
     run_config.yaml                     the resolved config
-    run_metadata.json                   fingerprint and its inputs, environment, created_by, created_at
+    run_metadata.json                   fingerprint and its inputs, operator, created_utc, notebook name, environment, provenance
     schedule.jsonl
     sessions.jsonl                      one line per session: start, host, GPU, runtime settings, provenance
     observations/<session_id>-w<worker>-c<chunk>.jsonl
@@ -170,7 +171,7 @@ Details of the settings:
 - **Metrics.** Part 4 (descriptive) covers the metrics in `CONVENTIONAL + NOVEL`. To see a metric there, add its name to one of the lists. Metrics whose direction is descriptive are shown but never ranked or tested.
 - **Holm family.** The family `F` is every (pair, metric) test that has a defined p-value. Tests that are unavailable are reported, count as not resolved and are not in `F`.
 - **Bootstrap resolution.** With `N_REPLICATES = 2000`, the smallest non-zero bootstrap p-value is `2 / N_REPLICATES`. Part 6 prints `|F|`, `ALPHA/|F|` and `2 / N_REPLICATES`, and warns when `ALPHA/|F| < 20/N_REPLICATES`. The warning suggests `N_REPLICATES >= 20 * |F| / ALPHA`.
-- **Colab.** The analysis notebook has no Colab setup cell. To run it on Colab, clone the repository, run `pip install -e .`, and start Jupyter from inside the clone.
+- **Colab.** The analysis notebook has no Colab setup cell. To run it on Colab, clone the repository, run `pip install -e .`, and `%cd` into the clone before running the notebook. The notebook finds the repository by walking up from the current folder to the first `pyproject.toml`.
 
 The statistics are explained, with worked examples, in `methods/paired_tests.md`, `methods/ranking_flips.md` and `methods/power_and_mde.md`.
 
@@ -209,7 +210,7 @@ Never commit:
 **Status: not yet run.** This needs a Colab T4 and the shared Drive, so the automated tests cannot cover it. Run it once on a small slice of data with a small real model, and tick each item.
 
 - [ ] Run `inference.ipynb` on a T4 at `precision: float16`, `quantization: none`. The run finishes.
-- [ ] Run it again with `quantization: 4bit` (a new `condition_id`). The run finishes.
+- [ ] Run it again with `quantization: 4bit` and `precision: float16` (a new `condition_id`). The run finishes.
 - [ ] Start a run, interrupt it in the middle, then run again with the same `RUN_ID`. Confirm on Drive that no key that was already completed was generated again. Check that each key has one completed record across all observation files, and that a new session line is in `sessions.jsonl`.
 - [ ] Confirm that a resume with a changed `model.quantization` is refused.
 - [ ] Start a second session on a running run and check the `LOCK` message.
