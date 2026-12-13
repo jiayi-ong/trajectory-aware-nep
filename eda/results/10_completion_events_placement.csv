@@ -1,0 +1,10 @@
+statistic,count,resolved y0 only
+all groups,5831,5582.0
+no snapshot before the event (y0 starts the stream),3801,3662.0
+a snapshot before the event (P exists),2030,1920.0
+N is the group's own S0,5227,5046.0
+N is another group's snapshot,604,536.0
+N ties the event's timestamp,15,13.0
+events that share their slot with another event,557,384.0
+slots with two or more events,224,
+gap from the event to N at or above the session cut,388,307.0

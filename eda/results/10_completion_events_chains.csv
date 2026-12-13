@@ -1,0 +1,9 @@
+statistic,count
+consecutive resolved events in one slot,202.0
+identical y0,0.0
+same outcome timestamp,0.0
+earlier completion known,202.0
+later y0 contains the earlier completion,98.0
+later y0 dissimilar from the earlier,11.0
+expected dissimilar at the gap-matched stream rate,13.0
+median gap between the two acceptances (s),90.5

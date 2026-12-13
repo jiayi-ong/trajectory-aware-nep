@@ -1,0 +1,7 @@
+id,statement,test,exceptions,cases,informs,status
+A10.1,No acceptance shares its timestamp with a snapshot of its stream,section 2: ties,15,5831,stream forming (order of y0),holds with exceptions
+A10.2,y0 is no more dissimilar from the next snapshot N than stream steps of the same gap,section 3: excess over the gap-matched stream rate,0,5582,stream forming (y0 as a state),holds
+A10.3,Recovered y0 fit their stream as well as own y0,section 3: excess of recovered over the own rate,0,898,"notebook 05 (elimination), y0 as a state",holds
+A10.4,Consecutive acceptances in one slot are states of one file,section 4: later y0 dissimilar from the earlier,11,202,stream forming (several y0 in a row),fails
+A10.5,The gap from each acceptance to the next snapshot is shorter than the session cut,section 2,388,5831,sessions (y0 -> N as a target),fails
+A10.6,Steps out of a marked snapshot with no acceptance inside look like ordinary steps,section 5: excess pure insertions over the unmarked rate,27,568,next-edit targets (AI-contaminated steps),fails
