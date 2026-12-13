@@ -1,0 +1,13 @@
+tag,snapshots,streams,developers,in DE's list,share of snapshots
+any listed tag,7600,803,412,,0.2014
+<PRIVATE_PERSON>,2389,350,216,True,0.0633
+<SECRET>,3331,314,187,True,0.0883
+<PRIVATE_DATE>,594,50,38,True,0.0157
+<KEY>,1631,151,93,True,0.0432
+<EMAIL>,984,111,78,True,0.0261
+<PRIVATE_ADDRESS>,345,38,26,True,0.0091
+<ACCOUNT_NUMBER>,357,52,41,True,0.0095
+<PRIVATE_URL>,926,121,78,True,0.0245
+<PRIVATE_PHONE>,241,24,16,False,0.0064
+<PRIVATE_EMAIL>,23,6,5,False,0.0006
+other <UPPER_CASE> token (not a listed tag),324,39,28,,0.0086
