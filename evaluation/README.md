@@ -186,6 +186,7 @@ To read single examples, use `cases.ipynb`: set `SCORED_DIR`, `DATASET_PATH` and
   - Markdown-only and display-only edits may be made in place.
 - **Helpers in `src/`:** a change of behaviour of a metric, the parser, diffs or matching gets a new versioned name (for example `match_v2`) instead of changing the old one. Old notebook versions keep their meaning. They are guaranteed to reproduce only at their recorded commit.
 - **Templates** in `evaluation/notebooks/` are committed with outputs cleared. An analysis is an executed copy of the template, saved in `evaluation/analyses/<analysis_id>/`.
+- **Commit code changes before running a stage.** Each stage records the git commit it ran from (`collect_provenance`): inference in `run_metadata.json` and `sessions.jsonl`, scoring in `scoring_metadata.json`, analysis in `metadata.json`. The commit identifies the code only if all of it was committed; nothing records uncommitted changes. The settings a stage ran with are saved by the stage itself.
 
 ## 7. What may be committed
 
