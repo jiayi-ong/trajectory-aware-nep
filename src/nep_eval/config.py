@@ -5,6 +5,7 @@ import types
 import typing
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any, TypeVar
 
 import yaml
@@ -32,6 +33,7 @@ class ModelConfig:
     tokenizer_id: str
     tokenizer_revision: str
     precision: str  # "float32" | "float16" | "bfloat16"
+    quantization: str  # "none" | "8bit" | "4bit"; required, so a run always states it
     dummy_outputs_path: str | None = None
 
 
@@ -57,6 +59,27 @@ class InferenceConfig:
     model: ModelConfig
     decoding: DecodingConfig
     progress_interval_s: float = 10.0  # heartbeat period for progress lines (Task 10)
+
+
+@dataclass(frozen=True)
+class MetricEntry:
+    key: str  # metric registry key
+    params: dict  # metric parameters; write {} for the defaults
+    name: str | None = None  # label used in tables; defaults to key
+
+
+def metric_name(entry: MetricEntry) -> str:
+    """Returns the label of a metric entry: its name if given, else its key."""
+    return entry.name or entry.key
+
+
+@dataclass(frozen=True)
+class ScoringConfig:
+    predictions: str  # "model" | "no_change"
+    parser: str
+    candidate_policy: str
+    allow_incomplete_run: bool
+    metrics: list[MetricEntry]
 
 
 def _build(cls: type[T], data: Any, where: str) -> T:
@@ -105,7 +128,7 @@ def _build(cls: type[T], data: Any, where: str) -> T:
 
 
 def _check_type(hint: Any, value: Any, path: str) -> None:
-    """Raises ConfigError if a value does not match a str, int, float, bool or list annotation.
+    """Raises ConfigError if a value does not match a str, int, float, bool, list or dict annotation.
 
     "X | None" accepts None or X. bool is refused where int is expected, since
     YAML reads "yes" or "true" as a bool; an int is accepted where float is
@@ -129,7 +152,9 @@ def _check_type(hint: Any, value: Any, path: str) -> None:
             return
         if base is list and isinstance(value, list):
             return
-        if base not in (bool, int, float, str, list, type(None)):
+        if base is dict and isinstance(value, dict):
+            return
+        if base not in (bool, int, float, str, list, dict, type(None)):
             return  # an annotation this simple check does not cover
     raise ConfigError(f"{path}: expected {hint}, got {type(value).__name__} {value!r}")
 
@@ -149,6 +174,39 @@ def load_config(path: Path, cls: type[T]) -> T:
     """
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     return _build(cls, data, cls.__name__)
+
+
+def _deep_merge(base: dict[str, Any], overrides: Mapping[str, object]) -> dict[str, Any]:
+    """Returns a copy of base with overrides merged in; nested dicts merge, other values replace."""
+    merged = dict(base)
+    for key, value in overrides.items():
+        if isinstance(value, Mapping) and isinstance(merged.get(key), dict):
+            merged[key] = _deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def apply_overrides(config: T, overrides: Mapping[str, object]) -> T:
+    """Returns a new config with overrides merged in; the input config is unchanged.
+
+    The config is turned into a plain dict, the overrides are merged into it,
+    and the result is rebuilt with the same checks as load_config. So an
+    unknown key or a value of the wrong type raises ConfigError.
+
+    Args:
+        config: A config dataclass instance.
+        overrides: Values to replace. A nested dict merges into the matching
+            nested dataclass, for example {"model": {"quantization": "4bit"}}.
+
+    Returns:
+        A new config of the same type.
+
+    Raises:
+        ConfigError: If an override has an unknown key or a wrong type.
+    """
+    merged = _deep_merge(dataclasses.asdict(config), overrides)  # type: ignore[call-overload]
+    return _build(type(config), merged, type(config).__name__)
 
 
 def save_config(config: object, path: Path) -> None:

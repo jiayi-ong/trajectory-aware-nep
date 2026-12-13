@@ -17,6 +17,7 @@ def _model(precision: str) -> ModelConfig:
     return ModelConfig(
         backend="hf_causal", model_id=TINY_ID, revision=TINY_REVISION,
         tokenizer_id=TINY_ID, tokenizer_revision=TINY_REVISION, precision=precision,
+        quantization="none",
     )
 
 

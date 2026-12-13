@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from nep_eval.config import ConfigError, InferenceConfig, load_config, save_config
+from nep_eval.config import (
+    ConfigError, InferenceConfig, ScoringConfig, apply_overrides, load_config, metric_name, save_config,
+)
 
 
 def inference_dict() -> dict:
@@ -35,6 +37,7 @@ def inference_dict() -> dict:
             "tokenizer_id": "dummy",
             "tokenizer_revision": "label",
             "precision": "float32",
+            "quantization": "none",
         },
         "decoding": {"strategy": "greedy"},
     }
@@ -97,3 +100,59 @@ def test_int_accepted_for_float_and_none_for_optional(tmp_path: Path) -> None:
     cfg = load_config(write_yaml(tmp_path / "c.yaml", data), InferenceConfig)
     assert cfg.progress_interval_s == 5
     assert cfg.decoding.temperature is None
+
+
+@pytest.fixture
+def inference_config(tmp_path: Path) -> InferenceConfig:
+    """A valid InferenceConfig loaded from YAML."""
+    return load_config(write_yaml(tmp_path / "c.yaml", inference_dict()), InferenceConfig)
+
+
+def write_yaml_without_quantization(tmp_path: Path) -> Path:
+    """Writes an inference YAML whose model block lacks the quantization key."""
+    data = inference_dict()
+    del data["model"]["quantization"]
+    return write_yaml(tmp_path / "noquant.yaml", data)
+
+
+def write_scoring_yaml(tmp_path: Path) -> Path:
+    """Writes a scoring YAML with two metric entries, the second one named."""
+    data = {
+        "predictions": "model",
+        "parser": "default",
+        "candidate_policy": "first",
+        "allow_incomplete_run": False,
+        "metrics": [
+            {"key": "edit_f1", "params": {}},
+            {"key": "stable_f1", "params": {"k": 3}, "name": "stable_f1_k3"},
+        ],
+    }
+    return write_yaml(tmp_path / "scoring.yaml", data)
+
+
+def test_apply_overrides_replaces_top_level_and_nested(inference_config: InferenceConfig) -> None:
+    new = apply_overrides(inference_config, {"batch_size": 8, "model": {"quantization": "4bit"}})
+    assert new.batch_size == 8 and new.model.quantization == "4bit"
+    assert new.model.model_id == inference_config.model.model_id
+    assert inference_config.batch_size != 8  # input unchanged
+
+
+def test_apply_overrides_unknown_key_raises(inference_config: InferenceConfig) -> None:
+    with pytest.raises(ConfigError, match=r"unknown keys \['batchsize'\]"):
+        apply_overrides(inference_config, {"batchsize": 8})
+
+
+def test_apply_overrides_wrong_type_raises(inference_config: InferenceConfig) -> None:
+    with pytest.raises(ConfigError, match="batch_size"):
+        apply_overrides(inference_config, {"batch_size": "8"})
+
+
+def test_quantization_is_required(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=r"missing required keys \['quantization'\]"):
+        load_config(write_yaml_without_quantization(tmp_path), InferenceConfig)
+
+
+def test_scoring_config_metric_entries(tmp_path: Path) -> None:
+    cfg = load_config(write_scoring_yaml(tmp_path), ScoringConfig)
+    assert [metric_name(e) for e in cfg.metrics] == ["edit_f1", "stable_f1_k3"]
+    assert cfg.metrics[1].params == {"k": 3}

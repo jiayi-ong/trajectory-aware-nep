@@ -38,7 +38,7 @@ def make_config(tmp_path: Path, **overrides: object) -> InferenceConfig:
     """Builds a dummy-backend config that writes under tmp_path."""
     model = ModelConfig(
         backend="dummy", model_id="dummy", revision="test", tokenizer_id="dummy",
-        tokenizer_revision="test", precision="float32",
+        tokenizer_revision="test", precision="float32", quantization="none",
         dummy_outputs_path=str(DATA / "infer_dummy.jsonl"),
     )
     config = InferenceConfig(

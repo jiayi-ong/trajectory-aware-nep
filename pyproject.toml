@@ -6,12 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "nep_eval"
 version = "0.1.0"
 description = "Offline evaluation harness for next-edit prediction."
-requires-python = ">=3.11,<3.12"
-dependencies = ["numpy", "pandas", "pyarrow", "scipy", "rapidfuzz", "pyyaml", "psutil", "matplotlib"]
+requires-python = ">=3.11,<3.14"
+dependencies = ["numpy", "pandas", "pyarrow", "scipy", "rapidfuzz", "pyyaml", "psutil", "matplotlib", "tqdm"]
 
 [project.optional-dependencies]
 hf = ["torch", "transformers"]
-test = ["pytest"]
+quant = ["bitsandbytes"]
+test = ["pytest", "nbclient", "ipykernel", "nbformat"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
