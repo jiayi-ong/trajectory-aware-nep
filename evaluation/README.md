@@ -1,0 +1,230 @@
+# Evaluation pipeline
+
+This folder holds the evaluation of next-edit prediction as three notebooks, one per stage, plus a notebook to read single examples. The reusable logic is in `src/nep_eval/`. The notebooks only orchestrate it, one step per cell, so each step can be read and checked.
+
+The design is in [`docs/superpowers/specs/2026-12-13-eval-pipeline-design.md`](../docs/superpowers/specs/2026-12-13-eval-pipeline-design.md). Code comments cite it as "design N".
+
+## Contents
+
+1. [The stages and their boundaries](#1-the-stages-and-their-boundaries)
+2. [Running inference on Colab](#2-running-inference-on-colab)
+3. [The Drive layout](#3-the-drive-layout)
+4. [Scoring one run, and the no-change baseline](#4-scoring-one-run-and-the-no-change-baseline)
+5. [Running an analysis](#5-running-an-analysis)
+6. [Versioning rules](#6-versioning-rules)
+7. [What may be committed](#7-what-may-be-committed)
+8. [Manual Colab acceptance checklist](#8-manual-colab-acceptance-checklist)
+9. [Known limitations](#9-known-limitations)
+
+Folder layout:
+
+```
+evaluation/
+  notebooks/   inference.ipynb, scoring_v1.ipynb, analysis_v1.ipynb, cases.ipynb (templates, outputs cleared)
+  configs/     inference/{example,ci}.yaml, scoring/{example,no_change}.yaml
+  methods/     paired_tests.md, ranking_flips.md, power_and_mde.md (the statistics, with worked examples)
+  analyses/    one folder per committed analysis: <analysis_id>/analysis.ipynb, tables/, figures/, findings.md
+```
+
+## 1. The stages and their boundaries
+
+```
+dataset ──► inference.ipynb ──► runs/<run_id>/ ──► scoring_v1.ipynb ──► scored/<run_id>/<scoring_id>/ ──► analysis_v1.ipynb ──► analyses/<id>/
+            (needs a GPU)       code-bearing        (CPU)                 mostly code-free                  (CPU, local)         code-free
+```
+
+| Stage | Notebook | What it does | Boundary |
+|---|---|---|---|
+| Inference | `inference.ipynb` | Builds the schedule, renders prompts, generates predictions and saves every attempt as it finishes. Resumes interrupted runs. | Saves raw observations only. Computes no scores. |
+| Scoring | `scoring_v1.ipynb` | Scores **one run per execution**: resolves each scheduled example to one status, parses the output, joins the references and computes the evidence of every configured metric. | Never runs the model and never changes a run. |
+| Analysis | `analysis_v1.ipynb` | Compares the scored conditions: descriptive tables, intervals, paired tests, ranking flips, power. | Reads only code-free files. Loads no model and no dataset. |
+| Cases | `cases.ipynb` | Shows one example with its code: current file, prediction, next file and the evidence rows. | For reading only. Its executed copy holds code and is never committed. |
+
+All settings of a notebook are in its first code cell. There is no YAML for the analysis.
+
+## 2. Running inference on Colab
+
+Open `evaluation/notebooks/inference.ipynb` on Colab and edit the settings cell (step 1):
+
+| Setting | Meaning |
+|---|---|
+| `BRANCH`, `REPO_PRIVATE`, `COLAB_CLONE_DIR` | Which code Colab clones and where. While the repository is private, store a GitHub token in Colab Secrets as `GITHUB_TOKEN`. |
+| `CONFIG_PATH` | The condition's YAML: a copy of `configs/inference/example.yaml`. |
+| `OVERRIDES` | Values that replace YAML values for this execution. Usually empty. |
+| `DRIVE_ROOT` | The shared Drive folder, for example `/content/drive/Shareddrives/<team>/nep-eval`. |
+| `DATASET_ROOT` | `DRIVE_ROOT/datasets/<dataset_name>/<version>`, holding `trajectories.jsonl` and `manifest.yaml`. |
+| `OPERATOR` | Your short name. It becomes part of new run IDs. |
+| `RUN_ID` | `None` or a run ID string (below). |
+
+The defaults of the committed template point at the CI fixture (`tests/fixtures`) and write only under the gitignored `outputs/ci/`. Each setting's comment says what to change for real use.
+
+### `RUN_ID`
+
+- `RUN_ID = None` starts a new run. The ID is `<UTC yyyymmdd-HHMM>_<operator>_<condition_id>`, for example `20261214-0930_jo_qwen15b-cap3-q4`.
+- `RUN_ID = "<id>"` resumes that run, or creates it under that ID if it does not exist.
+
+### Resume
+
+A resume skips every key that already has a completed record and generates only the unfinished work. A run that is already finished is a no-op when run again.
+
+The config has two groups of fields:
+
+- **Output-determining fields** enter the run fingerprint: `condition_id`, the whole `model` block (including `quantization`), the prompt, the caps, the decoding settings, the seed, and the hashes of the dataset and the manifest. A resume with any of these changed is **refused**, so one run never mixes outputs from two settings.
+- **Runtime fields** may change on resume: `batch_size`, `devices`, `max_attempts`, `expected_exceptions`, `progress_interval_s`, `chunk_records` and `lock_timeout_min`. Each session records the values it used in `sessions.jsonl`.
+
+### The `LOCK` message
+
+A session writes `runs/<run_id>/LOCK` with its session ID and a heartbeat time, and updates it after every batch. It removes the file at the end. If you start a second session on the same run while the first heartbeat is newer than `lock_timeout_min`, the notebook stops with a message that names the other session. Then:
+
+- wait for that session to finish; or
+- if you know that session is dead (for example a closed Colab runtime), delete the `LOCK` file on Drive and start again.
+
+The lock is soft, because Drive has no atomic lock. If two sessions race anyway, their files stay separate, and scoring stops on the duplicate completed key and names both files. The fix is manual: delete one session's observation files.
+
+### Observation files
+
+A worker starts a new observation file after `chunk_records` records (default 200), so Drive uploads small files instead of one growing file. When `batch_size` is larger than `chunk_records`, the chunk numbers can skip. No records are lost.
+
+A write cut off by a dying runtime leaves a half line at the end of a file. It is ignored on read, and that key is generated again. Records that Drive had not yet uploaded when the runtime died are also generated again. This is the accepted case of repeating unsaved work.
+
+### T4 sizing and quantization
+
+A Colab T4 has 16 GB and compute capability 7.5, so it has **no bfloat16**. The notebook raises an error for `bfloat16` there. It does not fall back to another precision.
+
+- About 3B parameters fit at `precision: float16` with `quantization: none`.
+- A 7B model needs `quantization: 4bit` (NF4 weights, float16 compute). `8bit` is LLM.int8.
+- Quantization needs the `quant` extra, which the Colab setup cell installs.
+
+Quantization changes the model's outputs. A quantized run and an unquantized run are therefore **different conditions**. Comparing them mixes the effect of the model with the effect of quantization. Give them different `condition_id`s, and read such a comparison as "model plus quantization", never as the model alone. `quantization` is part of the fingerprint, so a run cannot silently change it.
+
+## 3. The Drive layout
+
+```
+<DRIVE_ROOT>/
+  datasets/<dataset_name>/<version>/    trajectories.jsonl, manifest.yaml
+  runs/<run_id>/                        inference output (code-bearing)
+    run_config.yaml                     the resolved config
+    run_metadata.json                   fingerprint and its inputs, environment, created_by, created_at
+    schedule.jsonl
+    sessions.jsonl                      one line per session: start, host, GPU, runtime settings, provenance
+    observations/<session_id>-w<worker>-c<chunk>.jsonl
+    workers/<session_id>-w<worker>.json
+    logs/progress.log, <session_id>-w<worker>.log
+    LOCK                                present only while a session is active
+  scored/<run_id>/<scoring_id>/         scoring output
+    scoring_metadata.json, scoring_config.yaml
+    examples.parquet                    one code-free row per scheduled example
+    evidence/<metric_name>.parquet      code-free evidence rows of each metric
+    texts.parquet                       code-bearing: predictions and raw outputs
+```
+
+`scored/` is a separate top-level folder. For analysis you download only `scored/`, never the large raw observations in `runs/`.
+
+Names:
+
+- Session ID: `<UTC yyyymmddTHHMMSS>-<4 hex>`. The random part means two sessions can never write the same file.
+- Scoring ID: `scoring_v1-<8 hex>`.
+- Scored key: `<run_id>/<scoring_id>`.
+
+## 4. Scoring one run, and the no-change baseline
+
+Open `scoring_v1.ipynb`, edit the settings cell and run it. Key settings: `RUN_ID`, `SCORING_CONFIG_PATH` (a copy of `configs/scoring/example.yaml`), `RUNS_ROOT`, `SCORED_ROOT` and `DATASET_PATH` (the dataset file the run used; scoring checks that it is byte-identical).
+
+Rules:
+
+- **One run per execution.** To score several runs, execute the notebook once for each.
+- **The scoring ID** is `scoring_v1-<first 8 hex of sha256 of the resolved scoring identity>`. The identity holds the resolved scoring config (not paths), the parser, diff and match versions, and each metric's registry version. Because the config is resolved first, an explicit default parameter gives the same ID as an omitted one. The git commit is recorded in the metadata but is not hashed.
+- **Never overwrites.** If `scored/<run_id>/<scoring_id>/` exists, the notebook stops. The same scoring of the same run always lands in the same folder.
+- **A model run must be finished** before it is scored, unless the scoring config sets `allow_incomplete_run: true`.
+- **Metrics** are the `{name, key, params}` entries of the config. One metric can appear several times with different parameters, under different names.
+
+### The no-change baseline
+
+Score the baseline with `configs/scoring/no_change.yaml` (`predictions: no_change`). The prediction is the current file, unchanged. It has the same metrics as `example.yaml`. In its scored folder:
+
+- the condition is `no_change`;
+- every generation status is `baseline`;
+- coverage is 1.0;
+- the run need **not** be finished, because no generation is used. It still needs the run's schedule, which fixes the examples.
+
+Score the baseline once per run you want to compare it with.
+
+### Code-free and code-bearing files
+
+`examples.parquet`, `evidence/*.parquet` and `scoring_metadata.json` are code-free. `texts.parquet` holds code and stays on Drive. Before writing, `write_scored` checks that every code-free table has no text column outside an allow-list of ID, status and reason columns.
+
+### Registry versions
+
+Analysis refuses a scored metric whose registry version has changed since it was scored. Re-score the run with the current code instead. The new scoring gets a new scoring ID, and the old folder stays.
+
+## 5. Running an analysis
+
+1. Download the folders you need from Drive `scored/` into one local folder.
+2. Copy `evaluation/notebooks/analysis_v1.ipynb` to `evaluation/analyses/<analysis_id>/analysis.ipynb`, with a dated ID such as `20261220_model_ranking`.
+3. In the copy's first cell, set `ANALYSIS_ID`, `ANALYSIS_DIR` (`REPO / "evaluation" / "analyses" / ANALYSIS_ID`), `SCORED_ROOT` (the local folder from step 1) and `SELECT` or `SELECT_IDS`. Review the other settings: `CONVENTIONAL`, `NOVEL`, `PAIRS`, `N_REPLICATES`, `BOOTSTRAP_SEED`, `ALPHA`, `SESOI`, `BREAKDOWNS`.
+4. Run the copy top to bottom, **in its own folder**. The folder must not exist yet, or must hold only that notebook copy. Earlier results are never overwritten.
+5. Write `findings.md` by hand, in the format of [`eda/README.md`](../eda/README.md#findings-files). Keep what was observed apart from what it is taken to mean.
+
+Details of the settings:
+
+- **Metrics.** Part 4 (descriptive) covers the metrics in `CONVENTIONAL + NOVEL`. To see a metric there, add its name to one of the lists. Metrics whose direction is descriptive are shown but never ranked or tested.
+- **Holm family.** The family `F` is every (pair, metric) test that has a defined p-value. Tests that are unavailable are reported, count as not resolved and are not in `F`.
+- **Bootstrap resolution.** With `N_REPLICATES = 2000`, the smallest non-zero bootstrap p-value is `2 / N_REPLICATES`. Part 6 prints `|F|`, `ALPHA/|F|` and `2 / N_REPLICATES`, and warns when `ALPHA/|F| < 20/N_REPLICATES`. The warning suggests `N_REPLICATES >= 20 * |F| / ALPHA`.
+- **Colab.** The analysis notebook has no Colab setup cell. To run it on Colab, clone the repository, run `pip install -e .`, and start Jupyter from inside the clone.
+
+The statistics are explained, with worked examples, in `methods/paired_tests.md`, `methods/ranking_flips.md` and `methods/power_and_mde.md`.
+
+To read single examples, use `cases.ipynb`: set `SCORED_DIR`, `DATASET_PATH` and `EXAMPLE_ID` (taken from an analysis table).
+
+## 6. Versioning rules
+
+- **`inference.ipynb`** is one file, tracked in git. Each run records the git commit, the notebook file name and library versions. A change that alters outputs for the same config must also change the fingerprint inputs or the prompt version, so old and new runs cannot mix silently.
+- **`scoring_vN.ipynb` and `analysis_vN.ipynb`:**
+  - Once a version has produced a scored folder on Drive, or a committed analysis, its code cells are frozen.
+  - Any change that could change saved outputs goes into the next file, for example `scoring_v2.ipynb`. This includes a new step, a changed rule, a changed default and a changed population.
+  - Markdown-only and display-only edits may be made in place.
+- **Helpers in `src/`:** a change of behaviour of a metric, the parser, diffs or matching gets a new versioned name (for example `match_v2`) instead of changing the old one. Old notebook versions keep their meaning. They are guaranteed to reproduce only at their recorded commit.
+- **Templates** in `evaluation/notebooks/` are committed with outputs cleared. An analysis is an executed copy of the template, saved in `evaluation/analyses/<analysis_id>/`.
+
+## 7. What may be committed
+
+May be committed:
+
+- code-free analysis outputs: `tables/`, `figures/`, `settings.json`, `selection.csv`, `metadata.json`, `findings.md`;
+- the executed copy `analysis.ipynb`;
+- the notebook templates (outputs cleared) and `cases.ipynb` (outputs cleared).
+
+Committed analysis outputs hold no absolute local paths. The notebook prints paths through `shareable_path`, and `settings.json` and `selection.csv` store paths relative to the repository. Tracebacks or warnings in an executed copy can still print library paths, so **read the executed copy before committing it**.
+
+Never commit:
+
+- `runs/` (prompts and raw model output);
+- `texts.parquet`;
+- datasets;
+- an executed `cases.ipynb`, because its outputs contain code;
+- anything under `outputs/` (gitignored).
+
+## 8. Manual Colab acceptance checklist
+
+**Status: not yet run.** This needs a Colab T4 and the shared Drive, so the automated tests cannot cover it. Run it once on a small slice of data with a small real model, and tick each item.
+
+- [ ] Run `inference.ipynb` on a T4 at `precision: float16`, `quantization: none`. The run finishes.
+- [ ] Run it again with `quantization: 4bit` (a new `condition_id`). The run finishes.
+- [ ] Start a run, interrupt it in the middle, then run again with the same `RUN_ID`. Confirm on Drive that no key that was already completed was generated again. Check that each key has one completed record across all observation files, and that a new session line is in `sessions.jsonl`.
+- [ ] Confirm that a resume with a changed `model.quantization` is refused.
+- [ ] Start a second session on a running run and check the `LOCK` message.
+- [ ] Score the run, and score the no-change baseline.
+- [ ] Download `scored/`, run an analysis locally, and check that the committed outputs hold no absolute paths.
+
+## 9. Known limitations
+
+- Scoring handles one run per execution. Several runs need several executions.
+- Only candidate 0 is scored (`candidate_policy: first`), and states hold one file.
+- Kaggle setup, a vLLM backend and multi-GPU sharding are not provided. Data parallelism uses one model copy per listed device.
+- The `LOCK` is soft, and Drive durability is not guaranteed (see section 2).
+- The analysis offers cluster-bootstrap percentile intervals only. BCa or studentized intervals, equivalence tests and seed aggregation are left out. Percentile intervals can under-cover at about 114 clusters (`methods/paired_tests.md`, section 8).
+- The common-support control of the ranking flips does not cover restrictions that depend on the prediction, such as durability needing predicted blocks (`methods/ranking_flips.md`, section 5).
+- Rank correlation over a few conditions is descriptive only.
+- Temporal metrics can be scored, but their retention rule should be accepted, and checked on hand-labelled data, before their results are interpreted.
+- There is no interactive report. The key columns of the output files (`run_id`, `scoring_id`, `example_id`, `metric_name`) are designed to feed one later.
+- The notebook tests run on the CI fixture with a dummy model. Real-model behaviour on a T4 is covered only by the manual checklist in section 8.
