@@ -22,7 +22,9 @@ Tables: `results/10_completion_events_*.csv`. Assumptions: `results/10_completio
   - notebook 07's truncation settings, applied to y₀ between its neighbours.
 - **Definitions.**
   - A **piece** is a connected set of groups that share snapshots (notebook 03's stream). A **stream** here is a
-    piece, or several pieces joined by request links (`nep_eda.streams.stitch_streams`).
+    piece, or several pieces joined by request links (`nep_eda.streams.stitch_streams`). Pieces **follow one
+    another** when each piece's last timestamp is at or before the next piece's first; spans that meet in one second
+    count as following, and the order of that junction step is then a tie (notebook 12 flags ties).
   - An **event** is one group's acceptance at its `outcome_timestamp` t. **P** is the last snapshot of the stream
     recorded at or before t, and **N** the first recorded after t (`nep_eda.events.place_events`).
   - **S** is the group's request snapshot: the snapshot whose ID is the group's ID (notebook 02).
@@ -72,7 +74,7 @@ Tables: `results/10_completion_events_*.csv`. Assumptions: `results/10_completio
 | own | y₀ → N | 4,618 | 136 (2.9 %) | 117 | 19 |
 | recovered | y₀ → N | 827 | 12 (1.5 %) | 17 | −5 |
 
-- **92 inserted y₀ (1.7 %) show a capture defect** against P or N: 86 a moved window, 5 end mid-line against both,
+- **92 inserted y₀ (1.7 %) show a capture difference** against P or N: 86 a moved window, 5 end mid-line against both,
   1 truncated, 1 excursion-like.
 
 **Several acceptances in one slot:** 192 consecutive pairs; none identical; 11 dissimilar against 11 expected; the
@@ -108,12 +110,16 @@ another stream (a), and 457 that are no group's request (c).
    111 stale events show the developer typing between request and acceptance. Confidence: high.
 3. **An inserted y₀ fits its place about as well as a step a group keeps** (excess 14 of 5,469). Recovered y₀ fit at
    least as well as own ones, which supports the elimination rule from a test it was not built on. Confidence: high.
+   The 92 capture differences are mostly moved windows; they do not say whether y₀ or its neighbour is the window.
 4. **Several acceptances in a row form a coherent chain**, but in half of them the developer edited the earlier
    completion before the next acceptance, so a y₀ → y₀ step mixes developer and AI edits. Confidence: high.
 5. **About 6 % of steps hold an AI insertion that y₀ separates; 1.7 % hold one that cannot be separated.** The steps
-   out of marked snapshots that are no group's request look like AI steps, which fits the reading of the mark as a
-   request state (notebook 05). The steps out of requests whose acceptance lies in an overlapping piece do not look
-   like AI steps; their label rests on the mark. Confidence: medium-high.
+   out of marked snapshots that are no group's request hold more pure insertions than ordinary steps, as AI steps
+   do; but the developer's own steps right after a request hold about as many. So the profile does not tell an AI
+   insertion from typing after a request, and the label of these steps rests on notebook 05's reading of the mark
+   as a request state. The steps out of requests whose acceptance lies in an overlapping piece do not look like AI
+   steps; their label rests on the mark too. Confidence: high for the labels' definitions, medium for the share of
+   "possible" steps that truly hold an AI insertion.
 
 ## 5. Implications
 
@@ -123,9 +129,9 @@ another stream (a), and 457 that are no group's request (c).
   and 254 unresolved y₀; the step across each of them is "AI insertion unseen".
 - **Step labels (EDA decision):** every step carries one of the four labels. `is_outcome` is renamed
   `is_accepted_request_state`. Notebook 12 applies the labels.
-- **Capture defects (EDA decision):** the 92 y₀ with a capture defect are not inserted either, like notebook 07's
-  defective snapshots; the step across each of them is "AI insertion unseen". That leaves 5,377 y₀ states
-  (notebook 12).
+- **Capture (EDA decision):** notebook 12 repeats these checks against the snapshots it keeps, and does not insert
+  the y₀ that still differ in capture from a kept neighbour; the step across each of them is "AI insertion unseen".
+  That leaves 5,355 y₀ states (notebook 12).
 - **For targets (DE):** steps labelled AI insertion seen, unseen or possible are not developer edits. Whether to
   exclude them, or to model them, is DE's choice.
 - **For sessions (DE):** for 385 events, the next snapshot after y₀ comes after notebook 03's gap valley.

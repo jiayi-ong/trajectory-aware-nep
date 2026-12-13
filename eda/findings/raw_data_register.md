@@ -27,15 +27,16 @@ assumption about one number (cases = 1) reads "within the limit" or "over the li
    pass (A05.14). 95.6 % of groups get a y₀ (notebook 10).
 2. **A snapshot whose ID is a group's ID is that completion's request state S** (A02.16, A05.10). y₀ is S with the
    completion inserted (A04.10). `is_outcome` marks request states: rename it `is_accepted_request_state`.
-3. **y₀ is a state inside the stream, not before the group's first snapshot** (A04.8). Insert it at its acceptance,
-   unless it is stale (A10.4) or shows a capture defect (A10.6). It fits its place as well as an ordinary snapshot
-   (A10.5).
+3. **y₀ is a state of its own, not the group's first snapshot** (A04.8): the file just after the acceptance, before
+   the developer's next edit. Insert it at the acceptance, unless it is stale (A10.4) or differs in capture from a
+   kept neighbour (notebook 12). It fits its place as well as an ordinary snapshot (A10.5).
 4. **Request links join pieces.** Stitch the 285 whose pieces follow one another in time; keep the 253 whose pieces
    overlap apart (A10.1, A10.2).
 5. **The edit snippets of a shared row are dealt the same way as the outcome fields** (A06.7, A06.8). Drop the
    snippet columns.
 6. **Some "full files" are windows or truncated captures** (A07.1, A07.3, A07.6). Drop the snapshots that start
-   mid-line or are truncated and restored; impute nothing. Never-restored cuts and the ends of pieces stay blind spots.
+   mid-line, or are cut mid-line and restored; impute nothing. Cuts never restored, cuts at a line end and the ends of
+   pieces stay blind spots.
 7. **Redaction is inconsistent along a file's history.** A fifth of snapshots hold a tag, and 762 changed steps hold a
    flip between a tag and its literal value together with a real edit (A11.2). The copies of a snapshot differ only in
    one line's redaction (A11.3b).
@@ -118,7 +119,7 @@ assumption about one number (cases = 1) reads "within the limit" or "over the li
 | A05.14 | No recovered y0 is contradicted by a shared snapshot | holds with exceptions | 6 / 898 | y0 (recovery) | The 6 contradicted recoveries are not used (D6). |
 | A10.4 | The request state is unchanged until the acceptance (no stale y0) | fails | 111 / 2,017 | y0 (stale) | Do not insert stale y₀ (D7); the step across them is "AI insertion unseen" (D8). |
 | A10.5 | y0 is no more dissimilar from the next snapshot N than kept steps of the same gap | holds with exceptions | 14 / 5,469 | y0 as a state | y₀ fits its place: insert it (D7). |
-| A10.6 | An inserted y0 shows no capture defect against P and N | fails | 92 / 5,469 | capture defects (y0) | Do not insert the 92 y₀ with a capture defect (D5, D7). |
+| A10.6 | An inserted y0 shows no capture difference against P and N | fails | 92 / 5,469 | capture defects (y0) | A capture difference does not say which side is defective; notebook 12 repeats the check against kept snapshots and does not insert the y₀ that still differ (D7). |
 | A10.7 | Consecutive acceptances in one slot are no more dissimilar than kept steps of the same gap | holds | 0 / 192 | several y0 in a row | Several y₀ in one slot form a chain; y₀ → y₀ is "AI insertion seen" (D8). |
 
 ### `is_outcome` and step labels
@@ -131,7 +132,7 @@ assumption about one number (cases = 1) reads "within the limit" or "over the li
 | A05.9 | The previous state P of every exactly inserted completion is marked | fails | 40 / 811 | lead 5 | Supporting test; the link test (A05.10, A05.11) is primary. |
 | A05.10 | Every request snapshot is marked | holds | 0 / 2,270 | step labels | The mark is the request state of an accepted completion: rename `is_outcome` to `is_accepted_request_state` (D8). |
 | A05.11 | Every marked snapshot is a request snapshot | fails | 457 / 2,727 | step labels | Steps out of the 457 marks with no group are "possible AI insertion" (D8). |
-| A10.9 | Steps out of a marked snapshot that is no group's request look like ordinary developer steps | fails | 22 / 260 | step labels | Those steps look like AI steps: the label holds (D8). |
+| A10.9 | Steps out of a marked snapshot that is no group's request look like ordinary developer steps | fails | 22 / 260 | step labels | They hold more pure insertions than ordinary steps, but so do steps typed right after a request (A10.11): the label rests on the mark's meaning (A05.10), not on this profile (D8). |
 | A10.10 | Steps out of a request whose acceptance lies in another stream look like ordinary developer steps | holds | 0 / 182 | step labels | The label of steps out of requests in overlapping pieces rests on the mark (D8). |
 | A10.11 | Steps out of a request whose acceptance comes later in the same stream look like ordinary developer steps | fails | 7 / 98 | step labels | Steps typed while the request waited are small (median 1 line added); they are developer steps, since the acceptance is placed after them (D8). |
 
@@ -154,23 +155,23 @@ assumption about one number (cases = 1) reads "within the limit" or "over the li
 |---|---|---|---|---|---|
 | A07.1 | edit_full_file is the whole file: no snapshot starts mid-line relative to a distinct neighbour | holds with exceptions | 291 / 37,740 | capture defects | Drop snapshots that start mid-line (D5). |
 | A07.2 | Window streams vary in length as much as large ordinary streams | fails | 36 / 39 | documentation (window mechanism) | Documentation: a window keeps a nearly constant size. |
-| A07.3 | No inner snapshot is truncated at its end and restored within 7 states | fails | 1,183 / 31,339 | capture defects | Drop truncated snapshots (D5). |
-| A07.4 | A snapshot truncated at its end also starts mid-line (one defect, not two) | fails | 1,178 / 1,183 | capture defects | Truncation and windows are separate defects; test both (D5). |
-| A07.5 | No inner snapshot ends mid-line against both distinct neighbours outside a truncation run | fails | 578 / 31,339 | capture defects (flag for DE) | Flag the 578 snapshots that end mid-line against both neighbours, for DE. |
-| A07.6 | No inner snapshot is truncated at its start and restored within 7 states | holds with exceptions | 29 / 31,339 | capture defects | Drop snapshots truncated at the start (D5). |
-| A07.7 | Every stream step compares two texts with the same window start and no truncation | fails | 2,194 / 34,194 | diffs (for DE) | The drops of D5 remove these steps' false changes. |
-| A07.8 | y0 and S0 have the same window start | fails | 74 / 4,661 | y0 | y₀ with a moved window are not inserted (A10.6, D7). |
+| A07.3 | No inner snapshot is truncated at its end and restored within 7 states | fails | 974 / 31,339 | capture defects | Drop snapshots cut mid-line and restored (D5); restored cuts at a line end stay as edits. |
+| A07.4 | A snapshot truncated at its end also starts mid-line (one defect, not two) | fails | 969 / 974 | capture defects | Truncation and windows are separate defects; test both (D5). |
+| A07.5 | No inner snapshot ends mid-line against both distinct neighbours outside a truncation run | fails | 598 / 31,339 | capture defects (flag for DE) | Flag the 598 snapshots that end mid-line against both neighbours, for DE. |
+| A07.6 | No inner snapshot is truncated at its start and restored within 7 states | holds with exceptions | 9 / 31,339 | capture defects | Drop snapshots truncated at the start (D5). |
+| A07.7 | Every stream step compares two texts with the same window start and no truncation | fails | 1,805 / 34,194 | diffs (for DE) | The drops of D5 remove these steps' false changes. |
+| A07.8 | y0 and S0 have the same window start | fails | 74 / 4,661 | y0 | Either side may be the window; notebook 12 checks y₀ against kept snapshots (A10.6, D7). |
 | A07.9 | The neighbour test finds every window stream: no other stream has most snapshots with an aligned start | holds with exceptions | 2 / 2,732 | capture defects (window streams) | The neighbour test misses at most 2 window streams. |
 
 ### File identity
 
 | ID | Assumption | Status | Exceptions / cases | Informs | Implication |
 |---|---|---|---|---|---|
-| A08.1 | Merge-created transitions are dissimilar no more often than kept ones (clean transitions) | fails | 195 / 3,671 | stream forming (merge points) | Flag merge-created steps, for DE. |
-| A08.2 | Consecutive stream snapshots share at least one top-level name | fails | 444 / 31,217 | documentation (weak evidence of identity) | Do not use top-level names as evidence of file identity. |
-| A08.3 | A dissimilar step is never followed by a return to the text before it | fails | 228 / 1,156 | A-B-A (flag for DE) | Flag A-B-A returns with the shape of the step out, for DE. |
-| A08.3b | A dissimilar step that is later undone is a deletion or an insertion (one file), not other text | fails | 154 / 228 | A-B-A (flag for DE) | Most merge-point returns follow a step of shape "other", which fits another text. |
-| A08.4 | Merge-created transitions have no more A-B-A returns than kept ones | fails | 87 / 3,671 | stream forming (merge points) | As A08.1. |
+| A08.1 | Merge-created transitions are dissimilar no more often than kept ones (clean transitions) | fails | 211 / 3,753 | stream forming (merge points) | Flag merge-created steps, for DE. |
+| A08.2 | Consecutive stream snapshots share at least one top-level name | fails | 460 / 31,605 | documentation (weak evidence of identity) | Do not use top-level names as evidence of file identity. |
+| A08.3 | A dissimilar step is never followed by a return to the text before it | fails | 278 / 1,269 | A-B-A (flag for DE) | Flag A-B-A returns with the shape of the step out, for DE. |
+| A08.3b | A dissimilar step that is later undone is a deletion or an insertion (one file), not other text | fails | 191 / 278 | A-B-A (flag for DE) | Most merge-point returns follow a step of shape "other", which fits another text. |
+| A08.4 | Merge-created transitions have no more A-B-A returns than kept ones | fails | 98 / 3,753 | stream forming (merge points) | As A08.1. |
 | A08.5 | No group holds a snapshot of another file between two snapshots of its own file | holds with exceptions | 62 / 11,136 | documentation (groups as one file) | Nothing: groups rarely hold another text inside their own run. |
 | A08.6 | Kept JS/TS transitions are dissimilar more often than kept Python ones (lead 2) | fails | over the limit | lead 2 (d) | Lead 2's JS/TS guess fails. |
 
@@ -178,11 +179,11 @@ assumption about one number (cases = 1) reads "within the limit" or "over the li
 
 | ID | Assumption | Status | Exceptions / cases | Informs | Implication |
 |---|---|---|---|---|---|
-| A09.1 | Clear returns are one kind of event (none falls in classes 1-4) | fails | 2,013 / 2,630 | returns (for DE) | A rollback tag built on the margin mixes events (for DE). |
-| A09.2 | No clear return undoes a capture fault | fails | 777 / 2,630 | capture defects; returns (for DE) | Drop capture defects before reading returns (D5). |
-| A09.3 | A clear return's last step is not dissimilar | fails | 722 / 2,630 | A-B-A (for DE) | Flag returns from a dissimilar text, for DE. |
-| A09.3b | A dissimilar return step undoes a block of one file (not other text) | fails | 527 / 722 | file identity | As A09.3. |
-| A09.4 | A clear return spans no long pause | fails | 428 / 2,630 | sessions (for DE) | For sessions (DE): these returns span the gap valley. |
+| A09.1 | Clear returns are one kind of event (none falls in classes 1-4) | fails | 1,939 / 2,630 | returns (for DE) | A rollback tag built on the margin mixes events (for DE). |
+| A09.2 | No clear return undoes a capture fault | fails | 575 / 2,630 | capture defects; returns (for DE) | Drop capture defects before reading returns (D5). |
+| A09.3 | A clear return's last step is not dissimilar | fails | 820 / 2,630 | A-B-A (for DE) | Flag returns from a dissimilar text, for DE. |
+| A09.3b | A dissimilar return step undoes a block of one file (not other text) | fails | 595 / 820 | file identity | As A09.3. |
+| A09.4 | A clear return spans no long pause | fails | 451 / 2,630 | sessions (for DE) | For sessions (DE): these returns span the gap valley. |
 | A09.5 | A clear return restores an earlier state exactly | fails | 2,625 / 2,630 | documentation (approximate returns) | The margin measures "closer to", not "back to". |
 
 ### Redaction and copies
@@ -199,9 +200,9 @@ assumption about one number (cases = 1) reads "within the limit" or "over the li
 
 | ID | Assumption | Status | Exceptions / cases | Informs | Implication |
 |---|---|---|---|---|---|
-| A12.1 | The EDA's cleaning drops less than 5% of snapshots | holds | within the limit | data adequacy | The capture drops cost 3.9 % of snapshots and no stream (D5). |
-| A12.2 | Python and JS/TS retention differ by at most 5% points | holds | within the limit | language strata | The language mix is kept (1.3 points). |
-| A12.3 | Retention below and above 10,000 chars differs by at most 5% points | fails | over the limit | file-size strata | Large files keep 11.9 points less: report results by size band, and with and without window streams. |
+| A12.1 | The EDA's cleaning drops less than 5% of snapshots | holds | within the limit | data adequacy | The capture drops cost 3.3 % of snapshots (D5). |
+| A12.2 | Python and JS/TS retention differ by at most 5 points | holds | within the limit | language strata | The language mix is kept (0.8 points). |
+| A12.3 | Retention below and above 10,000 chars differs by at most 5 points | fails | over the limit | file-size strata | Large files keep 11.2 points less: report results by size band, and with and without window streams. |
 | A12.4 | No developer with a raw changed step loses all of them to the EDA's cleaning | holds with exceptions | 8 / 971 | developer coverage | 8 developers keep none of their raw changed steps; 163 with none get added steps. |
 
 ### Published figures (documentation)

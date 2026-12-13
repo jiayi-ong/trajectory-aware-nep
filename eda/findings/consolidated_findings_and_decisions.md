@@ -45,14 +45,15 @@ Nothing here is implemented in `nep_data`; that is DE's next step.
 ## 2. Overall verdict
 
 **Good to proceed to data engineering, after the EDA's cleaning.** The cleaned data keeps (12):
-- **96.1 % of snapshots** (36,262) and every stream;
-- **93.9 % of the raw changed steps** as changed developer steps, plus **3,157 added steps** out of y₀ states;
+- **96.7 % of snapshots** (36,479);
+- **94.4 % of the raw changed steps** as changed developer steps, plus **3,155 added steps** out of y₀ states;
 - changed developer steps from **1,130 of the 1,141 developers**.
 
-No code text is imputed. If DE excluded every flagged step, 54.4 % would remain: a floor, not an estimate (section 9).
+No code text is imputed. If DE excluded every flagged step, 54.7 % would remain: a floor, not an estimate (section 9).
 
 **What is sound** (no repair needed):
-- **The file text, timestamp, developer and mark of each snapshot.**
+- **The timestamp, developer and mark of every snapshot, and the file text of most** (section 5 gives the
+  exceptions).
   - Copies of a shared snapshot agree in timestamp, mark and developer (A02.8). Their texts differ for 83
     snapshots, and then only in the redaction of one line (A02.7, A11.3b).
   - The text is clean: LF line breaks only, and one byte-order mark (A02.12–A02.14).
@@ -71,26 +72,26 @@ No code text is imputed. If DE excluded every flagged step, 54.4 % would remain:
 
 **What must be dropped:**
 - **The snippet columns** (A06.7, A06.8).
-- **Capture defects**: 3.9 % of snapshots (07, 12).
-- **y₀ that are stale or show a capture defect** (A10.4, A10.6).
+- **Capture defects**: 3.3 % of snapshots (07, 12).
+- **y₀ that are stale** (A10.4), **or that differ in capture from a kept neighbour** (A10.6, 12).
 
 **What must be labelled:** steps that hold an AI insertion, seen, unseen or possible (7.5 % of steps, 12), and
 redaction flips (11).
 
 **Limits that remain** (section 10):
-- **Large files keep 11.9 points less** than smaller files (A12.3).
-- **The capture tests cannot reach** the ends of pieces, or cuts that are never restored.
+- **Large files keep 11.2 points less** than smaller files (A12.3).
+- **The capture tests cannot reach** the ends of pieces, cuts that are never restored, or cuts at a line end.
 - **"Possible AI insertion" rests on reading the mark as a request state.** That reading holds for every linked
   request (A05.10), but cannot be tested on the 457 marks that are no group's request.
 
 ## 3. Q1 · Should `outcome_full_file` (y₀) be part of each stream's chain of snapshots?
 
-**Verdict: yes, as a state of its own, for every group whose y₀ is resolved, not stale and free of capture
-defects: 5,377 of 5,831 groups** (12). It is placed by time and checked against the request.
+**Verdict: yes, as a state of its own, for every group whose y₀ is resolved, not stale, and free of capture
+differences with its kept neighbours: 5,355 of 5,831 groups** (12). It is placed by time and checked against the request.
 
 **What y₀ is.** y₀ is the request snapshot S with the completion inserted: 1,297 of 1,348 testable groups (96.2 %),
 flat across latency (A04.10). Against the last recorded state P the match is lower and falls with the gap, because P
-is only the last state that happened to be recorded (A04.6). y₀ is never the group's first snapshot S0 (A04.8: 2 of
+is only the last state that happened to be recorded (A04.6). y₀ is almost never the group's first snapshot S0 (A04.8: 2 of
 4,661), so a trajectory that starts at S0 loses the developer's first edit after the acceptance.
 
 **Which y₀** (10 §2). Never read y₀ from an arbitrary row: on a shared row it belongs to another group 61.7 % of the
@@ -110,10 +111,11 @@ only by its repeats for 1,906 of 2,017 events: the placement by time agrees with
 and in 11 of them the tied snapshot is the request itself, so a tied snapshot goes before the acceptance.
 
 **What is not inserted** (D7):
-- **stale y₀** (111, of which 108 resolved; A10.4): the developer kept typing between request and acceptance, so y₀
+- **stale y₀** (111, of which 108 resolved; A10.4; 107 against the kept snapshots, 12 §1): the developer kept typing between request and acceptance, so y₀
   is a text the file never had;
 - **unresolved y₀** (254);
-- **y₀ with a capture defect** against P or N (92, A10.6), like notebook 07's defective snapshots.
+- **y₀ that differ in capture** from a kept neighbour (115, 12 §1; A10.6): one of the two texts is a window or a
+  cut, and the data cannot tell which.
 
 The step across an acceptance that is not inserted holds an **unseen** AI insertion.
 
@@ -124,16 +126,18 @@ The step across an acceptance that is not inserted holds an **unseen** AI insert
 
 | Label | Steps | What it means |
 |---|---:|---|
-| AI insertion seen | 2,211 | the step into a y₀ (P → y₀, or y₀ → y₀) |
-| AI insertion unseen | 220 | the step spans an acceptance that is not inserted |
-| possible AI insertion | 463 | the step leaves a marked snapshot whose acceptance is not placed in the stream |
-| developer step | 35,484 | none of these |
+| AI insertion seen | 2,189 | the step into a y₀ (P → y₀, or y₀ → y₀) |
+| AI insertion unseen | 242 | the step spans an acceptance that is not inserted |
+| possible AI insertion | 464 | the step leaves a marked snapshot whose acceptance is not placed in the stream |
+| developer step | 35,675 | none of these |
 
 **The cost of the alternatives.**
-- **No y₀ at all:** every acceptance would stay hidden inside a step, and the 5,147 changed developer steps out of
-  a y₀ (the developer's first edit after an acceptance) would not exist. 3,157 of them start from a y₀ that
-  precedes every snapshot of its stream; they are the only changed steps of 163 developers.
-- **Own y₀ only:** the 851 recovered and representative y₀ that notebook 10 inserts would become unseen insertions.
+- **No y₀ at all:** every acceptance would stay hidden inside a step, and the 5,125 changed developer steps out of
+  a y₀ (the developer's first edit after an acceptance) would not exist. 3,155 of them start from a y₀ that
+  precedes every snapshot of its stream; 163 developers have no raw changed step but get such steps.
+- **Own y₀ only:** the 851 recovered and representative y₀ that notebook 10 inserts would be lost. Inside a stream,
+  the step across each would hold an unseen insertion; at a stream's start, the developer's first edit after it
+  would not exist.
 
 ## 4. Q2 · Is the stream-forming procedure valid for all data?
 
@@ -165,20 +169,22 @@ steps skip stream states (A03.5), and a quarter of groups span a gap of more tha
 
 ## 5. Q3 · Can `edit_full_file` be used as the snapshot?
 
-**Verdict: yes, for 36,262 of 37,740 snapshots (96.1 %).** For these, it is the whole file at
+**Verdict: yes, for 36,479 of 37,740 snapshots (96.7 %).** For these, it is the whole file at
 the snapshot's time, as far as the tests can see. Drop the rest, and do not reconstruct them (D5).
 
 | Drop | Snapshots | Why | Evidence |
 |---|---:|---|---|
 | Start mid-line against a distinct neighbour | 291 | The text is a window that begins partway through a line. | A07.1 |
-| Truncated at the end | 1,183 | The end of the file is missing for up to 7 states, then restored. | A07.3 |
-| Truncated at the start | 29 | The mirror defect. | A07.6 |
-| Any of these (25 are under two) | 1,478 | | 12 §1 |
+| Truncated at the end | 974 | The file ends mid-line and its end is missing for up to 7 states, then restored. | A07.3 |
+| Truncated at the start | 9 | The mirror defect. | A07.6 |
+| Any of these (13 are under two) | 1,261 | | 12 §1 |
 
 **Blind spots, sized:**
 - **Never-restored cuts** are invisible to the truncation rule. Of the 1,710 cuts of 5 or more lines at the end,
-  1,049 are not restored within 7 states: real deletions, or cuts the rule cannot see (07 §4).
-- **578 snapshots end mid-line against both neighbours** outside a truncation run (A07.5). 451 of them lack lines
+  979 are not restored within 7 states: real deletions, or cuts the rule cannot see (07 §4).
+- **Restored cuts at a line end** (560 snapshots) lose whole lines and get them back. They fit a deletion the
+  developer undid as well as a cut, so they are kept as edits (07 §4).
+- **598 snapshots end mid-line against both neighbours** outside a truncation run (A07.5). 469 of them lack lines
   that follow in a neighbour, which fits a cut the rule does not catch but cannot be told from an edit. They are
   kept, and reported to DE.
 - **The neighbour test misses at most 2 window streams** by each of two searches (A07.9).
@@ -212,7 +218,7 @@ A06.8) and follow no exact rule on unshared rows (A06.1–A06.6). They are not u
 | Where would sessions break? | At the gap valley, 7.15 h (6.10–8.11 h by smoothing); 6.5 % of transitions are at or above it. A DE choice. | 03 §8, A10.8 | — (flag) |
 | Do streams interleave files? | Sometimes, at merge points: merge-created steps are dissimilar almost three times as often, and are undone more often the less similar they are. Flagged. | A08.1, A08.3, A08.4 | — (flag) |
 | Is redaction consistent? | No. 2.3 % of changed steps hold a flip. | A11.1, A11.2 | D9 |
-| What are "returns"? | A mix: capture defects undone (30 %), returns from a dissimilar text (27 %), returns across a long pause (16 %), quick corrections (3 %), unexplained (23 %). | A09.1–A09.5 | — (flag) |
+| What are "returns"? | A mix: capture defects undone (22 %), returns from a dissimilar text (31 %), returns across a long pause (17 %), quick corrections (4 %), unexplained (26 %). | A09.1–A09.5 | — (flag) |
 | Which language strata? | The stream's 5-snapshot vote, with "unknown" as its own stratum. | A03.9–A03.11 | D10 |
 | Can developers leak across splits? | Not through streams or identical text, but 84 developers in 30 clusters share file content (5 or more distinctive lines). | A03.1, A03.7, A03.12 | — (flag) |
 | Do the published figures reproduce? | Counts do. One of four medians and the 1,121 empty terminal snippets do not. | A02.15, A04.9, A06.9 | — |
@@ -228,9 +234,9 @@ They are listed in the order they apply. Notebook 12 applies D1–D10 together.
 | D2 | One text per snapshot | One row per `edit_completion_id`. For the 83 snapshots whose copies differ, the copy `choose_copy` picks. Remove the one byte-order mark. | 83 snapshots; 1 row | A02.7, A02.8, A02.14, A11.3b, A11.4 |
 | D3 | Fields | Replace the per-row outcome fields by the per-group resolved y₀ and completion, with their source. Drop `edit_snippet`, `edit_full_snippet` and the per-row outcome snippets. | all rows | A05.1–A05.3, A06.7, A06.8 |
 | D4 | Streams | Pieces of groups that share snapshots; stitch pieces whose request links are clean continuations; keep overlapping linked pieces apart. Order by time. | 285 links stitched, 253 kept apart; 3,265 streams | A02.16, A03.1, A10.1, A10.2 |
-| D5 | Capture defects | Drop snapshots that start mid-line and snapshots truncated at their end or start (notebook 07's rules and settings). Impute nothing. | 1,478 snapshots | A07.1, A07.3, A07.6 |
+| D5 | Capture defects | Drop snapshots that start mid-line and snapshots truncated at their end or start (notebook 07's rules and settings). Impute nothing. | 1,261 snapshots | A07.1, A07.3, A07.6 |
 | D6 | y₀ resolution | Own value; else elimination with the consistency pass; else the representative of one-line variants; else unresolved. | 4,661 / 892 / 24 / 254 | A05.5, A05.13, A05.14 |
-| D7 | y₀ placement | Insert each resolved y₀ that is neither stale nor capture-defective at `outcome_timestamp`, after snapshots recorded at or before it; several in one slot by (time, group ID). | 5,377 states | A04.10, A10.3–A10.7 |
+| D7 | y₀ placement | Insert each resolved y₀ at its `outcome_timestamp`, after the snapshots recorded at or before it; several in one slot by (time, group ID). Do not insert it when it is stale or differs in capture from a kept neighbour (both checked against kept snapshots). | 5,355 states | A04.10, A10.3–A10.7 |
 | D8 | Step labels | Label every step: AI insertion seen, AI insertion unseen, possible AI insertion, developer step (`label_steps`). Rename `is_outcome` to `is_accepted_request_state`. | all steps | A05.10, A05.11, A10.9–A10.11 |
 | D9 | Redaction labels | Classify every step's change by `classify_change` with the ten tags of notebook 11 and `MIN_FIXED_CHARS` = 3. | all steps | A11.1, A11.2 |
 | D10 | Language family | The stream's 5-snapshot vote; "unknown" is its own stratum. | all streams | A03.9–A03.11 |
@@ -238,26 +244,26 @@ They are listed in the order they apply. Notebook 12 applies D1–D10 together.
 ## 8. Facts and flags for data engineering
 
 The EDA keeps every step below and labels it; whether to exclude, split or model it is DE's choice. The sizes are
-shares of the 34,234 changed developer steps of notebook 12, which also gives them by language family, size band and
+shares of the 34,409 changed developer steps of notebook 12, which also gives them by language family, size band and
 window stream (12 §3).
 
 | Flag or fact | What the EDA found | Size in notebook 12 | Evidence |
 |---|---|---:|---|
-| Untestable for capture | The capture tests need a distinct neighbour on each side; the ends of pieces have none. | 8,105 (23.7 %) | 12 §1 |
-| From y₀ | The developer's first edit after an acceptance starts from a state the AI wrote. | 5,147 (15.0 %) | 10, 12 |
-| Merge-created | Steps between snapshots that no group holds as consecutive rows are dissimilar almost three times as often (8.3 % against 3.0 %). | 2,484 (7.3 %) | A08.1 |
-| Pause at or above the gap valley | The gap density has a valley at 7.15 h (6.10–8.11 h by smoothing); 6.5 % of piece transitions are at or above it. A session cut is DE's choice. | 2,252 (6.6 %) | 03 §8, A10.8, A09.4 |
-| A-B-A excursions | 228 dissimilar steps are later undone. Kept steps return at about 15 % whatever their similarity, merge-created ones up to 35 %. The shape of the step out separates an undone block (deletion, insertion) from other text. | out steps 70 / 12 / 150 (deletion / insertion / other); return or inside 2,104 (6.1 %) | A08.3, A08.3b, A08.4 |
-| Whitespace only | The texts are equal once all whitespace is removed. | 1,324 (3.9 %) | 12 §3 |
-| Dissimilar | The dissimilar share rises with the gap, from under 1 % within a minute to a quarter or more beyond a day. `LOW_SIM` = 0.5 is a reference value. | 1,222 (3.6 %) below 0.5; 671 below 0.4; 1,746 below 0.6 | 08, 12 §3 |
-| Redaction flip and real change | A tag and its literal value swap, next to a real edit. | 717 (2.1 %); 4 steps are only a flip | A11.1, A11.2 |
-| Bridges a dropped snapshot | The step spans a dropped capture defect, so it holds two edits. | 713 (2.1 %) | 07, 12 §1 |
-| Crosses a stitch | Junction steps fit like steps inside a piece. | 274 (0.8 %) | 10 §1 |
-| Order unknown | Two snapshots with one timestamp and different texts. | 249 (0.7 %) | A03.4 |
-| Ends mid-line | 578 snapshots end mid-line against both neighbours, outside truncation runs; 956 piece steps touch them. | — | A07.5 |
+| Untestable for capture | The capture tests need a distinct neighbour on each side; the ends of pieces have none. | 8,105 (23.6 %) | 12 §1 |
+| From y₀ | The developer's first edit after an acceptance starts from a state the AI wrote. | 5,125 (14.9 %) | 10, 12 |
+| Merge-created | Steps between snapshots that no group holds as consecutive rows are dissimilar almost three times as often (8.9 % against 3.3 %). | 2,521 (7.3 %) | A08.1 |
+| Pause at or above the gap valley | The gap density has a valley at 7.15 h (6.10–8.11 h by smoothing); 6.5 % of piece transitions are at or above it. A session cut is DE's choice. | 2,264 (6.6 %) | 03 §8, A10.8, A09.4 |
+| A-B-A excursions | 278 dissimilar steps are later undone. Kept steps return at about 17 % whatever their similarity, merge-created ones up to 36 %. The shape of the step out separates an undone block (deletion, insertion) from other text. | out steps 82 / 13 / 190 (deletion / insertion / other); return or inside 2,216 (6.4 %) | A08.3, A08.3b, A08.4 |
+| Whitespace only | The texts are equal once all whitespace is removed. | 1,323 (3.8 %) | 12 §3 |
+| Dissimilar | The dissimilar share rises with the gap, from under 1 % within a minute to a quarter or more beyond a day. `LOW_SIM` = 0.5 is a reference value. | 1,327 (3.9 %) below 0.5; 749 below 0.4; 1,870 below 0.6 | 08, 12 §3 |
+| Redaction flip and real change | A tag and its literal value swap, next to a real edit. | 731 (2.1 %); 4 steps are only a flip | A11.1, A11.2 |
+| Bridges a dropped snapshot | The step spans a dropped capture defect, so it holds two edits. | 541 (1.6 %) | 07, 12 §1 |
+| Crosses a stitch | Junction steps fit like steps inside a piece. | 272 (0.8 %) | 10 §1 |
+| Order unknown | Two snapshots with one timestamp and different texts. | 251 (0.7 %) | A03.4 |
+| Ends mid-line | 598 snapshots end mid-line against both neighbours, outside truncation runs; 998 piece steps touch them. | — | A07.5 |
 | Overlapping linked pieces | 253 request links join pieces that overlap in time; they are kept apart. | — | A10.1, A10.2 |
-| Developer clusters | 84 developers in 30 clusters share 5 or more distinctive lines, with 22.5 % of rows. A developer split should keep each cluster on one side. | — | A03.12, 03 §9 |
-| Size band | Large files keep 11.9 points less. Report results by size band, and with and without window streams. | — | A12.3 |
+| Developer clusters | 84 developers in 30 clusters share 5 or more distinctive lines, with 22.5 % of rows. A developer split should keep each cluster on one side. The level is DE's choice: at 1 shared line, 551 developers fall into one cluster. | — | A03.12, 03 §9 |
+| Size band | Large files keep 11.2 points less. Report results by size band, and with and without window streams. | — | A12.3 |
 
 ## 9. Data adequacy
 
@@ -267,16 +273,16 @@ bound** excludes every flagged step as well.
 
 | Stratum | Raw changed steps | Developer steps (not added) | Added | Retention | Bound |
 |---|---:|---:|---:|---:|---:|
-| all | 33,108 | 31,077 | 3,157 | 93.9 % | 54.4 % |
-| Python | 24,680 | 23,085 | 2,283 | 93.5 % | 55.3 % |
-| JS/TS | 8,394 | 7,960 | 850 | 94.8 % | 51.7 % |
-| below 10k characters | 26,863 | 25,816 | 2,721 | 96.1 % | 57.1 % |
-| 10k characters or more | 6,245 | 5,261 | 436 | 84.2 % | 42.4 % |
-| window streams | 290 | 61 | 11 | 21.0 % | 2.4 % |
+| all | 33,108 | 31,254 | 3,155 | 94.4 % | 54.7 % |
+| Python | 24,680 | 23,245 | 2,281 | 94.2 % | 55.7 % |
+| JS/TS | 8,394 | 7,977 | 850 | 95.0 % | 51.8 % |
+| below 10k characters | 26,863 | 25,926 | 2,720 | 96.5 % | 57.2 % |
+| 10k characters or more | 6,245 | 5,328 | 435 | 85.3 % | 43.7 % |
+| window streams | 290 | 60 | 10 | 20.7 % | 2.4 % |
 
-- **The EDA drops 3.9 % of snapshots and no stream** (A12.1).
-- **The language mix is kept** (A12.2: 1.3 points).
-- **Large files keep 11.9 points less** (A12.3). Their steps bridge dropped snapshots six times as often, so capture
+- **The EDA drops 3.3 % of snapshots** (A12.1).
+- **The language mix is kept** (A12.2: 0.8 points).
+- **Large files keep 11.2 points less** (A12.3). Their steps bridge dropped snapshots about seven times as often, so capture
   defects cluster there. Window streams keep a fifth of their steps.
 - **Developers:**
   - 8 of the 971 developers with a raw changed step keep none, apart from added steps (A12.4);
@@ -284,10 +290,10 @@ bound** excludes every flagged step as well.
   - the median developer keeps 100 % (bound 40 %);
   - the top developer holds 4.5 % of raw changed steps.
 - **Flags:** 47.4 % of changed developer steps carry at least one (sizes in section 8). The two largest,
-  "untestable for capture" (23.7 %) and "from y₀" (15.0 %), mark the reach of a method, not a defect that was seen.
+  "untestable for capture" (23.6 %) and "from y₀" (14.9 %), mark the reach of a method, not a defect that was seen.
   Every other flag covers under 8 %.
 - **Flags are spread over streams roughly in proportion to their size.** The 10 % of streams with the most flagged
-  steps hold 52.8 % of flagged steps and 50.3 % of all changed developer steps.
+  steps hold 53.0 % of flagged steps and 50.3 % of all changed developer steps.
 - **Imputed data: none.** The y₀ states are observed texts.
 
 ## 10. Assumptions, imputation and known limits
@@ -296,12 +302,12 @@ bound** excludes every flagged step as well.
 
 | Assumption | Where it matters | Support | If wrong |
 |---|---|---|---|
-| A mark (`is_outcome`) that is no group's request is the request state of an acceptance not in the data | "possible AI insertion" | Every linked request is marked (A05.10); steps out of these marks look like AI steps (A10.9) | some of the 463 "possible AI insertion" steps (1.2 % of steps) are developer steps |
-| A step with a flip and a real change holds a line the developer did not edit | the redaction flag (717 steps) | A tag can hide any text, so a real edit of a hidden value also counts | the flag is an upper bound |
+| A mark (`is_outcome`) that is no group's request is the request state of an acceptance not in the data | "possible AI insertion" | Every linked request is marked, and no unmarked snapshot is a request (A05.10). Steps out of these marks hold more pure insertions than ordinary steps, but so do steps typed right after a request (A10.9, A10.11): the profile does not confirm the label | some of the 464 "possible AI insertion" steps (1.2 % of steps) are developer steps |
+| A step with a flip and a real change holds a line the developer did not edit | the redaction flag (731 steps) | A tag can hide any text, so a real edit of a hidden value also counts | the flag counts some real edits; the strict rule also misses a line where only one of several tags flips |
 | A `user_id` is one developer | developer strata and splits | An opaque key in 4 formats (A02.2) | one person with two IDs; 84 developers in 30 clusters share content (A03.12) |
-| The timestamp order is the true order | every step | Ties are rare (A03.4, A10.3) | 249 tie steps are flagged; 15 events are placed by convention |
+| The timestamp order is the true order | every step | Ties are rare (A03.4, A10.3) | 251 tie steps are flagged; 15 events are placed by convention |
 | The representative y₀ of 24 groups is their own | y₀ placement | The variants differ by one line | one line wrong in 24 y₀ states |
-| A snapshot that passes the capture tests is the whole file | every kept snapshot | The tests see windows and restored cuts | cuts never restored, and the 6,346 snapshots at the ends of pieces, are not tested |
+| A snapshot that passes the capture tests is the whole file | every kept snapshot | The tests see windows, and cuts that end mid-line and are restored | cuts never restored, cuts at a line end, and the 6,346 snapshots at the ends of pieces, are not tested |
 
 **Imputation.** No code text is imputed or reconstructed. Dropped snapshots stay dropped. The only inference assigns
 observed y₀ texts to their groups by elimination (892 groups). The rule returns the known value for 99.8 % of tests
@@ -310,8 +316,9 @@ rebuilt from S and the completion for groups whose y₀ is unresolved: y₀ equa
 testable groups, not all (A04.10), so that would be imputation.
 
 **Known limits and work left out:**
-- **Notebooks 03–09 and 11 study pieces; notebooks 10 and 12 stitch them.** Stitching adds 283 junction steps, which
-  fit like steps inside a piece (10 §1), so the piece-level rates of 03–09 and 11 carry over.
+- **Notebooks 03–09 and 11 study pieces; notebooks 10 and 12 stitch them.** In stitched streams, 283 steps go from
+  one piece to another, and they fit like steps inside a piece (10 §1), so the piece-level rates of 03–09 and 11
+  carry over.
 - **No scan for unredacted personal data.** Tag-to-literal flips show that redaction missed some values (11). This
   is a privacy review, not a data-quality blocker.
 - **Questions that need reading code:** whether a return is a deliberate revert or retyping; whether a dissimilar

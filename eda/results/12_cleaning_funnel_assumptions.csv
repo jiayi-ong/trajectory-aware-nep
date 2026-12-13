@@ -1,5 +1,5 @@
 id,statement,test,exceptions,cases,informs,status
 A12.1,The EDA's cleaning drops less than 5% of snapshots,section 1: 1 if not,0,1,data adequacy,holds
-A12.2,Python and JS/TS retention differ by at most 5% points,section 4: 1 if not,0,1,language strata,holds
-A12.3,"Retention below and above 10,000 chars differs by at most 5% points",section 4: 1 if not,1,1,file-size strata,fails
+A12.2,Python and JS/TS retention differ by at most 5 points,section 4: 1 if not,0,1,language strata,holds
+A12.3,"Retention below and above 10,000 chars differs by at most 5 points",section 4: 1 if not,1,1,file-size strata,fails
 A12.4,No developer with a raw changed step loses all of them to the EDA's cleaning,section 4: developers with no changed developer step,8,971,developer coverage,holds with exceptions

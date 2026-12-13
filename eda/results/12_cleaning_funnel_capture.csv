@@ -1,8 +1,8 @@
 statistic,count
 snapshots,37740
 start mid-line,291
-truncated at the end,1183
-truncated at the start,29
-dropped (any of these),1478
+truncated at the end,974
+truncated at the start,9
+dropped (any of these),1261
 "kept, untestable for capture",6346
 window pieces (a stratum),42
