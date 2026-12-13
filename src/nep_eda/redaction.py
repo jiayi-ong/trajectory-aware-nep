@@ -15,9 +15,29 @@ def _tag_regex(placeholders: tuple[str, ...]) -> re.Pattern:
     return re.compile("|".join(re.escape(tag) for tag in placeholders))
 
 
-def _template(line: str, tags: re.Pattern) -> re.Pattern:
-    """A pattern that matches the line with each tag replaced by any non-empty text."""
-    return re.compile(".+?".join(re.escape(part) for part in tags.split(line)) + r"\Z", re.DOTALL)
+@lru_cache(maxsize=200_000)
+def _parts(line: str, placeholders: tuple[str, ...]) -> tuple[str, ...] | None:
+    """The line's text around its tags (one more part than tags), or None when the line holds no tag."""
+    parts = tuple(_tag_regex(placeholders).split(line))
+    return parts if len(parts) > 1 else None
+
+
+def _fits(parts: tuple[str, ...], other: str) -> bool:
+    """Tells whether `other` is the tagged line with each tag replaced by some non-empty text.
+
+    This is the match of the pattern part0 .+? part1 .+? ... partk over the whole of `other`. Placing each middle
+    part at its leftmost possible position leaves the most room for the rest, so one left-to-right pass decides it.
+    """
+    first, *middle, last = parts
+    if not other.startswith(first) or not other.endswith(last):
+        return False
+    position = len(first)
+    for part in middle:
+        found = other.find(part, position + 1)  # the tag before this part stands for at least one character
+        if found == -1:
+            return False
+        position = found + len(part)
+    return len(other) - len(last) >= position + 1  # the last tag stands for at least one character too
 
 
 def flip_kind(removed: str, added: str, placeholders: Sequence[str]) -> str | None:
@@ -38,10 +58,12 @@ def flip_kind(removed: str, added: str, placeholders: Sequence[str]) -> str | No
     """
     if removed == added:
         return None
-    tags = _tag_regex(tuple(placeholders))
-    if tags.search(removed) and _template(removed, tags).match(added):
+    placeholders = tuple(placeholders)
+    removed_parts, added_parts = _parts(removed, placeholders), _parts(added, placeholders)
+    if removed_parts is not None and _fits(removed_parts, added):
+        tags = _tag_regex(placeholders)
         return "tag kind change" if tags.sub("<>", removed) == tags.sub("<>", added) else "tag to literal"
-    if tags.search(added) and _template(added, tags).match(removed):
+    if added_parts is not None and _fits(added_parts, removed):
         return "literal to tag"
     return None
 
@@ -66,13 +88,17 @@ def classify_change(before: str, after: str, placeholders: Sequence[str]) -> tup
         return "no change", {}
     old, new = Counter(before.split("\n")), Counter(after.split("\n"))
     removed, added = list((old - new).elements()), list((new - old).elements())
-    tags = _tag_regex(tuple(placeholders))
-    if not any(tags.search(line) for line in removed + added):
+    placeholders = tuple(placeholders)
+    if not any(_parts(line, placeholders) for line in removed + added):
         return "no tag in changed lines", {}
     kinds: Counter = Counter()
     unpaired_removed = 0
     for line in removed:
-        match = next(((i, k) for i, a in enumerate(added) if (k := flip_kind(line, a, placeholders))), None)
+        # A line without a tag can only flip into a line with one.
+        tagged_only = _parts(line, placeholders) is None
+        match = next(((i, k) for i, a in enumerate(added)
+                      if not (tagged_only and _parts(a, placeholders) is None)
+                      and (k := flip_kind(line, a, placeholders))), None)
         if match is None:
             unpaired_removed += 1
             continue

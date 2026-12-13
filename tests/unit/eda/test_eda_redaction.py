@@ -23,3 +23,13 @@ def test_classify_change() -> None:
     # The same tagged line twice, both flipped: each removed line pairs with one added line.
     twice = 'x = "<SECRET>"\nx = "<SECRET>"'
     assert classify_change(twice, 'x = "p"\nx = "q"', TAGS) == ("flip only", {"tag to literal": 2})
+
+
+def test_flip_kind_tags_at_the_edges_and_side_by_side() -> None:
+    assert flip_kind("<SECRET> = 1", "abc = 1", TAGS) == "tag to literal"           # tag at the start of the line
+    assert flip_kind("x = <SECRET>", "x = abc", TAGS) == "tag to literal"           # tag at the end
+    assert flip_kind("x = <SECRET><EMAIL>", "x = ab", TAGS) == "tag to literal"     # each tag stands for >= 1 char
+    assert flip_kind("x = <SECRET><EMAIL>", "x = a", TAGS) is None
+    assert flip_kind("f(<SECRET>, <EMAIL>)", "f(a, b, c)", TAGS) == "tag to literal"
+    assert flip_kind("f(<SECRET>, <EMAIL>)", "g(a, b)", TAGS) is None
+    assert flip_kind("x = <SECRET>", "x = ", TAGS) is None                           # a tag never stands for nothing
