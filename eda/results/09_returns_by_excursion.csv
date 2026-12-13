@@ -1,5 +1,5 @@
-excursion_range,1 capture fault,2 back from a dissimilar text,3 across a long pause,4 quick self-correction,5 other
-1,314,150,69,86,193
-2-5,211,227,126,0,312
-6-20,127,184,155,0,151
->20,49,146,96,0,34
+excursion_range,1 capture fault,2a back from a dissimilar text: a block undone,2b back from a dissimilar text: other text,3 across a long pause,4 quick self-correction,5 unexplained
+1,326,61,87,66,86,186
+2-5,258,61,173,115,0,269
+6-20,143,42,155,149,0,128
+>20,50,31,112,98,0,34
