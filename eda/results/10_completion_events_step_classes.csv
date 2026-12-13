@@ -1,5 +1,0 @@
-class,transitions,changed,share of transitions
-"event, last resolved",1864,1822,0.0545
-"event, last unresolved",88,87,0.0026
-"no event, from a marked snapshot",700,568,0.0205
-"no event, unmarked",31542,30363,0.9224

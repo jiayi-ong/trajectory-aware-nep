@@ -1,7 +1,0 @@
-statistic,value
-large ordinary streams,379.0
-as steady as window streams,66.0
-"as steady, and the first line changes in most steps",2.0
-snapshots in those streams,4.0
-"median first-line change share, window streams",1.0
-"median first-line change share, large ordinary streams",0.0
