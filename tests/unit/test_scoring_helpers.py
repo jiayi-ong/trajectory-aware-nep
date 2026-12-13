@@ -45,6 +45,14 @@ def test_scoring_id_stable_and_sensitive(cfg: ScoringConfig) -> None:
     assert make_scoring_id("scoring_v1", scoring_identity(k3)) != sid
 
 
+def test_scoring_id_ignores_explicit_defaults(cfg: ScoringConfig) -> None:
+    """An empty params dict and the metric's default params give the same scoring ID (R4)."""
+    implicit = dataclasses.replace(cfg, metrics=[MetricEntry("stable_f1", {})])
+    explicit = dataclasses.replace(cfg, metrics=[MetricEntry("stable_f1", {"k": 2})])  # 2 is the default k
+    assert (make_scoring_id("scoring_v1", scoring_identity(implicit))
+            == make_scoring_id("scoring_v1", scoring_identity(explicit)))
+
+
 def test_scoring_id_changes_with_metric_version(cfg: ScoringConfig, monkeypatch) -> None:
     sid = make_scoring_id("scoring_v1", scoring_identity(cfg))
     monkeypatch.setitem(METRICS, "edit_f1", dataclasses.replace(METRICS["edit_f1"], version="edit_f1_v999"))

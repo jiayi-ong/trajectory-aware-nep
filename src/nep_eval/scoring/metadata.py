@@ -19,7 +19,8 @@ ALLOWED_CANDIDATE_POLICIES = ("first",)
 def scoring_identity(config: ScoringConfig) -> dict:
     """Returns everything that decides what a scoring computes (design 6.3).
 
-    The identity holds the resolved scoring config (no paths), the parser,
+    The identity holds the resolved scoring config (no paths, each metric's
+    params resolved against its defaults), the parser,
     diff and match versions, and each configured metric's registry version
     with its parameters resolved against the metric's defaults. The git
     commit is deliberately left out, so it does not change the scoring ID.
@@ -55,7 +56,12 @@ def scoring_identity(config: ScoringConfig) -> dict:
         definition = METRICS[entry.key]
         metrics.append({"name": name, "key": entry.key, "version": definition.version,
                         "params": resolve_params(definition, entry.params)})
-    return {"config": dataclasses.asdict(config), "parser_version": PARSER_VERSION,
+    # The config in the identity holds each metric's resolved params, so an empty
+    # params dict and an explicit default give the same scoring ID (design 6.3).
+    config_dict = dataclasses.asdict(config)
+    for config_entry, metric in zip(config_dict["metrics"], metrics):
+        config_entry["params"] = metric["params"]
+    return {"config": config_dict, "parser_version": PARSER_VERSION,
             "diff_version": DIFF_VERSION, "match_version": MATCH_VERSION, "metrics": metrics}
 
 
