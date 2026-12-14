@@ -2,7 +2,7 @@
   "dataset": {
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "70064496b858f8e15e34b1e4fccea374968f6250",
+  "git_commit": "2ebe8150879601cedee01f863dd567f1022e24f8",
   "packages": {
     "matplotlib": "3.11.2",
     "numpy": "2.4.6",
@@ -37,8 +37,8 @@
       "dense"
     ],
     "export_version": "de-v2.0-dedb4b9b020f",
-    "manifest_git_commit": "7a3cb3450038a7e6bdcf9a74370daf83e6894ec5",
+    "manifest_git_commit": "2ebe8150879601cedee01f863dd567f1022e24f8",
     "trajectories_sha256": "dedb4b9b020f957bf8ecf859e13115442ab664b91a9d9263fb20083a0b3d4a96"
   },
-  "timestamp_utc": "2026-12-14T08:48:01.576436+00:00"
+  "timestamp_utc": "2026-12-14T08:54:00.823992+00:00"
 }
