@@ -4,8 +4,8 @@ Date: 2026-12-14. Notebook: [`notebooks/07_cut_labels_and_features.ipynb`](../no
 Tables: `results/07_cut_labels_and_features_*.csv`. Code: `src/nep_data/cut_labels.py`, tested in
 `tests/unit/data_engineering/test_data_continuity.py`. Rule: [`protocol.md`](../protocol.md) DR-07.
 
-**Status: provisional (pilot labels `run_0007`).** Re-run with the production runs added to `LABEL_RUNS`, then
-rewrite §3–5 from the new tables.
+**Status: provisional (pilot labels `run_0007`).** Re-run 06 → 12 with the production runs added to `LABEL_RUNS`
+(declared in notebook 06), then rewrite §3–5 from the new tables.
 
 ## 1. Question
 

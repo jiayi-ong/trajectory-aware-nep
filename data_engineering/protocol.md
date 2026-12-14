@@ -5,7 +5,7 @@ the labelling branch (`feat/llm-trajectory-analysis`), and the EDA had read ever
 fixed in advance:
 - A rule changed after its data has been seen is reported as exploratory, and the change is recorded with its
   reason.
-- When the production labels arrive, the label-dependent notebooks (07–12) re-run under the same rules.
+- When the production labels arrive, the label-dependent notebooks (06–12) re-run under the same rules.
 
 It applies the guiding principles of [`docs/data-engineering.md`](../docs/data-engineering.md) (the "doc" below)
 to DECODE. It builds on the EDA's data-level decisions D1–D10
@@ -315,6 +315,6 @@ when it fails. The settings are those of each notebook's `parameters` cell.
 
 | Change | Re-run |
 |---|---|
-| New label runs | Add them to `LABEL_RUNS` (07), then re-run 07 → 12. |
+| New label runs | Add them to `LABEL_RUNS` in notebook 06, which owns the setting (07 reads it from 06's provenance), then re-run 06 → 12. |
 | A new reserved set | It would move developers across the frozen test split, so 07 asserts against it. Re-drawing the split is then a new protocol version. |
 | A new rule | Record it here as a new decision version, and note in the findings that it was set after its data was seen. |

@@ -96,7 +96,7 @@ evidence would hide how little the labels can teach ([`docs/data-engineering.md`
    - Their boundaries are pauses of at least 13.8 minutes (primary), 17.2 (sparse) or 6.4 (dense). The teacher's
      cut rate sets each threshold.
    - Notebook 09's strata then describe work between pauses.
-2. **When the production labels arrive, re-run 07 and 08 unchanged.** The ladder decides again whether size,
+2. **When the production labels arrive, re-run 06 → 12 unchanged.** The ladder decides again whether size,
    dissimilarity or location enter. The gate decides whether the held-out figures can be read.
 3. **Keep the three variants in every downstream table.** The gap between sparse (15.5 %) and dense (22.6 %) is the
    teacher's own ambiguity. Results that change between them are not robust to it.

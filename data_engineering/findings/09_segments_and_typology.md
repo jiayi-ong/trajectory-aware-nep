@@ -118,6 +118,6 @@ named by a fixed rule from their medoids:
      stratum), the rule would have been kept here.
    - The rule was not changed after seeing the data. A change now would be exploratory and must be recorded as such
      (protocol, decision records).
-3. **Re-run 07 → 09 when the production labels arrive.** If the detector adopts more than the gap, segments will
+3. **Re-run 06 → 12 when the production labels arrive.** If the detector adopts more than the gap, segments will
    stop being pause-delimited, and openers will shrink. The K table and adoption will then be decided again.
 4. **Report the teacher-yes-by-type table as coverage only.** It is not validation of the types.
