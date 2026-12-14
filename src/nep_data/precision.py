@@ -13,7 +13,7 @@ all clusters have the same size).
 import numpy as np
 import pandas as pd
 
-__all__ = ["design_effect", "icc_anova"]
+__all__ = ["design_effect", "effective_sample_size", "icc_anova"]
 
 
 def icc_anova(values: np.ndarray, groups: np.ndarray) -> float:
@@ -50,3 +50,28 @@ def design_effect(cluster_sizes: np.ndarray, icc: float) -> float:
     assert len(sizes) and (sizes > 0).all(), "cluster sizes must be positive"
     weighted_mean_size = (sizes ** 2).sum() / sizes.sum()
     return float(1 + (weighted_mean_size - 1) * max(icc, 0.0))
+
+
+def effective_sample_size(weights: np.ndarray, groups: np.ndarray, icc: float) -> float:
+    """Effective sample size of a weighted mean over clustered observations (protocol DR-11).
+
+        n_eff = (sum_i w_i)^2 / sum_g [ (1 - rho) * sum_{i in g} w_i^2 + rho * (sum_{i in g} w_i)^2 ]
+
+    With equal weights it is n / deff (Kish's design effect above). With rho = 0 it is Kish's effective size for
+    unequal weights, (sum w)^2 / sum w^2. With rho = 1 every group counts as one observation of its total weight.
+    A negative rho is treated as 0, as in design_effect.
+
+    Args:
+        weights: The weight of each observation.
+        groups: The cluster of each observation.
+        icc: The intraclass correlation rho.
+
+    Returns:
+        The number of independent, equally weighted observations that would give the same variance.
+    """
+    frame = pd.DataFrame({"w": np.asarray(weights, dtype=float), "g": np.asarray(groups)})
+    assert len(frame) and (frame["w"] >= 0).all() and frame["w"].sum() > 0, "weights must be non-negative, not all 0"
+    rho = max(icc, 0.0)
+    by_group = frame.assign(w2=frame["w"] ** 2).groupby("g")[["w", "w2"]].sum()
+    denominator = ((1 - rho) * by_group["w2"] + rho * by_group["w"] ** 2).sum()
+    return float(frame["w"].sum() ** 2 / denominator)
