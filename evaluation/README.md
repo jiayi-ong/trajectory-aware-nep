@@ -50,14 +50,15 @@ Open `evaluation/notebooks/inference.ipynb` on Colab and edit the settings cell 
 | Setting | Meaning |
 |---|---|
 | `BRANCH`, `REPO_PRIVATE`, `COLAB_CLONE_DIR` | Which code Colab clones and where. The repository is public, so `REPO_PRIVATE = False` needs no token. For a private repository, set it to `True` and store a GitHub token in Colab Secrets as `GITHUB_TOKEN`. |
+| `COLAB_DRIVE_ROOT` | The Drive folder that holds `datasets/`, `runs/` and `scored/`, by default `/content/drive/MyDrive/capstone_project`. On Colab, `DRIVE_ROOT` is set to it. |
 | `CONFIG_PATH` | The condition's YAML: a copy of `configs/inference/example.yaml`. |
 | `OVERRIDES` | Values that replace YAML values for this execution. Usually empty. |
-| `DRIVE_ROOT` | The shared Drive folder, for example `/content/drive/Shareddrives/<team>/nep-eval`. |
+| `DRIVE_ROOT` | Where `runs/` is written. It depends on where the notebook runs: `COLAB_DRIVE_ROOT` on Colab, so the run outlives the Colab runtime, and the gitignored `REPO/outputs/ci/drive` elsewhere. |
 | `DATASET_ROOT` | `DRIVE_ROOT/datasets/<dataset_name>/<version>`, holding `trajectories.jsonl` and `manifest.yaml`. |
 | `OPERATOR` | Your short name. It becomes part of new run IDs. |
 | `RUN_ID` | `None` or a run ID string (below). |
 
-The defaults of the committed template point at the CI fixture (`tests/fixtures`) and write only under the gitignored `outputs/ci/`. Each setting's comment says what to change for real use.
+The defaults of the committed template point at the CI fixture (`tests/fixtures`). They write under the gitignored `outputs/ci/`, or on Colab under `COLAB_DRIVE_ROOT`. Each setting's comment says what to change for real use.
 
 ### `RUN_ID`
 
@@ -132,7 +133,7 @@ Names:
 
 ## 4. Scoring one run, and the no-change baseline
 
-Open `scoring_v1.ipynb`, edit the settings cell and run it. Key settings: `RUN_ID`, `SCORING_CONFIG_PATH` (a copy of `configs/scoring/example.yaml`), `RUNS_ROOT`, `SCORED_ROOT` and `DATASET_PATH` (the dataset file the run used; scoring checks that it is byte-identical).
+Open `scoring_v1.ipynb`, edit the settings cell and run it. Key settings: `RUN_ID`, `SCORING_CONFIG_PATH` (a copy of `configs/scoring/example.yaml`), `RUNS_ROOT`, `SCORED_ROOT` and `DATASET_PATH` (the dataset file the run used; scoring checks that it is byte-identical). `RUNS_ROOT` and `SCORED_ROOT` are the `runs/` and `scored/` folders of `DRIVE_ROOT`, which is set as in inference.
 
 Rules:
 
