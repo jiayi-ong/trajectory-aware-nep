@@ -29,10 +29,10 @@ model:
   tokenizer_id: "Qwen/Qwen2.5-Coder-1.5B"
   tokenizer_revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
   # The model was trained in bfloat16, which a T4 does not have. float16 has a
-  # smaller range, so activations can overflow. If outputs look degenerate,
-  # run float32 (about 6.2 GB, fits a T4) as a new condition_id.
-  precision: float16             # about 3.1 GB of weights
-  quantization: none
+  # smaller range than bfloat16, so activations could overflow; float32 has no
+  # such risk. It is slower, but it fits: about 6.2 GB of weights.
+  precision: float32
+  quantization: none             # quantization would need float16 or bfloat16
 decoding:
   strategy: greedy
 
