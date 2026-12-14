@@ -16,7 +16,7 @@ import pandas as pd
 
 TABLES = ("labels",)
 LABEL_COLUMNS = ["run_id", "window_id", "t", "stream_id", "pos", "source_key", "target_key", "is_context", "cut",
-                 "intent_change", "file_identity", "edit_kind", "confidence", "rule_breaks", "rationale",
+                 "intent_change", "file_identity", "edit_kind", "confidence", "rule_breaks", "evidence",
                  "previous_goal", "step_goal", "uncertainty", "prompt_sha"]
 EXCLUDED_KINDS = ("presentation_only", "anonymization_only", "no_text_change")
 
@@ -78,7 +78,7 @@ def flatten_answer(answer: dict, window_steps: pd.DataFrame, base: dict) -> dict
         rows.append({
             **base, **{c: step[c] for c in ["t", "stream_id", "pos", "source_key", "target_key", "is_context"]},
             "cut": cut_label(transition["intent_change"], transition["file_identity"]),
-            **{c: transition[c] for c in ["intent_change", "file_identity", "edit_kind", "confidence", "rationale",
+            **{c: transition[c] for c in ["intent_change", "file_identity", "edit_kind", "confidence", "evidence",
                                           "previous_goal", "step_goal", "uncertainty"]},
             "rule_breaks": ";".join(rule_breaks(transition))})
     return {"labels": pd.DataFrame(rows, columns=LABEL_COLUMNS)}

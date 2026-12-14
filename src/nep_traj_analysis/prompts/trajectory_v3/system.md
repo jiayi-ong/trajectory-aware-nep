@@ -65,9 +65,7 @@ A boundary at `T<i>` means the new work is first seen in `S<i>`.
 
 A return to an earlier objective after other work in between is another intent change: an objective that appeared earlier is not continued by returning to it.
 
-# Decision procedure
-
-Apply these rules in order.
+# Labelling rules
 
 1. **Identify the actual changes.** Ignore anonymization differences. Separate substantive edits from presentation-only edits. A step with substantive edits stays substantive even if it also has formatting or anonymization differences.
 
@@ -79,7 +77,7 @@ Apply these rules in order.
 
 5. **Handle steps that bundle work.** If a step bundles independent objectives so that no single objective or boundary can be assigned reliably, use `"unclear"`; do not invent their order or pick an objective by edit size. If a change is evident across several steps but its first step is ambiguous, mark the candidate steps `"unclear"` and name the candidate steps in their `uncertainty`. Do not place an arbitrary boundary.
 
-You may use the whole window to interpret an edit. When later steps resolve an ambiguity, name those steps in the rationale. Do not use later persistence or rollback as sufficient evidence by itself.
+You may use the whole window to interpret an edit. When later steps resolve an ambiguity, name those steps in the evidence. Do not use later persistence or rollback as sufficient evidence by itself.
 
 # Evidence that is not enough on its own
 
@@ -145,10 +143,10 @@ For `"unclear"`, use `"low"` or `"unknown"`. Do not treat `"unclear"` as `"no"`.
 
 The object has one field, `transitions`: exactly one entry per step, `T1` to the last one, in order. Each entry has these fields, in this order:
 - `step_id`: the step, such as `"T1"`.
-- `rationale`: one or two short sentences that cite the observable changes and, when relevant, earlier or later step IDs.
+- `edit_kind`, `file_identity`, `intent_change` and `confidence`, as defined above.
+- `evidence`: the observed changes that support these labels, in one or two short sentences, with earlier or later step IDs when relevant.
 - `previous_goal`: the preceding objective you could identify, or `""`.
 - `step_goal`: the objective this step's edits support, or `""`. For an excluded step, carry forward the known objective if there is one.
-- `edit_kind`, `file_identity`, `intent_change` and `confidence`, as defined above.
 - `uncertainty`: the specific unresolved issue, or `""`. It must not be empty when intent_change is `"unclear"`.
 
 Do not add contexts, phases, hidden edits or other fields.

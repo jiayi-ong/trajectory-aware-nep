@@ -152,7 +152,9 @@ The prompt's definition of a context mixes levels (a function, a class, a featur
   - `file_identity`;
   - the preceding and current objective, in words;
   - `confidence`;
+  - `evidence`: the observed changes that support these labels, written after them;
   - an uncertainty note.
+- **Evidence, not reasoning.** The API refuses requests that ask the model to write out its reasoning (category `reasoning_extraction`). So the prompt asks for evidence, after the labels, and gives its rules as labelling rules rather than a procedure to report on.
 - There are no phases, contexts or tags. Segments are derived from the step labels.
 - "unclear" is an explicit abstention, never read as "no".
 - **What it shows the model:** the same as v2: the first state, the diffs and the facts lines.
@@ -167,10 +169,11 @@ The prompt's definition of a context mixes levels (a function, a class, a featur
 - `no` when `intent_change` is `no` and `file_identity` is `same_file`;
 - `unclear` otherwise.
 
-**Runs.** `run_0005` and its repeat `run_0006`:
+**Runs.** `run_0007` and its repeat `run_0008`:
 - 32 windows, 8 in each of the four main strata. The two `unknown` strata have no windows left.
 - **Same seed:** the seed is `run_0003`'s, so the reserved developers are the same.
 - **Fresh windows:** `run_0003`'s windows are excluded (`sampling.exclude_runs`), because the prompt was written after reading them.
+- **Runs without labels:** `run_0005` and `run_0006` drew the same windows with the wording of commit `8151488`, which asked for a `rationale` first. Every call was refused, so they hold no labels.
 
 **The review measures:**
 - **Validity and cost** by stratum.
@@ -184,6 +187,6 @@ The prompt's definition of a context mixes levels (a function, a class, a featur
   - dissimilar and merge-created steps → their rate of `different_file`;
   - pauses at the gap valley → their cut rate.
 - **Location:** intent changes against the location switches of notebook 02, and `run_0003`'s context switches against the same rule.
-- **Rule breaks**, and an audit of about 40 rationales against their diffs.
+- **Rule breaks**, and an audit of about 40 evidence notes against their diffs.
 
 **What is dropped.** The tags `self_correction` and `rollback`, which addressed EDA 09's question about quick corrections and reverts. They were also among the least stable tags.

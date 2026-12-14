@@ -196,7 +196,7 @@ def fake_window_response_v3(n_steps: int, change_at: int | None = None) -> dict:
     transitions = []
     for i in range(1, n_steps + 1):
         intent = "unclear" if i == 1 else ("yes" if i == change_at else "no")
-        transitions.append({"step_id": f"T{i}", "rationale": "r", "previous_goal": "" if i == 1 else "goal",
+        transitions.append({"step_id": f"T{i}", "evidence": "e", "previous_goal": "" if i == 1 else "goal",
                             "step_goal": "goal", "edit_kind": "substantive", "file_identity": "same_file",
                             "intent_change": intent, "confidence": "unknown" if intent == "unclear" else "high",
                             "uncertainty": "no earlier steps" if intent == "unclear" else ""})
