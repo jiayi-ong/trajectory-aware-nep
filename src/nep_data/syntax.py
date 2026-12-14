@@ -9,6 +9,7 @@ A step is **mid-edit** when its target state has a syntax error within `window` 
 `mid_edit` is an attribute and a feature, never a filter.
 """
 import ast
+import warnings
 
 from nep_data.edits import changed_blocks
 from nep_data.locations import grammar_for
@@ -47,7 +48,9 @@ def state_syntax(text: str, family: str, placeholders: list[str]) -> dict:
     ast_parses = None
     if family == "python":
         try:
-            ast.parse(neutral)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # ast warns on odd literals; only whether it parses matters here
+                ast.parse(neutral)
             ast_parses = True
         except (SyntaxError, ValueError, RecursionError, MemoryError):
             ast_parses = False

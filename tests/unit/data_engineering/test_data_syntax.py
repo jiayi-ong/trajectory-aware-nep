@@ -53,3 +53,12 @@ def test_the_window_counts_lines_on_both_sides_of_a_block():
 
 def test_a_clean_target_is_neither():
     assert mid_edit_flags("a = 1\n", "a = 2\n", [], window=2) == (False, False)
+
+
+def test_python_warnings_during_the_ast_check_are_silenced():
+    import warnings
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = state_syntax("x = 1if True else 2\n", "python", PLACEHOLDERS)
+    assert result["ast_parses"] is not None
+    assert not [w for w in caught if issubclass(w.category, SyntaxWarning)]
