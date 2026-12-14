@@ -1,0 +1,65 @@
+{
+  "dataset": {
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "20c71ff2fa154d21442385ad080662840d3ca41c",
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "BOOTSTRAP_REPLICATES": 1000,
+    "BOOTSTRAP_SEED": 20261216,
+    "CLEAN_DIR": "data/processed/clean_streams",
+    "FEATURES": [
+      "log_gap",
+      "valley_pause",
+      "log_line_work",
+      "dissimilarity",
+      "switch_yes",
+      "switch_unclear",
+      "log_units",
+      "blocks_only",
+      "location_unreliable",
+      "mid_edit",
+      "from_y0",
+      "ai_seen",
+      "ai_unseen",
+      "ai_possible",
+      "family_js_ts",
+      "family_unknown",
+      "large_file"
+    ],
+    "LABEL_ROOT": "outputs/llm-trajectory-analysis",
+    "LABEL_RUNS": [
+      "run_0007"
+    ],
+    "LOCATIONS_DIR": "data/processed/locations",
+    "NOTEBOOK": "07_cut_labels_and_features",
+    "OUTPUT_DIR": "data/processed/cut_features",
+    "PREVIOUS_FEATURES": [
+      "prev_log_gap",
+      "prev_log_line_work"
+    ],
+    "REPEAT_RUNS": [
+      "run_0008"
+    ],
+    "RESULTS_DIR": "data_engineering/results",
+    "SMD_FLAG": 0.1,
+    "SPLITS_DIR": "data/processed/splits",
+    "STATES_DIR": "data/processed/states",
+    "SYNTAX_DIR": "data/processed/syntax",
+    "states_git_commit": "e873b4f606aa856f12cc3a2d3a922c47c0b27867"
+  },
+  "timestamp_utc": "2026-12-14T08:00:06.833533+00:00"
+}
