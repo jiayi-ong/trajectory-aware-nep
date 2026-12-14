@@ -9,7 +9,7 @@ from nep_data.config import ConfigError, load_notebooks_config, resolve
 from nep_data.interim import read_provenance, read_table, write_tables
 from nep_eval.provenance import REPO_DIR
 
-CONFIG = REPO_DIR / "data_engineering" / "configs" / "notebooks.yaml"
+CONFIG = REPO_DIR / "data_engineering" / "exploration" / "configs" / "notebooks.yaml"
 
 
 def write_variant(tmp_path: Path, path: tuple[str, ...], value: object) -> Path:
