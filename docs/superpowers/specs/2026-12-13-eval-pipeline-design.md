@@ -170,7 +170,7 @@ src/nep_eval/                     helpers the notebooks import (6.9)
 
 **Run ID.** **[Call]** The notebook setting `RUN_ID` controls this.
 
-- `RUN_ID = None` starts a new run with a generated ID: `<UTC yyyymmdd-HHMM>_<operator>_<condition_id>`, for example `20261214-0930_jo_qwen15b-cap3-q4`. `operator` is a short name set in the notebook settings.
+- `RUN_ID = None` starts a new run with a generated ID: `<UTC yyyymmdd-HHMMSS>_<operator>_<condition_id>`, for example `20261214-093005_jo_qwen15b-cap3-q4`. `operator` is a short name set in the notebook settings.
 - `RUN_ID = "<id>"` resumes that run, or creates it under that ID if it does not exist yet. The CI fixture uses this with a fixed ID.
 
 The run's fingerprint (unchanged from today) refuses a resume with different output-determining inputs.

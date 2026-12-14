@@ -21,7 +21,9 @@ class RunLockedError(RuntimeError):
 
 
 def new_run_id(now_utc: datetime, operator: str, condition_id: str) -> str:
-    """Builds a run ID: `<UTC %Y%m%d-%H%M>_<operator>_<condition_id>`.
+    """Builds a run ID: `<UTC %Y%m%d-%H%M%S>_<operator>_<condition_id>`.
+
+    The time has seconds, so two runs started in different seconds never share an ID.
 
     Raises:
         ValueError: If operator or condition_id is empty or has a character
@@ -30,7 +32,7 @@ def new_run_id(now_utc: datetime, operator: str, condition_id: str) -> str:
     for field, value in (("operator", operator), ("condition_id", condition_id)):
         if _NAME_PART.fullmatch(value) is None:
             raise ValueError(f"{field} {value!r} must be non-empty and use only A-Z a-z 0-9 . _ -")
-    return f"{now_utc.strftime('%Y%m%d-%H%M')}_{operator}_{condition_id}"
+    return f"{now_utc.strftime('%Y%m%d-%H%M%S')}_{operator}_{condition_id}"
 
 
 def new_session_id(now_utc: datetime, random_hex: str) -> str:

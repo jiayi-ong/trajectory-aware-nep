@@ -23,7 +23,7 @@ NOW = datetime(2026, 12, 14, 9, 30, 5, tzinfo=timezone.utc)
 
 
 def test_ids_and_paths(tmp_path: Path) -> None:
-    assert new_run_id(NOW, "jo", "qwen15b-cap3-q4") == "20261214-0930_jo_qwen15b-cap3-q4"
+    assert new_run_id(NOW, "jo", "qwen15b-cap3-q4") == "20261214-093005_jo_qwen15b-cap3-q4"
     assert new_session_id(NOW, "a3f9") == "20261214T093005-a3f9"
     assert observation_path(tmp_path, "S", 1, 12) == tmp_path / "observations" / "S-w01-c0012.jsonl"
     assert [chunk_index(n, 200) for n in (0, 199, 200, 401)] == [0, 0, 1, 2]
