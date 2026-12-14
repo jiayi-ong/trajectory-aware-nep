@@ -112,6 +112,7 @@ uv run python llm-trajectory-analysis/scripts/label_windows.py --config llm-traj
 - **Repeat runs:** `run_0004` repeats `run_0003`, and `run_0008` repeats `run_0007`, with the same windows and prompts, to measure how stable the labels are.
 - **Runs without labels:** `run_0005` and `run_0006` used the wording of `trajectory_v3` at commit `8151488`, which asked for a `rationale` before the labels and said that the labels would train a cheaper detector. The API refused every call (stop reason `refusal`, category `reasoning_extraction`), so they hold no labels.
 - **Review:** `notebooks/run_0003_pilot_review.ipynb` reads both runs' raw folders and the clean streams, and writes aggregate tables (`pilot_*.csv`) to `results/run_0003/`. The interpretation is in `findings/run_0003.md`.
+  `notebooks/run_0007_pilot_review.ipynb` does the same for `run_0007` and `run_0008`, and also reads the step locations of data-engineering notebook 02; its interpretation is in `findings/run_0007.md`.
 
 ## Prompt versions
 

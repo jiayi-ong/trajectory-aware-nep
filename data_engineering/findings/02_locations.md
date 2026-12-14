@@ -80,10 +80,14 @@ nor shows it. Location becomes a feature that this pipeline computes itself.
 2. **Location at this granularity is not what the trajectory_v2 model called a context.** A first check on
    `run_0003`'s labelled steps found that the rule calls most of the model's context switches "no". This check is
    ad hoc; it will be reproduced in the trajectory_v3 review notebook. Confidence low until then.
-3. **Unreliable steps are not random.** They are steps whose new code is half-typed at the top level, such as a new
-   function's header. These are likely starts of new work. A detector that drops unreliable steps would drop some of
-   the most interesting ones. Confidence medium: this is the mechanism of a top-level ERROR node, but the overlap with
-   labelled intent changes has not been measured.
+3. **Unreliable steps are not random.** They are steps whose code is half-typed at the top level, such as a function
+   header still being written.
+   - In the trajectory_v3 pilot (`llm-trajectory-analysis/findings/run_0007.md` §3.5), the model labels them less
+     often as intent changes than mapped steps (6–8 % against 16 %), and more often `unclear` (16–18 % against 8 %).
+     Half-typed code mostly continues the work before it.
+   - A detector that drops unreliable steps would drop a tenth of the steps, not random ones. Keep them, with the
+     unreliable flag as a feature.
+   - Confidence low: the pilot has 49 such steps.
 
 ## 5. Implications
 
