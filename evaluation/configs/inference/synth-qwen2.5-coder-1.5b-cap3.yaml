@@ -1,0 +1,47 @@
+# Dry run of the pipeline on the synthetic dataset (evaluation/README.md, section 10)
+# with Qwen2.5-Coder-1.5B, the base model, on one Colab T4 GPU.
+# The base model fits the prompt: basic_diffs_v1 is a plain completion prompt,
+# and no chat template is applied.
+#
+# The synthetic code is generated filler. Results of this condition say nothing
+# about the model or a metric; the run checks the mechanics only.
+#
+# Paths are relative to the notebook setting DATASET_ROOT, here
+# DRIVE_ROOT/datasets/synthetic_sim/1 (written by synthetic_dataset.ipynb).
+# The fields fall into two groups (design 6.5.1), as in example.yaml.
+
+# ---- Output-determining (fingerprinted) ----
+condition_id: synth-qwen2.5-coder-1.5b-cap3
+dataset_path: trajectories.jsonl
+manifest_path: manifest.yaml
+split: test                      # the synthetic notebook exports every trajectory as test
+split_policy: developer_disjoint
+prompt: basic_diffs_v1
+context_cap: 3                   # one of the synthetic notebook's CONTEXT_CAPS
+max_input_tokens: 4096           # synthetic files are at most 75 lines, so no diff should be dropped
+max_new_tokens: 1024             # the model writes the whole next file back
+num_candidates: 1                # only candidate 0 is scored
+generation_seed: 0
+model:
+  backend: hf_causal
+  model_id: "Qwen/Qwen2.5-Coder-1.5B"
+  revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"            # latest commit on 2026-12-14 (last modified 2024-11-18)
+  tokenizer_id: "Qwen/Qwen2.5-Coder-1.5B"
+  tokenizer_revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
+  # The model was trained in bfloat16, which a T4 does not have. float16 has a
+  # smaller range, so activations can overflow. If outputs look degenerate,
+  # run float32 (about 6.2 GB, fits a T4) as a new condition_id.
+  precision: float16             # about 3.1 GB of weights
+  quantization: none
+decoding:
+  strategy: greedy
+
+# ---- Runtime (recorded per session; may change on resume) ----
+batch_size: 4
+devices: ["cuda:0"]
+max_attempts: 2
+expected_exceptions:
+  - torch.cuda.OutOfMemoryError
+progress_interval_s: 60
+chunk_records: 200
+lock_timeout_min: 30
