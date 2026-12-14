@@ -1,0 +1,10 @@
+min_lines,max_k,snapshots,runs,streams
+3,1,355,346,147
+3,7,1026,514,184
+3,candidates (restore share 0),2483,1893,646
+5,1,339,330,139
+5,7,974,493,176
+5,candidates (restore share 0),2154,1710,587
+10,1,294,287,128
+10,7,861,438,161
+10,candidates (restore share 0),1749,1422,500

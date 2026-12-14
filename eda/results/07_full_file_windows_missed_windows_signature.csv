@@ -1,0 +1,7 @@
+statistic,value
+steadiness limit (75th percentile of window-stream ranges),0.0431
+known window streams compared,39.0
+... found by the signature (recall),29.0
+large ordinary streams,379.0
+... with the signature,2.0
+snapshots in those streams,4.0

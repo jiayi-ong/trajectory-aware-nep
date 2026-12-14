@@ -1,0 +1,11 @@
+gap_range,kind,transitions,dissimilar_share
+<1 min,kept,15093,0.0053
+<1 min,merge-created,1979,0.0136
+1-9 min,kept,8365,0.0189
+1-9 min,merge-created,955,0.0723
+10-59 min,kept,2434,0.0678
+10-59 min,merge-created,346,0.1734
+1-23 h,kept,1606,0.1469
+1-23 h,merge-created,280,0.3179
+>=1 day,kept,1138,0.2601
+>=1 day,merge-created,193,0.4611

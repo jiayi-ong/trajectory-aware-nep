@@ -9,5 +9,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --python 3.11 --extra test --extra llm
+      - run: uv sync --python 3.11 --extra test --extra llm --extra parsing
       - run: uv run pytest -m "not hf and not llm" -v

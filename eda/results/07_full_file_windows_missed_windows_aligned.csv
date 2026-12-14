@@ -1,0 +1,8 @@
+statistic,value
+"streams tested (not window streams, at least two distinct texts)",2732.0
+snapshots with an aligned start,47.0
+... of them also starting mid-line against a neighbour,39.0
+streams with any,17.0
+missed window streams,2.0
+snapshots in missed window streams,29.0
+median size of missed window streams (chars),20012.5

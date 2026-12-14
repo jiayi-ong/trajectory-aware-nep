@@ -1,0 +1,14 @@
+figure,published,candidate,raw,reproduces
+completion length (chars),97,distinct outcome texts,97.0,True
+completion length (chars),97,own outcome,99.0,False
+completion length (chars),97,last-row outcome,104.0,False
+completion length (lines),9,distinct outcome texts,3.0,False
+completion length (lines),9,distinct outcome_snippet texts,3.0,False
+completion length (lines),9,distinct edit_full_snippet texts,9.0,True
+surrounding context (chars),2949,own: len(y0) - len(outcome),2871.0,False
+surrounding context (chars),2949,first row: len(file) - len(outcome),2867.0,False
+surrounding context (chars),2949,last row: len(file) - len(outcome),2949.0,True
+initial-to-terminal Levenshtein,329,own outcome_snippet to last edit_snippet,133.0,False
+initial-to-terminal Levenshtein,329,own outcome_full_snippet to last edit_full_snippet,112.0,False
+initial-to-terminal Levenshtein,329,last-row outcome_snippet to last edit_snippet,140.0,False
+initial-to-terminal Levenshtein,329,last-row outcome_full_file to last edit_full_file,635.0,False

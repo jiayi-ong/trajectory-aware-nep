@@ -1,0 +1,3 @@
+class,differing lines,different spans,snapshots
+flip only,1 and 1,True,9
+tagged line changed,1 and 1,True,74

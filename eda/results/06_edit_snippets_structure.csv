@@ -1,0 +1,12 @@
+statistic,rows
+rows tested,25960
+EF: whole lines of the file,25367
+EF: inside lines,1
+EF: not found,592
+ES: whole lines of the file,17933
+ES: inside lines,132
+"ES: not found, found after collapsing whitespace",1679
+"ES: not found, every line is a file line",7248
+ES: not found,7895
+ES equals EF,13301
+every ES line is an EF line,25690
