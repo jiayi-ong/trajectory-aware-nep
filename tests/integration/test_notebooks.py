@@ -103,7 +103,7 @@ def ci_outputs() -> Path:
         shutil.rmtree(CI_ROOT)  # no ignore_errors: a failed delete must stop the tests
     execute_notebook(INFERENCE_NB)
     execute_notebook(INFERENCE_NB)
-    execute_notebook(INFERENCE_NB, {'RUN_ID = "ci_cap3"': 'RUN_ID = "ci_cap3_2w"',
+    execute_notebook(INFERENCE_NB, {'else "ci_cap3"': 'else "ci_cap3_2w"',
                                     'OVERRIDES = {}': 'OVERRIDES = {"devices": ["cpu", "cpu"]}'})
     # 4. scoring_v1.ipynb with its defaults: ci_cap3 scored with the model predictions.
     execute_notebook(SCORING_NB)

@@ -64,6 +64,7 @@ The defaults of the committed template point at the CI fixture (`tests/fixtures`
 
 - `RUN_ID = None` starts a new run. The ID is `<UTC yyyymmdd-HHMM>_<operator>_<condition_id>`, for example `20261214-0930_jo_qwen15b-cap3-q4`.
 - `RUN_ID = "<id>"` resumes that run, or creates it under that ID if it does not exist.
+- The default is `None` on Colab, and the CI run's fixed ID `ci_cap3` elsewhere.
 
 ### Resume
 
