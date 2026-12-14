@@ -24,7 +24,7 @@ llm:
   sdk_max_retries: 4            # SDK-level retries of 429, 5xx and connection errors
   max_attempts: 2               # run-level attempts per window, for api_error only
   timeout_s: 120
-  max_cost_usd: 15.0            # no new calls start past this running total
+  max_cost_usd: 8.0             # no new calls start past this running total
   progress_interval_s: 30       # heartbeat line while calls are running
   trajectory_prompt: trajectory_v2
   synthesis_prompt: synthesis_v1  # required by the llm section; not used by window labelling

@@ -105,6 +105,7 @@ uv run python llm-trajectory-analysis/scripts/label_windows.py --config llm-traj
   - `annotate` writes `responses.jsonl`, `labels.csv`, `phases.csv` and `contexts.csv` to the raw folder.
 - **Joining labels:** `labels.csv` has one row per step, keyed by `source_key` and `target_key`, so it joins the clean `steps` table directly. Labels with `is_context` true come from context steps.
 - **Repeat run:** `run_0004` repeats `run_0003` with the same windows and prompts, to measure how stable the labels are.
+- **Review:** `notebooks/run_0003_pilot_review.ipynb` reads both runs' raw folders and the clean streams, and writes aggregate tables (`pilot_*.csv`) to `results/run_0003/`. The interpretation is in `findings/run_0003.md`.
 
 ## Prompt versions
 
