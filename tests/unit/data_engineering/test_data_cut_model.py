@@ -65,3 +65,41 @@ def test_rate_threshold_matches_the_weighted_rate():
     weights = np.ones(10)
     weights[-1] = 7.0  # the top score alone carries 7 / 16 of the weight
     assert rate_threshold(scores, weights, rate=0.4) == pytest.approx(1.0)
+
+
+def test_standardize_uses_the_training_rows_only():
+    from nep_data.cut_model import standardize
+    train = np.array([[0.0, 5.0], [2.0, 5.0]])
+    other = np.array([[4.0, 7.0]])
+    scaled_train, scaled_other = standardize(train, other)
+    assert np.allclose(scaled_train[:, 0], [-1, 1])
+    assert scaled_other[0, 0] == pytest.approx(3.0)
+    assert np.allclose(scaled_train[:, 1], 0) and scaled_other[0, 1] == pytest.approx(2.0)  # a constant column keeps scale 1
+
+
+def test_log_loss_of_known_predictions():
+    from nep_data.cut_model import log_loss
+    assert log_loss(np.array([0.5, 0.5]), np.array([0.0, 1.0])) == pytest.approx(np.log(2))
+
+
+def test_nested_predictions_cover_every_row_with_a_lambda_from_the_grid():
+    from nep_data.cut_model import nested_predictions
+    x, y = _data(300, seed=3)
+    groups = np.repeat(np.arange(30), 10)
+    predictions, chosen = nested_predictions(x, y, groups, lambdas=[0.1, 10.0], n_folds=5, seed=7)
+    assert predictions.shape == (300,) and np.all((predictions > 0) & (predictions < 1))
+    assert len(chosen) == 5 and set(chosen) <= {0.1, 10.0}
+    again, _ = nested_predictions(x, y, groups, lambdas=[0.1, 10.0], n_folds=5, seed=7)
+    assert np.array_equal(predictions, again)
+
+
+def test_out_of_fold_predictions_never_see_their_own_group():
+    from nep_data.cut_model import out_of_fold_predictions
+    # Each group has its own indicator column and its own label, so a model can predict a row's label only by
+    # having seen that row's group. Out of fold, it never has: the prediction stays far from the label.
+    groups = np.repeat(np.arange(10), 20)
+    y = (groups % 2).astype(float)
+    x = np.eye(10)[groups]
+    folds = grouped_folds(groups, n_folds=5, seed=0)
+    predictions = out_of_fold_predictions(x, y, folds, lam=1e-3)
+    assert np.all(np.abs(predictions - y) > 0.2)

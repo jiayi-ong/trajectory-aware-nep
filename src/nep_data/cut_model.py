@@ -16,7 +16,10 @@ standardised first, so that one penalty treats every feature alike.
 import numpy as np
 from scipy.special import expit
 
-__all__ = ["average_precision", "fit_ridge_logistic", "grouped_folds", "rate_threshold"]
+from nep_traj_analysis.discrimination import predict_logistic
+
+__all__ = ["average_precision", "fit_ridge_logistic", "grouped_folds", "log_loss", "nested_predictions",
+           "out_of_fold_predictions", "rate_threshold", "standardize"]
 
 MAX_ITERATIONS = 100
 STEP_TOLERANCE = 1e-10
@@ -117,3 +120,80 @@ def rate_threshold(scores: np.ndarray, weights: np.ndarray, rate: float) -> floa
     share = np.cumsum(weights[order]) / weights.sum()
     # The first row (from the top) at which the share reaches the rate gives t; rows tied with it are cut too.
     return float(scores[order][np.argmax(share >= rate - 1e-12)])
+
+
+def standardize(train: np.ndarray, other: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Centres and scales features by the training rows' mean and standard deviation.
+
+    A column that is constant in the training rows keeps scale 1, so it stays constant (0) there.
+
+    Args:
+        train: The rows the scaling is fitted on, shape (n, k).
+        other: Rows scaled with the same constants, shape (m, k).
+
+    Returns:
+        (scaled train, scaled other).
+    """
+    mean, sd = train.mean(axis=0), train.std(axis=0)
+    sd = np.where(sd > 0, sd, 1.0)
+    return (train - mean) / sd, (other - mean) / sd
+
+
+def log_loss(p: np.ndarray, y: np.ndarray) -> float:
+    """The mean negative log-likelihood of labels y under probabilities p, with p clipped away from 0 and 1."""
+    p = np.clip(np.asarray(p, dtype=float), 1e-12, 1 - 1e-12)
+    y = np.asarray(y, dtype=float)
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
+def out_of_fold_predictions(x: np.ndarray, y: np.ndarray, folds: np.ndarray, lam: float) -> np.ndarray:
+    """Predicts each fold with a model fitted, and standardised, on the other folds.
+
+    Args:
+        x: Features, shape (n, k).
+        y: Labels, 0 or 1.
+        folds: The fold of each row (grouped_folds).
+        lam: The penalty of every fit.
+
+    Returns:
+        The out-of-fold probability of each row.
+    """
+    predictions = np.empty(len(y))
+    for fold in np.unique(folds):
+        held_out = folds == fold
+        train, test = standardize(x[~held_out], x[held_out])
+        predictions[held_out] = predict_logistic(fit_ridge_logistic(train, y[~held_out], lam), test)
+    return predictions
+
+
+def nested_predictions(x: np.ndarray, y: np.ndarray, groups: np.ndarray, lambdas: list[float], n_folds: int,
+                       seed: int) -> tuple[np.ndarray, list[float]]:
+    """Out-of-fold predictions with the penalty chosen inside each training part (nested grouped CV).
+
+    For each outer fold k: the other folds are split again into `n_folds` grouped inner folds (seed + 1 + k); the
+    penalty with the lowest inner out-of-fold log-loss is chosen; a model with it is fitted on all the other folds
+    and predicts fold k. No row's prediction depends on its own group, through either the fit or the penalty.
+
+    Args:
+        x: Features, shape (n, k).
+        y: Labels, 0 or 1.
+        groups: The group of each row (developer clusters).
+        lambdas: The penalties to choose from.
+        n_folds: Folds at both levels.
+        seed: Seed of the outer folds.
+
+    Returns:
+        (out-of-fold probabilities, the penalty chosen for each outer fold).
+    """
+    outer = grouped_folds(groups, n_folds, seed)
+    predictions, chosen = np.empty(len(y)), []
+    for k in range(n_folds):
+        held_out = outer == k
+        inner = grouped_folds(groups[~held_out], n_folds, seed + 1 + k)
+        losses = [log_loss(out_of_fold_predictions(x[~held_out], y[~held_out], inner, lam), y[~held_out])
+                  for lam in lambdas]
+        lam = lambdas[int(np.argmin(losses))]
+        chosen.append(lam)
+        train, test = standardize(x[~held_out], x[held_out])
+        predictions[held_out] = predict_logistic(fit_ridge_logistic(train, y[~held_out], lam), test)
+    return predictions, chosen
