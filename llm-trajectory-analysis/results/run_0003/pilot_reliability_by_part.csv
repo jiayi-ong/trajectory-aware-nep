@@ -1,0 +1,13 @@
+by,value,steps,windows,boundary agreement,boundary kappa,change vs none agreement,change vs none kappa,change points within 1 step,file identity agreement,file identity kappa,tag Jaccard (mean)
+stratum,js_ts | < 10k chars,71,6,0.8592,0.5687,0.8732,0.5896,0.8583,1.0,1.0,0.8793
+stratum,js_ts | >= 10k chars,38,5,0.9474,0.8436,0.9737,0.917,0.9375,1.0,,0.7807
+stratum,python | < 10k chars,36,5,1.0,1.0,1.0,1.0,1.0,0.9722,0.7391,0.9074
+stratum,python | >= 10k chars,66,5,0.9545,0.8643,1.0,1.0,1.0,1.0,1.0,0.8566
+stratum,unknown | < 10k chars,8,4,1.0,,1.0,,,1.0,,0.8646
+position,1-2,50,25,0.98,0.9139,0.98,0.9117,0.9286,0.98,0.7423,0.8417
+position,3-4,33,17,0.9697,0.9236,1.0,1.0,1.0,1.0,1.0,0.9071
+position,5-8,53,15,0.9434,0.7039,0.9434,0.696,0.9167,1.0,,0.8852
+position,9+,83,11,0.8795,0.6788,0.9277,0.7954,0.9222,1.0,1.0,0.8347
+step_label,AI insertion seen,5,5,1.0,,1.0,,,1.0,,0.9
+step_label,developer step,211,25,0.9289,0.7761,0.9526,0.8427,0.9362,0.9953,0.8981,0.8596
+step_label,possible AI insertion,3,3,1.0,,1.0,,,1.0,,0.7778

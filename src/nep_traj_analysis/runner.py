@@ -1,4 +1,5 @@
-"""Concurrent calls with append-only records, resume, a cost cap and progress (design 6.9 and 6.13).
+"""Concurrent calls with append-only records, resume, a cost cap, a stop at the first refusal and progress
+(design 6.9 and 6.13).
 
 The main thread is the only writer: worker threads make calls, and the main
 thread appends each finished record to responses.jsonl. Records are keyed by
@@ -100,6 +101,11 @@ def run_calls(items: list[WorkItem], call_fn: Callable[[WorkItem], dict], respon
     - At most `concurrency` calls are in flight; new work is submitted lazily.
     - The running cost includes earlier sessions; once it reaches max_cost_usd,
       no new call starts, and calls in flight finish and are saved.
+    - After the first refusal, no new call starts either; calls in flight
+      finish and are saved. A refusal usually comes from the prompt rather
+      than the input, so the other calls would most likely be refused too,
+      and the API bills some refusal categories and can suspend access to
+      the model after repeated ones.
     - The first Ctrl+C stops new submissions and saves the calls in flight,
       which are already paid for. A second Ctrl+C ends the process at once
       with exit code 130; the calls still in flight are lost and are retried
@@ -122,7 +128,7 @@ def run_calls(items: list[WorkItem], call_fn: Callable[[WorkItem], dict], respon
 
     Returns:
         This session's call count and cost, and what stopped it early
-        ("cost_cap", "interrupt" or None).
+        ("cost_cap", "refusal", "interrupt" or None).
     """
     previous = _read_previous(responses_path, log)
     plan = plan_attempts(items, previous, max_attempts)
@@ -131,7 +137,7 @@ def run_calls(items: list[WorkItem], call_fn: Callable[[WorkItem], dict], respon
              f"cost so far ${total_cost:.2f}")
     pending = deque(plan)
     in_flight: dict[Future, tuple[WorkItem, int, float]] = {}
-    state = {"done": 0, "ok": 0, "cost": 0.0, "total": total_cost}
+    state = {"done": 0, "ok": 0, "cost": 0.0, "total": total_cost, "refused": False}
     fatal: list[BaseException] = []  # the first exception from call_fn, re-raised after the drain
     started = time.monotonic()
 
@@ -151,6 +157,7 @@ def run_calls(items: list[WorkItem], call_fn: Callable[[WorkItem], dict], respon
         append_records(responses_path, [rec])
         state["done"] += 1
         state["ok"] += rec["status"] == "ok"
+        state["refused"] = state["refused"] or rec["status"] == "refusal"
         state["cost"] += rec.get("cost_usd") or 0.0
         state["total"] += rec.get("cost_usd") or 0.0
         # Time left = remaining calls / observed completion rate = remaining * elapsed / done.
@@ -178,6 +185,10 @@ def run_calls(items: list[WorkItem], call_fn: Callable[[WorkItem], dict], respon
                     if state["total"] >= max_cost_usd:
                         stopped_by = "cost_cap"
                         log.warning(f"cost cap ${max_cost_usd:.2f} reached: no new calls; {len(pending)} not started")
+                        break
+                    if state["refused"]:
+                        stopped_by = "refusal"
+                        log.warning(f"a call was refused: no new calls; {len(pending)} not started")
                         break
                     work, attempt = pending.popleft()
                     in_flight[executor.submit(call_fn, work)] = (work, attempt, time.monotonic())

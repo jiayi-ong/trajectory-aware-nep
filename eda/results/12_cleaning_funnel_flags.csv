@@ -1,0 +1,18 @@
+flag,steps,share,"share, python","share, js_ts","share, < 10k chars","share, >= 10k chars","share, window streams",developers with half or more flagged
+exact repeat (developer steps that change nothing),1266,,,,,,,
+redaction flip only,4,0.0001,0.0001,0.0002,0.0001,0.0,0.0,0.0
+redaction flip and real change,731,0.0212,0.0228,0.0162,0.0196,0.0295,0.0286,18.0
+whitespace only,1323,0.0384,0.0379,0.0398,0.0398,0.0319,0.0143,19.0
+order unknown (tie),251,0.0073,0.0064,0.01,0.0075,0.0061,0.0,0.0
+bridges a dropped snapshot,541,0.0157,0.0166,0.0133,0.0076,0.056,0.7143,4.0
+crosses a stitch,272,0.0079,0.0084,0.0065,0.0079,0.0078,0.0,0.0
+merge-created,2521,0.0733,0.0762,0.0651,0.0754,0.0628,0.0,1.0
+dissimilar,1327,0.0386,0.0438,0.0235,0.0352,0.0554,0.0,21.0
+"A-B-A out step, deletion",82,0.0024,0.0027,0.0015,0.0023,0.0026,0.0,0.0
+"A-B-A out step, insertion",13,0.0004,0.0004,0.0003,0.0002,0.001,0.0,0.0
+"A-B-A out step, other",190,0.0055,0.0062,0.0037,0.0055,0.0056,0.0,0.0
+A-B-A return step or inside an excursion,2216,0.0644,0.0496,0.1075,0.0536,0.1183,0.0,5.0
+pause at or above the gap valley,2264,0.0658,0.0647,0.0687,0.059,0.0994,0.0857,43.0
+from y0,5125,0.1489,0.1489,0.1474,0.1537,0.1253,0.1714,357.0
+untestable for capture,8105,0.2355,0.2316,0.243,0.2402,0.2126,0.4429,664.0
+any flag,16304,0.4738,0.4614,0.5071,0.4633,0.5261,0.9,842.0

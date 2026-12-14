@@ -86,6 +86,14 @@ def test_cost_cap_stops_submission(tmp_path: Path) -> None:
     assert result["calls"] == 2 and result["stopped_by"] == "cost_cap"
 
 
+def test_refusal_stops_submission(tmp_path: Path) -> None:
+    """After the first refused call, no new call starts; the refusal is saved."""
+    result = run([item(str(i)) for i in range(5)], lambda w: record(status="refusal"), tmp_path / "r.jsonl",
+                 concurrency=1)
+    assert result["calls"] == 1 and result["stopped_by"] == "refusal"
+    assert [r["status"] for r in read_jsonl(tmp_path / "r.jsonl")[0]] == ["refusal"]
+
+
 def test_resume_counts_previous_cost(tmp_path: Path) -> None:
     """Spending from earlier sessions counts toward the cap."""
     path = tmp_path / "r.jsonl"

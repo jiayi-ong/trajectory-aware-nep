@@ -1,0 +1,7 @@
+count,run_0001,this notebook,equal
+groups with more than one outcome_full_file,2486,2486,True
+groups whose outcome_timestamp is not constant,1,1,True
+multi-variant groups that have unshared rows,1656,1656,True
+... of which the unshared rows carry one variant,1630,1630,True
+shared rows carrying a variant other than their group's own,10349,10349,True
+... of which the variant is another group's own,7011,7011,True

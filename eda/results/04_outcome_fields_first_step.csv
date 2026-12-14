@@ -1,0 +1,7 @@
+s0_category,groups,s0_keeps_completion,share
+1 S0 = y0,2,0,0.0004
+2 S0 = y0 without the completion,138,15,0.0296
+3 a deletion containing the completion,191,27,0.041
+4 another pure deletion,541,119,0.1161
+5 a pure insertion,287,209,0.0616
+6 a replacement,3502,916,0.7513

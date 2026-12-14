@@ -186,7 +186,7 @@ The end-to-end test (`tests/integration/test_pipeline.py`) runs inference, scori
 
 ## Reproducibility
 
-- Every stage saves its resolved config. Processed and analysis directories also save a `provenance.json`: git commit and dirty flag, Python, platform and package versions. In a run, each line of `segments.jsonl` holds the same provenance with the batch size and devices of that (re)start, and `workers/` records each worker's device, model and library details.
+- Every stage saves its resolved config. Processed and analysis directories also save a `provenance.json`: git commit, Python, platform and package versions. In a run, each line of `segments.jsonl` holds the same provenance with the batch size and devices of that (re)start, and `workers/` records each worker's device, model and library details.
 - A run's fingerprint hashes every input that determines model outputs: dataset and manifest checksums, schedule, prompt version, model revision, decoding and budgets. A resume with different inputs raises.
 - Randomness has separate, recorded seeds: `generation_seed`, from which sampling derives one seed per request so sampled output doesn't depend on batching or resume, and `bootstrap_seed`.
 - Exact reproducibility across different hardware or software is not claimed.

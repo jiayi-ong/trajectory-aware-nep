@@ -1,0 +1,14 @@
+statistic,count
+raw rows,53614
+snapshots (one text each),37740
+snapshots dropped as capture defects,1261
+snapshots kept,36479
+pieces,3546
+streams after stitching,3265
+y0 with a byte-order mark (removed),1
+events: inserted,5355
+events: stale,107
+events: capture defect,115
+events: unresolved,254
+steps,38570
+developer steps inheriting a dropped request mark,12

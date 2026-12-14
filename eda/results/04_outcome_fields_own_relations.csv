@@ -1,0 +1,9 @@
+statistic,groups
+groups with a unique own outcome (non-null outcome),4661
+outcome_snippet equals outcome_full_snippet,4661
+outcome inside outcome_snippet,4359
+outcome_snippet inside y0,4573
+completion occurs in y0: never,101
+completion occurs in y0: once,4137
+completion occurs in y0: more than once,423
+absent completions found after collapsing whitespace,1

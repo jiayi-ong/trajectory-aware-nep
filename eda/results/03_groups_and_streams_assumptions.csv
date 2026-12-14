@@ -1,0 +1,13 @@
+id,statement,test,exceptions,cases,informs,status
+A03.1,Groups that share a snapshot belong to one developer,section 1: cross-developer overlapping pairs,0,7422,stream forming; splits (for DE),holds
+A03.2,Every text difference between copies of a snapshot is one changed line (two texts),section 3,0,83,copy choice (notebook 11),holds
+A03.3,Consecutive stream snapshots are at least 10 s apart (capture rule),section 4,1974,34194,capture defects; ordering,fails
+A03.4,A tie (0 s gap) repeats the previous snapshot exactly,section 4: ties with a different text,102,1366,ordering; repeats (for DE),fails
+A03.5,A group transition is one step of its stream,section 5: transitions that skip stream snapshots,9668,47772,group vs stream steps; targets (for DE),fails
+A03.6,No gap inside a group exceeds 24 h,section 5,2667,47772,sessions (for DE),fails
+A03.7,Identical file text never crosses developers,section 6,0,1439,splits (for DE),holds
+A03.8,Identical file text never crosses streams,section 6,76,1439,stream forming,fails
+A03.9,The stream family from 5 evenly spaced snapshots equals the family from all,section 7,6,3546,language strata,holds with exceptions
+A03.10,The Python share of rows is within 1 point of the published 75.33 %,section 7,0,1,language strata,holds
+A03.11,Every stream gets a language family,section 7: streams voted unknown,28,3546,language strata,holds with exceptions
+A03.12,No two developers share 5 or more distinctive file lines,section 9: developers linked to another,84,1141,splits (for DE),fails

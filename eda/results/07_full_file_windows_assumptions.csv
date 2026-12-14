@@ -1,0 +1,10 @@
+id,statement,test,exceptions,cases,informs,status
+A07.1,edit_full_file is the whole file: no snapshot starts mid-line relative to a distinct neighbour,section 2,291,37740,capture defects,holds with exceptions
+A07.2,Window streams vary in length as much as large ordinary streams,section 3: window streams steadier than the median large ordinary stream,36,39,documentation (window mechanism),fails
+A07.3,No inner snapshot is truncated at its end and restored within 7 states,section 4,974,31339,capture defects,fails
+A07.4,"A snapshot truncated at its end also starts mid-line (one defect, not two)",section 4,969,974,capture defects,fails
+A07.5,No inner snapshot ends mid-line against both distinct neighbours outside a truncation run,section 5,598,31339,capture defects (flag for DE),fails
+A07.6,No inner snapshot is truncated at its start and restored within 7 states,section 6,9,31339,capture defects,holds with exceptions
+A07.7,Every stream step compares two texts with the same window start and no truncation,section 7,1805,34194,diffs (for DE),fails
+A07.8,y0 and S0 have the same window start,section 7,74,4661,y0,fails
+A07.9,The neighbour test finds every window stream: no other stream has most snapshots with an aligned start,section 8b,2,2732,capture defects (window streams),holds with exceptions

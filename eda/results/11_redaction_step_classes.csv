@@ -1,0 +1,6 @@
+class,transitions,share of transitions,share of changed transitions
+no change,1354,0.0396,
+no tag in changed lines,30692,0.8976,0.9346
+tagged line changed,1383,0.0404,0.0421
+flip only,3,0.0001,0.0001
+flip and real change,762,0.0223,0.0232

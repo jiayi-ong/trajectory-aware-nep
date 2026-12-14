@@ -55,5 +55,13 @@ Starter behavioral tags are `functional_addition`, `behavior_change`, `formattin
 
 Finally, aggregate individual analyses into one standardized cross-trajectory report. Summarize segment sizes, behavioral frequencies, reversals, boundary features, and uncertain/excluded coverage. Compute statistics from joined tables; prompt the synthesis to compare patterns, exceptions, uncertainty, and implications for segmentation/resampling, citing representative trajectories. Specify group-, segment-, or transition-level denominators and missing coverage. Retain drill-down links. Version schemas, tags, prompts, model/settings, measurement configurations, and cached outputs. Repeated runs should be auditable and comparable; LLM labels are not guaranteed identical. Review representative and ambiguous cases to calibrate judgments.
 
+## Cumulative analysis across runs
+
+Runs may be pooled into one cumulative sample so that estimates sharpen as runs accumulate. Pool only runs that share the population and the instrument: dataset version, eligibility criteria and strata, validation, measurement and vocabulary versions, prompt version, model, and model settings. Sampling coverage, seed, and budget may differ. Record every skipped run with the reason. Recompute all statistics from the joined per-trajectory tables of the pooled sample; never combine run-level aggregates, because a trajectory sampled twice cannot be removed from them, and quantiles and weighted shares do not add.
+
+Count each trajectory once. When several runs annotated the same trajectory, keep one designated annotation (the earliest valid one) so that adding runs never changes labels already in the pool, and record which runs sampled it and which annotation was kept. If every run is a stratified simple random sample of the same eligible population, the union remains an equal-probability sample within each stratum, so the stratum weights (eligible count over answered count) apply unchanged. Report spending over all calls, duplicates included. Define a pool as all compatible runs up to a named run, so that a saved cumulative view stays reproducible after later runs are added. Synthesis narratives interpret single runs and are not pooled.
+
+Duplicate annotations of one trajectory are evidence about label reproducibility, not independent observations. Inspect them, but estimate agreement only from a deliberate re-annotation sample.
+
 Background sources: [trajectory investigation 1](https://chatgpt.com/library?file_id=libfile_9e79836e4f8c8191aedaf5cb38c6c215&account_id=personal) and [trajectory investigation 2](https://chatgpt.com/library?file_id=libfile_57c601bb362481919dfc4ad6e0f12653&account_id=personal).
 

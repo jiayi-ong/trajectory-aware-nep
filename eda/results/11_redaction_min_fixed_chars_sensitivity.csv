@@ -1,0 +1,4 @@
+class,MIN_FIXED_CHARS = 1,MIN_FIXED_CHARS = 3,MIN_FIXED_CHARS = 5
+tagged line changed,1345,1383,1417
+flip only,3,3,3
+flip and real change,800,762,728

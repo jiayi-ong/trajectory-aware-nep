@@ -1,0 +1,8 @@
+field,rows,empty,CRLF,lone CR,other line breaks,control characters,byte-order mark,non-ASCII,tab-indented line,space-indented line,both indentations,ends with LF
+edit_full_file,53614,0,0,0,0,0,0,19694,609,51133,443,27343
+edit_full_snippet,50522,0,0,0,0,0,0,9050,345,42559,82,6309
+edit_snippet,48904,0,0,0,0,0,0,7827,322,40568,66,4657
+outcome,53613,0,0,0,0,0,1,6462,247,39504,76,2649
+outcome_snippet,53614,0,0,0,0,0,1,7274,394,44809,106,494
+outcome_full_snippet,53614,0,0,0,0,0,1,7274,394,44809,106,494
+outcome_full_file,53614,0,0,0,0,0,1,18812,613,51331,438,27528

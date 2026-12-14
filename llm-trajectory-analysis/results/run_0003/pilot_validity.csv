@@ -1,0 +1,5 @@
+run,status,reason,windows
+run_0003,invalid_output,do not cover,1
+run_0003,invalid_output,does not match the schema,3
+run_0003,ok,,25
+run_0004,ok,,29

@@ -1,0 +1,15 @@
+column,dtype,nulls,distinct,empty,whitespace_only,missing_string,len_min,len_median,len_p99,len_max
+outcome_completion_id,str,0,5831,0.0,0.0,0.0,36.0,36.0,36.0,36.0
+outcome_timestamp,int64,0,5832,,,,,,,
+edit_completion_id,str,0,37740,0.0,0.0,0.0,36.0,36.0,36.0,36.0
+edit_timestamp,int64,0,36265,,,,,,,
+is_outcome,bool,0,2,,,,,,,
+user_id,str,0,1141,0.0,0.0,0.0,32.0,64.0,64.0,86.0
+model,str,0,20,0.0,0.0,0.0,11.0,20.0,27.0,27.0
+outcome,str,1,5793,0.0,0.0,0.0,1.0,142.0,1093.0,2060.0
+outcome_snippet,str,0,5804,0.0,0.0,0.0,3.0,169.0,1121.0,3899.0
+outcome_full_snippet,str,0,5805,0.0,0.0,0.0,3.0,169.0,1121.0,3900.0
+outcome_full_file,str,0,5877,0.0,0.0,0.0,29.0,3545.0,28764.0,75285.0
+edit_snippet,str,4710,39593,0.0,875.0,0.0,1.0,214.0,7158.790000000008,20070.0
+edit_full_file,str,0,36336,0.0,0.0,0.0,17.0,4173.0,28315.790000000045,75239.0
+edit_full_snippet,str,3092,43405,0.0,640.0,0.0,1.0,294.0,8208.48000000001,23198.0

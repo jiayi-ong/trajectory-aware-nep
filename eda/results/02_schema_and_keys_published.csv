@@ -1,0 +1,8 @@
+figure,published,raw,equal
+before-after pairs (rows),53614,53614.0,True
+trajectories (groups),5831,5831.0,True
+developers,1141,1141.0,True
+completion models,20,20.0,True
+snapshots per trajectory: minimum,1,1.0,True
+snapshots per trajectory: median,4,4.0,True
+snapshots per trajectory: maximum,424,424.0,True
