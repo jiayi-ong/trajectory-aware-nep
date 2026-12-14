@@ -1,4 +1,4 @@
-"""Renders one window of a clean stream as the user message of trajectory_v2.
+"""Renders one window of a clean stream as the user message of the window prompts (trajectory_v2 and v3).
 
 The message holds the first state in full, then each step as a unified diff, with a facts line where the records
 say a step holds an AI insertion or anonymization differences. It never holds times, gaps, developer IDs or any
@@ -58,7 +58,7 @@ def render_window(spec: PromptSpec, texts: list[str], steps: list[StepView]) -> 
     """Renders the user message for one window.
 
     Args:
-        spec: The loaded trajectory_v2 prompt.
+        spec: The loaded window prompt.
         texts: The window's states S0 .. Sn, in order.
         steps: The window's steps T1 .. Tn, in order.
 

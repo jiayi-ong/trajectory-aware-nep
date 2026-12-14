@@ -189,3 +189,15 @@ def fake_window_response(n_steps: int, boundary_at: int | None = None, switch: b
                     "boundary": ("none" if i != boundary_at else ("context_switch" if switch else "phase_boundary")),
                     "confidence": "high"} for i in range(1, n_steps + 1)]
     return {"contexts": contexts, "phases": phases, "transitions": transitions, "uncertainties": []}
+
+
+def fake_window_response_v3(n_steps: int, change_at: int | None = None) -> dict:
+    """A valid trajectory_v3 answer: "unclear" at T1, "yes" at T<change_at>, and "no" elsewhere."""
+    transitions = []
+    for i in range(1, n_steps + 1):
+        intent = "unclear" if i == 1 else ("yes" if i == change_at else "no")
+        transitions.append({"step_id": f"T{i}", "rationale": "r", "previous_goal": "" if i == 1 else "goal",
+                            "step_goal": "goal", "edit_kind": "substantive", "file_identity": "same_file",
+                            "intent_change": intent, "confidence": "unknown" if intent == "unclear" else "high",
+                            "uncertainty": "no earlier steps" if intent == "unclear" else ""})
+    return {"transitions": transitions}

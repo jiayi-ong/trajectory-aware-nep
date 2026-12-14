@@ -25,6 +25,8 @@ class WindowSamplingConfig:
         min_steps: Windows with fewer labelled steps are not drawn.
         max_prompt_chars: Windows whose rendered prompt is longer are not drawn.
         windows_per_stratum: Windows drawn from each stratum (family x size band), or all of them if fewer.
+        exclude_runs: Earlier runs whose drawn windows cannot be drawn again (read from their windows.csv under
+            output_root), so that a new prompt is measured on windows nobody has read. Empty for none.
     """
 
     seed: int
@@ -34,11 +36,18 @@ class WindowSamplingConfig:
     min_steps: int
     max_prompt_chars: int
     windows_per_stratum: int
+    exclude_runs: list[str]
 
 
 @dataclass(frozen=True)
 class WindowLabelConfig:
-    """One window-labelling run."""
+    """One window-labelling run.
+
+    Attributes:
+        api_schema: Whether the API enforces the prompt's schema while the model writes (output_config.format).
+            If false, the schema is appended to the system prompt instead. Every answer is checked locally either
+            way. trajectory_v2's runs used false; trajectory_v3's schema is small enough for the API to enforce.
+    """
 
     run_id: str
     description: str
@@ -46,6 +55,7 @@ class WindowLabelConfig:
     output_root: str
     results_root: str
     sampling: WindowSamplingConfig
+    api_schema: bool
     llm: LlmConfig
 
 

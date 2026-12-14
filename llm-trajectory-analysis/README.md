@@ -8,7 +8,7 @@ This area runs the trajectory analysis of [`docs/llm-assisted-trajectory-analysi
 |---|---|
 | `configs/` | Run configs. `example.yaml` is the commented template. |
 | `scripts/run.py` | The entry point of group runs (trajectory_v1). It runs one stage of one run. |
-| `scripts/label_windows.py` | The entry point of window runs (trajectory_v2); see [Window labelling](#window-labelling-trajectory_v2). |
+| `scripts/label_windows.py` | The entry point of window runs (trajectory_v2 and v3); see [Window labelling](#window-labelling-trajectory_v2-and-trajectory_v3). |
 | `notebooks/run_report.ipynb` | Report template in 13 parts (see [The report notebook](#the-report-notebook)). It reads only `results/<run_id>/`, or its `cumulative/` folder. |
 | `results/<run_id>/` | Aggregate tables, run metadata and the cross-trajectory report, plus `boundary_points.csv`: one row of numeric features per labelled transition. These can be committed. |
 | `results/<run_id>/cumulative/` | The same tables for every run up to this one, each trajectory once (see [Pooling runs](#pooling-runs)). These can be committed. |
@@ -86,14 +86,18 @@ uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-ana
 - **Cost cap.** `annotate` stops starting new calls once the run's total cost reaches `llm.max_cost_usd`.
 - **Stages never overwrite their outputs.** `prepare` refuses to run in a folder that already holds a prepared run. `synthesize` refuses if the report exists. To redo it, delete `cross_trajectory_report.md`. A saved synthesis answer is reused if its input is unchanged. Re-running `synthesize` also writes any results table added to the code since; run_0001's `boundary_points.csv` was added this way, reusing the saved answer at no cost.
 
-## Window labelling (trajectory_v2)
+## Window labelling (trajectory_v2 and trajectory_v3)
 
 Runs from `run_0003` on label **windows of clean streams** rather than groups, following the EDA. The design is [`docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md`](../docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md).
 
 - **Input:** the clean streams of `nep_data`. Build them first; see [`data_engineering/README.md`](../data_engineering/README.md#clean-streams).
 - **What is labelled:** each window shows up to 16 steps of one stream, plus up to 2 context steps before them. The prompt shows the first state and then one diff per step, with a facts line where the records show an AI completion or an anonymization difference.
-- **What the model returns:** for each step, a boundary (`none`, `phase_boundary` or `context_switch`), tags and file identity, plus the window's phases and contexts. Answers whose boundaries disagree with their phases are recorded as `invalid_output`.
-- **Which developers:** windows are drawn only from **reserved developers**, which are a seeded 10 % hash rule plus their whole content clusters. The list is written to the raw folder as `reserved_developers.csv`. Data engineering keeps these developers out of its test split.
+- **What the model returns** depends on the prompt; each prompt has its own answer module in `src/nep_traj_analysis/windows/`:
+  - `trajectory_v2` (`answers.py`, runs `run_0003` and `run_0004`): for each step, a boundary (`none`, `phase_boundary` or `context_switch`), tags and file identity, plus the window's phases and contexts. Answers whose boundaries disagree with their phases are recorded as `invalid_output`.
+  - `trajectory_v3` (`answers_v3.py`, from `run_0005`): for each step, whether it starts a new objective (`intent_change`: `yes`, `no` or `unclear`), the file identity, the edit kind, the preceding and current objective, and an uncertainty note. No phases, contexts or tags. The label table adds `cut`, which is `yes` when a step starts a new objective or moves to a different file, `no` when it does neither, and `unclear` otherwise; a segment is one objective. Rule breaks of the prompt are listed per row, not enforced.
+- **Schema enforcement:** `api_schema` in the run config. With `true` (v3), the API enforces the schema while the model writes; with `false` (v2), the schema is appended to the system prompt. Every answer is checked locally either way.
+- **Which developers:** windows are drawn only from **reserved developers**, which are a seeded 10 % hash rule plus their whole content clusters. The list is written to the raw folder as `reserved_developers.csv`. Data engineering keeps these developers out of its test split. Keep `sampling.seed` the same across runs: it also decides who is reserved.
+- **Fresh windows:** `sampling.exclude_runs` lists earlier runs whose drawn windows cannot be drawn again, so that a new prompt is measured on windows nobody has read. `run_0005` excludes `run_0003`'s windows.
 - **Stages:** two, with no synthesize, pool or report stage:
 
 ```
@@ -102,9 +106,9 @@ uv run python llm-trajectory-analysis/scripts/label_windows.py --config llm-traj
 ```
 
   - `prepare` writes `windows.csv`, `steps.csv` and `prompts/` to the raw folder, and `windows_by_stratum.csv` to the results folder.
-  - `annotate` writes `responses.jsonl`, `labels.csv`, `phases.csv` and `contexts.csv` to the raw folder.
+  - `annotate` writes `responses.jsonl` and `labels.csv` to the raw folder, plus `phases.csv` and `contexts.csv` for v2.
 - **Joining labels:** `labels.csv` has one row per step, keyed by `source_key` and `target_key`, so it joins the clean `steps` table directly. Labels with `is_context` true come from context steps.
-- **Repeat run:** `run_0004` repeats `run_0003` with the same windows and prompts, to measure how stable the labels are.
+- **Repeat runs:** `run_0004` repeats `run_0003`, and `run_0006` repeats `run_0005`, with the same windows and prompts, to measure how stable the labels are.
 - **Review:** `notebooks/run_0003_pilot_review.ipynb` reads both runs' raw folders and the clean streams, and writes aggregate tables (`pilot_*.csv`) to `results/run_0003/`. The interpretation is in `findings/run_0003.md`.
 
 ## Prompt versions

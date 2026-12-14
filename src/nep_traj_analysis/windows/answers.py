@@ -7,6 +7,7 @@ invalid_output and not used. Which tags go together is measured in the review, n
 """
 import pandas as pd
 
+TABLES = ("labels", "phases", "contexts")
 LABEL_COLUMNS = ["run_id", "window_id", "t", "stream_id", "pos", "source_key", "target_key", "is_context",
                  "boundary", "confidence", "tags", "file_identity", "phase_id", "context_id", "context_return",
                  "rationale", "prompt_sha"]

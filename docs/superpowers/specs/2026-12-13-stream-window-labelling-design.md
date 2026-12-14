@@ -135,3 +135,55 @@ The review notebook measures:
   - re-redaction, which is a privacy decision;
   - synthesis, pool and report stages for windows;
   - API-side schema enforcement and prompt caching.
+
+## 9. trajectory_v3: intent changes (from the review of run_0003)
+
+**Why.** The review of `run_0003` and `run_0004` (`llm-trajectory-analysis/findings/run_0003.md`) found the binary change-point label stable (kappa 0.84 between runs), but the split between `phase_boundary` and `context_switch` unstable:
+- 5 of the 15 steps where the runs disagree swap the two types;
+- 4 of the 7 audit codes of "partly" are arguable context switches.
+The prompt's definition of a context mixes levels (a function, a class, a feature) and mixes location with intent.
+
+**Decision of the research owner (2026-12-13).** A segment is one objective. A cut is a step that starts a new objective or moves to a different file. Location is not a cut: it is a feature that data engineering computes itself (`data_engineering/notebooks/02_locations.ipynb`).
+
+**The prompt (`prompts/trajectory_v3/`).**
+- For each step:
+  - `intent_change` (`yes`, `no`, `unclear`): whether the step starts a different local objective;
+  - `edit_kind`;
+  - `file_identity`;
+  - the preceding and current objective, in words;
+  - `confidence`;
+  - an uncertainty note.
+- There are no phases, contexts or tags. Segments are derived from the step labels.
+- "unclear" is an explicit abstention, never read as "no".
+- **What it shows the model:** the same as v2: the first state, the diffs and the facts lines.
+  - Location IDs are not shown, so that the intent label stays independent of the location feature (decision 7).
+  - Visibly unfinished code in `S0` counts as evidence of the ongoing objective.
+- **Examples:** the prompt's examples are written so that none describes a window of `run_0003`.
+- **Schema:** the API enforces it (`api_schema: true`), and answers are also checked locally.
+- **Invalid answers:** only a wrong list of step IDs makes an answer `invalid_output`. Breaks of the prompt's other rules are listed per row in `rule_breaks` and measured.
+
+**The label table** (`answers_v3.py`) adds `cut`:
+- `yes` when `intent_change` is `yes` or `file_identity` is `different_file`;
+- `no` when `intent_change` is `no` and `file_identity` is `same_file`;
+- `unclear` otherwise.
+
+**Runs.** `run_0005` and its repeat `run_0006`:
+- 32 windows, 8 in each of the four main strata. The two `unknown` strata have no windows left.
+- **Same seed:** the seed is `run_0003`'s, so the reserved developers are the same.
+- **Fresh windows:** `run_0003`'s windows are excluded (`sampling.exclude_runs`), because the prompt was written after reading them.
+
+**The review measures:**
+- **Validity and cost** by stratum.
+- **Repeat agreement:**
+  - on `intent_change` (three classes, `unclear` included) and on `cut`, with Cohen's kappa;
+  - the abstention rate overall, by stratum and by position, and agreement on the steps both runs decided;
+  - a window bootstrap.
+- **Facts the model never saw:**
+  - exact repeats → `no_text_change` and `no`;
+  - whitespace-only steps → `presentation_only` and `no`;
+  - dissimilar and merge-created steps → their rate of `different_file`;
+  - pauses at the gap valley → their cut rate.
+- **Location:** intent changes against the location switches of notebook 02, and `run_0003`'s context switches against the same rule.
+- **Rule breaks**, and an audit of about 40 rationales against their diffs.
+
+**What is dropped.** The tags `self_correction` and `rollback`, which addressed EDA 09's question about quick corrections and reverts. They were also among the least stable tags.

@@ -4,11 +4,15 @@ prepare reads the clean streams of nep_data, reserves developers, cuts and draws
 window's prompt. annotate sends the saved prompts byte for byte, checks each answer, and writes one label row per
 step. The call loop, the request and the run files are those of the v1 group pipeline; the runner's `group_id`
 field holds the window ID.
+
+Each prompt version has its own answer format: a module with TABLES, LABEL_COLUMNS, check_answer and
+flatten_answer (ANSWER_FORMATS).
 """
 import json
 import logging
 from collections import Counter
 from datetime import datetime, timezone
+from types import ModuleType
 
 import pandas as pd
 
@@ -17,13 +21,14 @@ from nep_traj_analysis.run_files import (LOGGER_NAME, METADATA_FILE, RunPaths, a
                                          check_resume_config, read_csv, read_metadata, resolve, set_stage, write_csv,
                                          write_metadata, write_text)
 from nep_traj_analysis.runner import WorkItem, latest_by_group, run_calls
-from nep_traj_analysis.windows.answers import LABEL_COLUMNS, check_answer, flatten_answer
+from nep_traj_analysis.windows import answers, answers_v3
 from nep_traj_analysis.windows.build import cut_windows, draw_windows, reserved_developers
 from nep_traj_analysis.windows.config import WindowLabelConfig
 from nep_traj_analysis.windows.render import StepView, render_window
 from nep_eval.store import read_jsonl
 
 CLEAN_TABLES = ("states", "steps", "streams", "developer_clusters")
+ANSWER_FORMATS = {"trajectory_v2": answers, "trajectory_v3": answers_v3}
 STEP_COLUMNS = ["window_id", "t", "stream_id", "pos", "source_key", "target_key", "is_context", "step_label",
                 "flip_pairs", "redaction_class"]
 
@@ -31,6 +36,33 @@ STEP_COLUMNS = ["window_id", "t", "stream_id", "pos", "source_key", "target_key"
 def _now() -> str:
     """The current UTC time in ISO format."""
     return datetime.now(timezone.utc).isoformat()
+
+
+def answer_format(prompt_name: str) -> ModuleType:
+    """The answer module of a window prompt.
+
+    Raises:
+        ValueError: If the prompt has no window answer format.
+    """
+    if prompt_name not in ANSWER_FORMATS:
+        raise ValueError(f"prompt {prompt_name!r} has no window answer format; known: {sorted(ANSWER_FORMATS)}")
+    return ANSWER_FORMATS[prompt_name]
+
+
+def drawn_in_runs(config: WindowLabelConfig) -> set[str]:
+    """The window IDs drawn in the runs of `sampling.exclude_runs`, from their raw windows.csv.
+
+    Raises:
+        FileNotFoundError: If an excluded run has no windows.csv.
+    """
+    drawn: set[str] = set()
+    for run in config.sampling.exclude_runs:
+        path = resolve(config.output_root) / run / "windows.csv"
+        if not path.exists():
+            raise FileNotFoundError(f"sampling.exclude_runs: {path} does not exist")
+        earlier = read_csv(path)
+        drawn |= set(earlier.loc[earlier["sampled"], "window_id"])
+    return drawn
 
 
 def window_paths(config: WindowLabelConfig) -> RunPaths:
@@ -90,6 +122,7 @@ def run_prepare(config: WindowLabelConfig) -> RunPaths:
             raise FileExistsError(f"{folder} already holds a prepared run; use a new run_id")
     log = logging.getLogger(LOGGER_NAME)
     s = config.sampling
+    answer_format(config.llm.trajectory_prompt)  # fail before any work if annotate could not read the answers
     tables, provenance = load_clean_streams(config)
     streams, states, steps = tables["streams"], tables["states"], tables["steps"]
 
@@ -120,7 +153,14 @@ def run_prepare(config: WindowLabelConfig) -> RunPaths:
         rendered[window["window_id"]] = render_window(spec, state_texts, views)
         step_tables[window["window_id"]] = shown
     windows["prompt_chars"] = windows["window_id"].map(lambda w: len(rendered[w]))
-    windows["eligible"] = windows["prompt_chars"] <= s.max_prompt_chars
+    excluded = drawn_in_runs(config)
+    # Window IDs are positions in streams, so they only match if the earlier run cut the same streams the same way.
+    unknown = excluded - set(windows["window_id"])
+    if unknown:
+        raise ValueError(f"sampling.exclude_runs: {len(unknown)} earlier windows are not cut here; "
+                         "the clean streams or the cutting settings differ")
+    windows["excluded"] = windows["window_id"].isin(excluded)
+    windows["eligible"] = (windows["prompt_chars"] <= s.max_prompt_chars) & ~windows["excluded"]
     windows = draw_windows(windows, s.seed, s.windows_per_stratum)
     write_csv(paths.raw_dir / "windows.csv", windows)
 
@@ -130,7 +170,8 @@ def run_prepare(config: WindowLabelConfig) -> RunPaths:
         write_text(paths.raw_dir / "prompts" / f"{window_id}.txt", rendered[window_id])
 
     by_stratum = windows.groupby("stratum").agg(
-        windows=("window_id", "size"), eligible=("eligible", "sum"), sampled=("sampled", "sum"),
+        windows=("window_id", "size"), excluded=("excluded", "sum"), eligible=("eligible", "sum"),
+        sampled=("sampled", "sum"),
         median_prompt_chars=("prompt_chars", "median")).reset_index()
     assert_aggregate_only(by_stratum, "windows_by_stratum")
     write_csv(paths.results_dir / "windows_by_stratum.csv", by_stratum)
@@ -142,7 +183,8 @@ def run_prepare(config: WindowLabelConfig) -> RunPaths:
     set_stage(paths, "prepare", {
         "finished_utc": _now(), "n_reserved_developers": len(reserved),
         "n_reserved_by_cluster": int((reserved["reason"] == "cluster").sum()), "n_streams": len(candidate),
-        "n_windows": len(windows), "n_eligible": int(windows["eligible"].sum()), "n_sampled": len(sampled),
+        "n_windows": len(windows), "n_excluded": int(windows["excluded"].sum()),
+        "n_eligible": int(windows["eligible"].sum()), "n_sampled": len(sampled),
         "n_sampled_steps": int(windows.loc[windows["sampled"], ["n_context", "n_labelled"]].to_numpy().sum()),
         "n_prompt_chars": int(windows.loc[windows["sampled"], "prompt_chars"].sum())})
     log.info(f"prepare done: {len(sampled)} windows drawn; by stratum "
@@ -168,6 +210,7 @@ def run_annotate(config: WindowLabelConfig, client: object = None) -> None:
     metadata = read_metadata(paths)
     check_resume_config(metadata["config"], config)
     spec = prompts.load_prompt(config.llm.trajectory_prompt)
+    fmt = answer_format(spec.name)
     if spec.sha256 != metadata["versions"]["prompts"][spec.name]:
         raise ValueError(f"prompt {spec.name} changed since prepare (hash mismatch); "
                          "a released prompt is never edited: give the change a new name and a new run")
@@ -183,8 +226,9 @@ def run_annotate(config: WindowLabelConfig, client: object = None) -> None:
     for window_id in sampled["window_id"]:
         # Read as bytes: read_text would turn CRLF inside the code into LF.
         user_text = (paths.raw_dir / "prompts" / f"{window_id}.txt").read_bytes().decode("utf-8")
-        # As in v1, the schema goes in the system prompt and call_model checks each answer locally.
-        params = {**request.build_params(spec, user_text, config.llm, api_schema=False), "_file_key": window_id}
+        # call_model checks each answer against the schema locally, whether or not the API enforced it.
+        params = {**request.build_params(spec, user_text, config.llm, api_schema=config.api_schema),
+                  "_file_key": window_id}
         items.append(WorkItem(window_id, params))
 
     def call_fn(work: WorkItem) -> dict:
@@ -192,7 +236,7 @@ def run_annotate(config: WindowLabelConfig, client: object = None) -> None:
         record = request.call_model(client, params, config.llm.prices_usd_per_mtok, spec.schema)
         record.update(prompt_name=spec.name, prompt_sha=spec.sha256)
         if record["status"] == "ok":
-            reasons = check_answer(record["parsed"], n_steps[work.group_id])
+            reasons = fmt.check_answer(record["parsed"], n_steps[work.group_id])
             if reasons:
                 record.update(status="invalid_output", error_message="; ".join(reasons))
         return record
@@ -204,16 +248,16 @@ def run_annotate(config: WindowLabelConfig, client: object = None) -> None:
                        progress_interval_s=config.llm.progress_interval_s, session_id=started, log=log)
     records = read_jsonl(responses_path)[0] if responses_path.exists() else []
     latest = latest_by_group(records)
-    tables: dict[str, list[pd.DataFrame]] = {"labels": [], "phases": [], "contexts": []}
+    tables: dict[str, list[pd.DataFrame]] = {name: [] for name in fmt.TABLES}
     for window_id, part in steps.groupby("window_id", sort=True):
         record = latest.get(window_id)
         if record is None or record["status"] != "ok":
             continue
         base = {"run_id": config.run_id, "window_id": window_id, "prompt_sha": record["prompt_sha"]}
-        for name, table in flatten_answer(record["parsed"], part.sort_values("t"), base).items():
+        for name, table in fmt.flatten_answer(record["parsed"], part.sort_values("t"), base).items():
             tables[name].append(table)
     for name, parts in tables.items():
-        empty = pd.DataFrame(columns=LABEL_COLUMNS if name == "labels" else [])
+        empty = pd.DataFrame(columns=fmt.LABEL_COLUMNS if name == "labels" else [])
         write_csv(paths.raw_dir / f"{name}.csv", pd.concat(parts, ignore_index=True) if parts else empty)
 
     section = metadata["stages"].get("annotate", {"sessions": []})

@@ -16,11 +16,13 @@ import yaml
 
 from nep_eval.provenance import REPO_DIR
 from nep_traj_analysis.run_files import read_csv, read_metadata
+from nep_traj_analysis.windows import answers_v3
 from nep_traj_analysis.windows.config import WindowLabelConfig, load_window_config
 from nep_traj_analysis.windows.stages import run_annotate, run_prepare, window_paths
-from traj_helpers import FakeClient, fake_window_response, final
+from traj_helpers import FakeClient, fake_window_response, fake_window_response_v3, final
 
 CONFIG = REPO_DIR / "llm-trajectory-analysis" / "configs" / "run_0003.yaml"
+CONFIG_V3 = REPO_DIR / "llm-trajectory-analysis" / "configs" / "run_0005.yaml"
 STREAMS = [(0, "d0", "python", 5), (1, "d1", "js_ts", 4), (2, "d2", "python", 20)]
 
 
@@ -50,15 +52,20 @@ def write_clean_streams(folder: Path) -> None:
         {"dataset": {"version": "test"}, "git_commit": "test", "timestamp_utc": "test"}), encoding="utf-8")
 
 
-def make_config(tmp_path: Path) -> WindowLabelConfig:
-    """The run_0003 config with every folder under tmp_path and every developer reserved."""
-    raw = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
-    raw.update(run_id="test_windows", clean_streams_dir=str(tmp_path / "clean"), output_root=str(tmp_path / "out"),
+def make_config(tmp_path: Path, source: Path = CONFIG, run_id: str = "test_windows",
+                **sampling: object) -> WindowLabelConfig:
+    """A run config (run_0003's by default) with every folder under tmp_path and every developer reserved.
+
+    The clean streams are written once per tmp_path; `sampling` overrides fields of the sampling section.
+    """
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    raw.update(run_id=run_id, clean_streams_dir=str(tmp_path / "clean"), output_root=str(tmp_path / "out"),
                results_root=str(tmp_path / "results"))
-    raw["sampling"].update(reserved_share=1.0)
-    path = tmp_path / "config.yaml"
+    raw["sampling"].update(reserved_share=1.0, **sampling)
+    path = tmp_path / f"{run_id}.yaml"
     path.write_text(yaml.safe_dump(raw), encoding="utf-8")
-    write_clean_streams(tmp_path / "clean")
+    if not (tmp_path / "clean").exists():
+        write_clean_streams(tmp_path / "clean")
     return load_window_config(path)
 
 
@@ -118,3 +125,42 @@ def test_annotate_writes_labels_keyed_by_step(prepared: WindowLabelConfig) -> No
     assert labels["is_context"].sum() == 2
     run_annotate(prepared, client=client)  # resume: every window already has a final answer
     assert client.calls == 4
+
+
+def answer_v3(params: dict) -> object:
+    """A valid trajectory_v3 answer: "unclear" at T1 and an intent change at T2."""
+    text = params["messages"][0]["content"]
+    n = int(re.match(r"Number of states: \d+ \(S0 to S(\d+)\)", text).group(1))
+    return final("end_turn", json.dumps(fake_window_response_v3(n, change_at=2)))
+
+
+def test_v3_run_skips_earlier_windows_and_lets_the_api_enforce_the_schema(tmp_path: Path) -> None:
+    first = make_config(tmp_path, windows_per_stratum=1)  # draws 1 js_ts window and 1 of the 3 python windows
+    run_prepare(first)
+    first_windows = read_csv(window_paths(first).raw_dir / "windows.csv")
+    drawn_first = set(first_windows.loc[first_windows["sampled"], "window_id"])
+    assert len(drawn_first) == 2
+
+    second = make_config(tmp_path, CONFIG_V3, run_id="test_v3", exclude_runs=["test_windows"])
+    run_prepare(second)
+    paths = window_paths(second)
+    windows = read_csv(paths.raw_dir / "windows.csv")
+    assert set(windows.loc[windows["excluded"], "window_id"]) == drawn_first
+    assert set(windows.loc[windows["sampled"], "window_id"]) == set(windows["window_id"]) - drawn_first
+    assert read_metadata(paths)["stages"]["prepare"]["n_excluded"] == 2
+
+    client = FakeClient(answer_v3)
+    run_annotate(second, client=client)
+    assert client.calls == 2
+    assert all(p["output_config"]["format"]["type"] == "json_schema" and "<output_schema>" not in p["system"]
+               for p in client.params)
+    labels = read_csv(paths.raw_dir / "labels.csv")
+    assert list(labels.columns) == answers_v3.LABEL_COLUMNS
+    assert labels.groupby("window_id")["cut"].agg(list).map(lambda c: c[:2] == ["unclear", "yes"]).all()
+    assert not (paths.raw_dir / "phases.csv").exists()
+
+
+def test_excluding_a_run_that_does_not_exist_fails(tmp_path: Path) -> None:
+    config = make_config(tmp_path, CONFIG_V3, run_id="test_v3", exclude_runs=["no_such_run"])
+    with pytest.raises(FileNotFoundError):
+        run_prepare(config)
