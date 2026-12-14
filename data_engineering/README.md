@@ -78,9 +78,13 @@ does.
 
 Follow protocol §4:
 
-1. **Add the runs.** Add the new trajectory_v3 runs to `LABEL_RUNS` in the first cell of notebook 06, which owns that
-   setting. Notebook 07 reads it from 06's provenance. Add repeat runs to `REPEAT_RUNS` in 07. Add any blind or
-   human reference sheet to `REFERENCE_LABELS` in 06.
+1. **Set the runs.** Set `LABEL_RUNS` in the first cell of notebook 06, which owns that setting. Notebook 07 reads it
+   from 06's provenance.
+   - **One prompt.** All runs in `LABEL_RUNS` must share one prompt (`prompt_sha`), and the loader refuses a mix.
+     If the production labels used a revised prompt, replace the pilot run instead of adding to it.
+   - **Repeat runs.** Set `REPEAT_RUNS` in 07 to repeats made with the same prompt, or to `[]`. Repeats under another
+     prompt would measure agreement between prompts, not the teacher's reliability.
+   - **Reference sheets.** Add any blind or human reference sheet to `REFERENCE_LABELS` in 06.
 2. **Re-run 06 → 12, unchanged.** The rules decide again, as declared:
    - the ladder rung (08);
    - the tree trigger (08);

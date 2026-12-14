@@ -315,6 +315,6 @@ when it fails. The settings are those of each notebook's `parameters` cell.
 
 | Change | Re-run |
 |---|---|
-| New label runs | Add them to `LABEL_RUNS` in notebook 06, which owns the setting (07 reads it from 06's provenance), then re-run 06 → 12. |
+| New label runs | Set `LABEL_RUNS` in notebook 06, which owns the setting (07 reads it from 06's provenance). All its runs share one prompt, so a revised prompt replaces the pilot run. Set `REPEAT_RUNS` (07) to repeats under the same prompt, or none. Then re-run 06 → 12. |
 | A new reserved set | It would move developers across the frozen test split, so 07 asserts against it. Re-drawing the split is then a new protocol version. |
 | A new rule | Record it here as a new decision version, and note in the findings that it was set after its data was seen. |
