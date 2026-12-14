@@ -15,12 +15,13 @@ The design is in [`docs/superpowers/specs/2026-12-13-eval-pipeline-design.md`](.
 7. [What may be committed](#7-what-may-be-committed)
 8. [Manual Colab acceptance checklist](#8-manual-colab-acceptance-checklist)
 9. [Known limitations](#9-known-limitations)
+10. [Dry run on synthetic data](#10-dry-run-on-synthetic-data)
 
 Folder layout:
 
 ```
 evaluation/
-  notebooks/   inference.ipynb, scoring_v1.ipynb, analysis_v1.ipynb, cases.ipynb (templates, outputs cleared)
+  notebooks/   inference.ipynb, scoring_v1.ipynb, analysis_v1.ipynb, cases.ipynb, synthetic_dataset.ipynb (templates, outputs cleared)
   configs/     inference/{example,ci}.yaml, scoring/{example,no_change}.yaml
   methods/     paired_tests.md, ranking_flips.md, power_and_mde.md (the statistics, with worked examples)
   analyses/    one folder per committed analysis: <analysis_id>/analysis.ipynb, tables/, figures/, findings.md
@@ -234,3 +235,25 @@ Never commit:
 - Temporal metrics can be scored, but their retention rule should be accepted, and checked on hand-labelled data, before their results are interpreted.
 - There is no interactive report. The key columns of the output files (`run_id`, `scoring_id`, `example_id`, `metric_name`) are designed to feed one later.
 - The notebook tests run on the CI fixture with a dummy model. Real-model behaviour on a T4 is covered only by the manual checklist in section 8.
+
+## 10. Dry run on synthetic data
+
+`notebooks/synthetic_dataset.ipynb` writes a small synthetic dataset in the data contract, so the whole pipeline can be run with a real model before the normalized dataset is ready. It can also serve as the small slice of data for the checklist in section 8.
+
+- **Source.** The seeded simulator of `metric-assessment` (`nep_assess.simulation`, see `docs/simulation.md`), exported by `nep_assess/simulation/export.py`. Only the file text of each state is exported, never the simulator's latent truth.
+- **Size.** With the default settings: 18 developers, 34 trajectories and 175 examples. Files have at most 75 lines (about 1,700 characters).
+- **Coverage.** Every trajectory length from 2 to 11 states is present at least 3 times. So under context caps 1, 3 and 5, every cell (context length, follow-up 1 to 6) has at least 3 examples. The notebook stops if a cell has fewer. Follow-up 6 is one past the largest default censoring threshold (durability, H = 5).
+- **What the results mean.** The code is generated filler that means nothing to a model. Scores, rankings and flips on this dataset say nothing about a model or a metric. The dry run checks the mechanics and the output files only.
+
+Steps:
+
+1. Run `synthetic_dataset.ipynb` locally. It writes `outputs/datasets/synthetic_sim/1/` (gitignored).
+2. Upload that folder to `<DRIVE_ROOT>/datasets/synthetic_sim/1/`.
+3. Copy `configs/inference/example.yaml` and set:
+   - `condition_id: synth-<model>-cap3`, so synthetic runs are recognizable in run IDs and in the analysis index;
+   - the `model` block;
+   - a `context_cap` from the notebook's `CONTEXT_CAPS`;
+   - `max_input_tokens: 4096` and `max_new_tokens: 1024`.
+4. Run `inference.ipynb` with `DATASET_ROOT = DRIVE_ROOT / "datasets/synthetic_sim/1"`. For a model-against-model pair, run a second condition too, for example `context_cap: 1`.
+5. Score each run with `configs/scoring/example.yaml`, and the schedule once with `configs/scoring/no_change.yaml`.
+6. Run the analysis in a folder under `outputs/`, not under `evaluation/analyses/`, so synthetic results stay out of the committed record.
