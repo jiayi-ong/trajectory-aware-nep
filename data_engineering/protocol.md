@@ -1,0 +1,320 @@
+# Data-engineering protocol: measurement contract, construction rules and decision rules
+
+Date: 2026-12-14. This protocol was written before notebooks 03–12 were run. Notebooks 01 and 02 had already run, on
+the labelling branch (`feat/llm-trajectory-analysis`), and the EDA had read every developer. The rules below are
+fixed in advance:
+- A rule changed after its data has been seen is reported as exploratory, and the change is recorded with its
+  reason.
+- When the production labels arrive, the label-dependent notebooks (07–12) re-run under the same rules.
+
+It applies the guiding principles of [`docs/data-engineering.md`](../docs/data-engineering.md) (the "doc" below)
+to DECODE. It builds on the EDA's data-level decisions D1–D10
+([`eda/findings/consolidated_findings_and_decisions.md`](../eda/findings/consolidated_findings_and_decisions.md),
+the "EDA" below).
+
+**Sources.**
+- Numbers quoted here come from the EDA, from notebooks 01–02, or from the pilot labels (`run_0007`).
+- Results of the archived exploratory round ([`exploration/`](exploration/README.md)) are cited as leads only.
+
+## 1. Measurement contract (doc §4)
+
+| Decision | This project's choice |
+|---|---|
+| Target population | Recorded editing histories of one file in DECODE: the clean streams of D1–D10. Families are Python, JS/TS and "unknown" (its own stratum). Final claims describe the test split's developers. |
+| Prediction opportunity (anchor) | Every distinct state of a stream except its last. The model may see only states at or before the anchor, from the same stream. How many it sees is the evaluation's context cap. |
+| Immediate reference | **The next distinct state** of the stream (§2, rule T). |
+| Edit representation and matching | The evaluation's (`nep_eval`). Data engineering supplies full texts and keys. |
+| Persistence | The evaluation's. Data engineering supplies, for each anchor and horizon, the exposure that was observed and whether tracking is supported. |
+| Horizon clock | Distinct states, h ∈ {1, 2, 4, 8}. Raw captures, elapsed time and edit work are recorded beside each window (§2, rule W). |
+| Eligibility and missingness | One status per anchor and h: `observed`, `censored_end_of_stream`, `unresolved_artifact_switch` or `unresolved_continuity` (§3, DR-06). |
+| Aggregation | Developer-balanced: each developer's anchors carry a total weight of 1, shared equally (§2, rule A). |
+| Uncertainty | The resampling unit is the **developer cluster**: the EDA's 30 content clusters (5 shared distinctive lines), and every other developer alone. |
+| Scope of claims | Observed textual persistence at recorded states within one stream. It is not functional correctness, intent or productivity. |
+
+**What does not end follow-up** (decision of 2026-12-14):
+- Intent cuts describe behaviour and support stratified analysis.
+- Session boundaries describe temporal structure.
+
+Neither ends persistence follow-up. Follow-up ends at the declared horizon, or where the observations no longer support
+tracking the relevant edit. Observed losses stay losses, and unsupported outcomes stay unresolved.
+
+## 2. Construction rules (doc §12)
+
+**T · Target policy.**
+- The target is the next **distinct** state: consecutive captures with identical text are collapsed into one state.
+- The collapsed state keeps its member keys, its multiplicity, and its first and last times.
+- The raw-capture target can always be recovered, because no capture is lost.
+- Why: identical consecutive captures are mostly duplicate records. 1,264 of 1,366 zero-second ties are identical
+  (exploration lead). The EDA counts 1,266 developer steps that change nothing. Kept as targets, they would be "no-edit" targets created by
+  the recorder.
+- Every anchor records `target_policy = "next_distinct_state"`.
+
+**A · Anchor selection and weights.**
+- Every distinct state except a stream's last is an anchor (`selection_reason = "every_distinct_state"`). Nothing
+  is thinned.
+- The weights are separate columns, each summing to 1 per developer:
+  - `w_developer` (primary): the developer's anchors share the weight equally;
+  - `w_developer_work` (sensitivity): shares proportional to the target's line work;
+  - `w_anchor` = 1, for reference only.
+- Segments, sessions and cuts never change a developer's total weight.
+- Dense stretches of recording still yield more anchors within a developer. Results are therefore also reported by
+  **target-size bin**, which is set in advance on the target's line work: 0, 1, 2–5, 6–20, 21–100, > 100.
+
+**W · Window clock and exposure.**
+- A window of h steps ends at the h-th distinct state after the anchor (`window_policy = "h distinct states"`).
+- For each anchor and h, the observed exposure is recorded:
+  - raw captures spanned;
+  - distinct states spanned;
+  - elapsed seconds;
+  - cumulative step line work $u_h = \sum_{\ell=1}^{h} d(y_{\ell-1}, y_\ell)$, the metric-10 progress (`nep_eval.diffs.line_work`);
+  - net line work $d(x, y_h)$;
+  - dropped capture defects bridged;
+  - ties of unknown order on the path.
+- These quantities are not interchangeable, so all are kept.
+
+**R · Reversals and missingness.**
+- Only consecutive repeats are collapsed, so A → B → A stays a change followed by its restoration.
+- A step that bridges a dropped snapshot keeps its count. Bridging is never read as direct succession.
+
+**V · Version.**
+- Every anchor and the export manifest carry `construction_version = "de-v2.0"`, together with the provenance hashes
+  of the upstream tables.
+
+**Construction audit** (doc §12, "Validate the constructed data").
+- At every transformation (notebooks 04, 06, 10 and 12), a table compares before and after on:
+  - counts;
+  - the target-size distribution;
+  - anchors and weights by source;
+  - follow-up.
+- The groupings are family, size band, target-size bin and reversal presence. Reversal presence means the step's
+  target text equals an earlier, non-adjacent state, or the step carries the EDA's A-B-A flags.
+
+## 3. Decision records (doc §15)
+
+Each record names the threat to measurement, the rule, its evidence, an alternative, its validation and what happens
+when it fails. The settings are those of each notebook's `parameters` cell.
+
+### DR-01 · Clean streams (adopted: notebook 01)
+- **Rule:** the EDA's D1–D10, through `nep_data.clean_streams`. The counts equal EDA notebook 12's.
+- **Coverage:** 36,479 of 37,740 snapshots (96.7 %), in 3,265 streams, with 41,834 states and 38,570 steps.
+- **Decision:** adopt. The labels are keyed on these steps.
+
+### DR-02 · Locations (adopted: notebook 02)
+- **Rule:** member-level units through tree-sitter. The location switch is a feature, not a cut.
+- **Coverage:** 89.3 % of substantive steps are mapped.
+- **Decision:** adopt. A step's location status, units touched and switch are detector features (DR-08).
+
+### DR-03 · Splits
+- **Threat:** leakage between training and evaluation through shared developers or shared content (doc §16.2).
+- **Rule:**
+  - **Unit.** The developer cluster.
+  - **Bins.** Developers are binned by their clean states at the quartiles and the 90th percentile.
+  - **Draw.** Within each bin, the units are shuffled once (`SPLIT_SEED`). Test then takes units in that order until it
+    holds round(0.10 × the bin's developers). Validation takes the next units the same way. Train takes the rest.
+  - **Reserved developers.** Every developer in a labelling run's `reserved_developers.csv`, and that developer's
+    whole cluster, is never put in test.
+  - **No re-draw.** The draw is not repeated to improve balance.
+- **Validation:**
+  - No developer, cluster, stream or text crosses splits.
+  - No labelled or reserved developer is in test.
+  - Shares by family and size band are reported, with the top developer's share per split.
+- **Alternative:** re-splitting with more test developers. It is not taken, so the proportions stay the paper's.
+- **Failure mode:** test is concentrated in a few heavy developers. The developer-balanced weights and
+  cluster resampling address this in analysis.
+
+### DR-04 · States and the observation clock
+- **Threat:** duplicate captures create targets that the recorder made, not the developer (doc §7, §12).
+- **Rules:**
+  - Rule T (collapse of consecutive exact repeats).
+  - **Key mapping.** A collapsed step joins the last member of one state to the first member of the next. It is
+    therefore exactly one changed clean step, and label keys survive (asserted).
+  - **Presentation flags** are set, never collapsed:
+    - `fmt_tokens_equal`: `nep_data.formatting`'s token rule. Comments are content, and whitespace inside strings counts;
+    - `comment_only`: equal once comments are removed, but not before;
+    - the EDA's `whitespace_only`. Its disagreement with `fmt_tokens_equal` is reported.
+  - Whether these steps are no-edit targets is the evaluation's diff-policy decision.
+  - **Sessions:** `session_id` counts the pauses at or above the EDA's gap valley (25,740 s) so far in the stream. It is
+    descriptive. The valley's range (6.10–8.11 h) is shown as a sensitivity.
+- **Validation:**
+  - The collapse loses no distinct text and no A → B → A return.
+  - A duplicate capture inserted in a test stream changes the raw count, but neither the targets nor the windows.
+  - The construction audit compares snapshots with states.
+
+### DR-05 · Syntax and mid-edit states
+- **Threat:** half-typed states differ in difficulty, and a failed parse is not "no structure" (doc §7).
+- **Rule:**
+  - Each state is parsed with tree-sitter in its stream's family. For JS/TS the grammar is chosen per state, as in
+    `nep_data.locations.grammar_for`. Python states are also checked by `ast`.
+  - Redaction tags are neutralised before parsing.
+  - A step is `mid_edit` when its target has a syntax error within 2 lines of a changed block
+    (`nep_data.edits.changed_blocks`).
+  - `error_elsewhere` marks a target whose only errors lie further away.
+  - `mid_edit` is an attribute and a detector feature, never a filter.
+  - "unknown" family: syntax is unavailable, not "no error".
+- **Validation:** known-case unit tests; rates by family and size band; overlap with 02's `unreliable`.
+- **Limit:** trajectory_v3 has no incomplete-edit tag, so no teacher comparison exists.
+
+### DR-06 · Continuity (kept apart from intent, doc §6)
+- **Threat:** follow-up through a change of artifact would turn absence in another file into a false loss.
+- **Rule**, per substantive step:
+  - **`ends`** when the teacher labels the step `different_file`. Only labelled steps can get it.
+  - **`uncertain`** when the step's similarity is below `LOW_SIM` = 0.5 (the EDA's dissimilar flag) and the teacher
+    has not labelled it `same_file`, or when the step's order is unknown at a tie.
+  - **`continues`** otherwise.
+  - Stitches, bridged drops, y₀ steps and steps untestable for capture keep their flags, but do not change status.
+  - A-B-A returns over an `ends` or `uncertain` excursion are linked (`return_link`). A link never asserts that
+    observation was uninterrupted.
+- **Evaluation action:**
+  - After an `ends` step, outcomes are unresolved (`unresolved_artifact_switch`).
+  - After an `uncertain` step, the primary status is `unresolved_continuity`. The alternative status, `observed`, is
+    stored beside it.
+  - The two give the bounds K/N to (K + U)/N (doc §13).
+- **Sensitivity:** `LOW_SIM` ∈ {0.4, 0.6}.
+- **Validation:**
+  - a cross-tab against the teacher's `file_identity`, and against reference labels when given;
+  - a seeded audit of 30 `uncertain` steps (`AUDIT_SEED`), coded as one file rewritten, a different file, or cannot
+    tell. Only aggregate codes are saved;
+  - the construction audit of status by grouping.
+
+### DR-07 · Cut labels and features
+- **Threat:** the teacher's labels are weak supervision, drawn non-uniformly from reserved developers (doc §8).
+- **Rules:**
+  - **Labels.**
+    - One label per step: the first run in `LABEL_RUNS` that labels it, among rows with `is_context` false.
+    - `REPEAT_RUNS` measure teacher reliability only.
+    - Every label key must exist among the clean steps (asserted), and no labelled developer may be in test (asserted).
+  - **Target.**
+    - `cut` = yes is 1 and no is 0.
+    - `unclear` is the teacher-abstention set. It is never read as "no", and it is left out of the fit.
+  - **Population.**
+    - Substantive steps (`nep_data.locations.substantive`) that are not the first substantive step of their stream.
+    - Non-substantive steps are "no cut" by rule.
+    - The first substantive step starts the stream's first segment by construction.
+  - **Weights.**
+    - $w = 1/\pi$, where π is the window's inclusion probability.
+    - They are used for population rates and thresholds, not in the fit.
+  - **Features**, declared here and never chosen by their AUC:
+    - $\log(1+\text{gap})$, and the pause at or above the valley;
+    - $\log(1+\text{line work})$, and $1-\text{sim}$;
+    - the location switch at member level (yes, and unclear, as indicators against no), $\log(1+\text{units touched})$, blocks only, and location unreliable;
+    - `mid_edit`;
+    - `from_y0`, and the AI step label (seen, unseen and possible, as indicators);
+    - family and size-band indicators;
+    - the previous substantive step's log gap and log line work (rung R3 only).
+- **Validation (descriptive):**
+  - teacher rates by stratum and by position in the window;
+  - repeat agreement (κ);
+  - representativeness: weighted standardised mean differences between labelled steps and all non-test steps,
+    flagged above |0.1|;
+  - univariate AUCs and Spearman correlations, with developer-cluster bootstrap intervals.
+
+### DR-08 · Cut detector
+- **Threat:** a detector that hides an inadequate signal, or is more complex than its gain warrants (doc §9).
+- **Data.**
+  - Labelled developer clusters are split by `DETECTOR_SPLIT_SEED` into detector-dev (70 %) and detector-test (30 %).
+  - Inside dev, 5 folds are grouped by cluster.
+  - Features are standardised on the training folds.
+- **Model.** L2-penalised logistic regression. It minimises $-\sum_i \ell_i(\beta) + \tfrac{\lambda}{2}\lVert\beta_{-0}\rVert^2$, and leaves the intercept unpenalised. λ ∈ {0.1, 1, 10, 100} is chosen by the inner grouped CV's log-loss.
+- **Ladder:**
+  - R0: the label-free rule "cut at a pause at or above the valley";
+  - R1: LR on log gap;
+  - R2: LR on all the declared features except the previous-step pair;
+  - R3: R2 plus the previous-step pair.
+  - **Adoption:** the next rung is adopted only when the paired out-of-fold gain in average precision has a 95 %
+    developer-cluster bootstrap interval above 0.
+  - A depth-3 tree is tried only when the adopted rung's reliability-by-decile table misses by more than 0.10 in
+    three or more deciles of one feature.
+- **Thresholds.** They match rates of the teacher (weighted by 1/π) on the population that the windows sample: the
+  substantive non-first steps of the streams of reserved developers.
+  - **Primary t** gives the rate yes / (yes + no).
+  - **Sparse $t_\text{hi}$** gives yes / (yes + no + unclear), counting `unclear` as no.
+  - **Dense $t_\text{lo}$** gives (yes + unclear) / (yes + no + unclear), counting `unclear` as yes.
+  - Each threshold is the matching quantile of the model's p over that population. The teacher's own ambiguity
+    therefore bounds how many cuts there are.
+- **Held-out report**, once, on detector-test. All figures are agreement with the teacher, computed on the sample
+  without weights:
+  - precision, recall and F1 of `cut`, and average precision;
+  - boundary F1 with ±1-step one-to-one matching inside windows (`nep_data.segmentation.matched_boundaries`);
+  - calibration deciles;
+  - results by stratum and position;
+  - error concentration by y₀, AI step, `mid_edit`, size band and family;
+  - the predicted rate on teacher-`unclear` steps.
+  - The teacher's repeat agreement and reference agreement are reported as separate kinds of evidence.
+- **Adequacy gate:** the results are provisional unless detector-test holds at least 40 `yes` labels from at least
+  20 developers.
+- **Freeze:**
+  - refit the adopted rung on all decided labels and apply it to every substantive step of every split;
+  - save `p`, `cut_primary`, `cut_sparse` and `cut_dense`, with the standardised coefficients. The coefficients
+    describe the score and are not causal.
+
+### DR-09 · Segments and typology
+- **Threat:** strata that are artefacts of the descriptor weights, or more complex than a transparent rule (doc §9).
+- **Segments:**
+  - cuts accumulated within a stream, for each cut variant;
+  - a continuity `ends` forces a cut, because trajectory_v3 defines a cut as a new objective or a different file;
+  - pauses and `uncertain` steps do not force cuts.
+- **Descriptors:**
+  - continuous: length in substantive steps, $\log(1+\text{line work})$, $\log(1+\text{elapsed s})$, distinct
+    member units touched, `mid_edit` share and AI-insertion share;
+  - flags: return present, and opener (the stream's first segment, or one starting at a valley pause).
+  - Before clustering, a continuous descriptor with |Spearman ρ| > 0.8 against an earlier one in this list is
+    dropped.
+- **Rule strata:** opener / single / single + return / multi / multi + return. "Multi" means length ≥ `MULTI_MIN` = 2.
+- **Clustering:**
+  - PAM on Gower distances over train percentile ranks, K = 2–8, with CLARA (5 samples of about 2,000 segments).
+  - A K qualifies when all of these hold:
+    - mean silhouette ≥ 0.25;
+    - smallest mean Jaccard ≥ 0.75 over 30 re-clusterings of random halves of train developers;
+    - every type holds ≥ 5 % of segments from ≥ 30 developers;
+    - the silhouette is ≥ 0.05 above that of descriptor-shuffled copies.
+- **Adoption:**
+  - no K qualifies → the rule strata;
+  - a qualifying K agrees with the rule on ≥ 90 % of train segments after best matching → the rule strata;
+  - otherwise → the clusters, named after their medoids, with the rule as a sensitivity stratification.
+- **Validation:**
+  - the share of steps whose stratum changes between cut variants (the consequence check of doc §10);
+  - Cramér's V with family, and with developer against a shuffled baseline;
+  - teacher label shares per stratum.
+- Tables are fitted on train; validation and test are placed with them, frozen.
+
+### DR-10 · Evaluation manifest
+- **Rule:** one row per anchor, holding:
+  - **identity:** the anchor key, stream position, stream, developer, cluster and split;
+  - **target:** the key, the policy, line work, changed characters, blocks, elapsed seconds, captures merged and the
+    target-size bin;
+  - **window:** exposure and status for each h (rule W, DR-06), under the primary and alternative continuity
+    policies;
+  - **weights:** rule A;
+  - **attributes:** family, size band, window stream, session, segment and stratum for each variant, `mid_edit`, and
+    the next step's AI label;
+  - **version:** `construction_version`.
+- Intent cuts and sessions never shorten follow-up (asserted).
+
+### DR-11 · Adequacy
+- **Rule:** for each split × stratum × family, and for each target-size bin, report:
+  - anchors and developers;
+  - follow-up by h;
+  - the effective sample size under each weight scheme,
+    $n_\text{eff} = \dfrac{(\sum_i w_i)^2}{\sum_d \left[(1-\rho)\sum_{i\in d} w_i^2 + \rho\,(\sum_{i \in d} w_i)^2\right]}$.
+  - ρ is the ANOVA intraclass correlation by developer of the no-change line-Jaccard stand-in, estimated on train and
+    validation.
+- **Half-width:** $1.96\sqrt{0.25/n_\text{eff}}$. A cell above 0.10 is descriptive only.
+
+### DR-12 · Export
+- **Rule:**
+  - one `nep_eval` trajectory per stream with at least 2 distinct states. Its steps are the distinct states, and the
+    step metadata carry keys, times, multiplicity, drops bridged, session, segments and strata;
+  - the manifest names the target and window policies and `construction_version`, with a content-hash version;
+  - `anchors.parquet` is the manifest of DR-10.
+- **Validation:**
+  - the file loads with `nep_eval.data.load_trajectories`;
+  - `select_split(..., "developer_disjoint")` passes;
+  - `build_schedule` yields exactly the manifest's anchors.
+
+## 4. Re-running with new labels
+
+| Change | Re-run |
+|---|---|
+| New label runs | Add them to `LABEL_RUNS` (07), then re-run 07 → 12. |
+| A new reserved set | It would move developers across the frozen test split, so 07 asserts against it. Re-drawing the split is then a new protocol version. |
+| A new rule | Record it here as a new decision version, and note in the findings that it was set after its data was seen. |
