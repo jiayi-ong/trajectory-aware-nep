@@ -49,7 +49,7 @@ Open `evaluation/notebooks/inference.ipynb` on Colab and edit the settings cell 
 
 | Setting | Meaning |
 |---|---|
-| `BRANCH`, `REPO_PRIVATE`, `COLAB_CLONE_DIR` | Which code Colab clones and where. While the repository is private, store a GitHub token in Colab Secrets as `GITHUB_TOKEN`. |
+| `BRANCH`, `REPO_PRIVATE`, `COLAB_CLONE_DIR` | Which code Colab clones and where. The repository is public, so `REPO_PRIVATE = False` needs no token. For a private repository, set it to `True` and store a GitHub token in Colab Secrets as `GITHUB_TOKEN`. |
 | `CONFIG_PATH` | The condition's YAML: a copy of `configs/inference/example.yaml`. |
 | `OVERRIDES` | Values that replace YAML values for this execution. Usually empty. |
 | `DRIVE_ROOT` | The shared Drive folder, for example `/content/drive/Shareddrives/<team>/nep-eval`. |
