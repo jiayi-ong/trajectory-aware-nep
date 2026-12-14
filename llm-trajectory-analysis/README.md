@@ -113,6 +113,46 @@ uv run python llm-trajectory-analysis/scripts/label_windows.py --config llm-traj
 - **Runs without labels:** `run_0005` and `run_0006` used the wording of `trajectory_v3` at commit `8151488`, which asked for a `rationale` before the labels and said that the labels would train a cheaper detector. The API refused every call (stop reason `refusal`, category `reasoning_extraction`), so they hold no labels.
 - **Review:** `notebooks/run_0003_pilot_review.ipynb` reads both runs' raw folders and the clean streams, and writes aggregate tables (`pilot_*.csv`) to `results/run_0003/`. The interpretation is in `findings/run_0003.md`.
   `notebooks/run_0007_pilot_review.ipynb` does the same for `run_0007` and `run_0008`, and also reads the step locations of data-engineering notebook 02; its interpretation is in `findings/run_0007.md`.
+  Its section 8 compares both runs with a blind second reading of 76 steps, whose locked labels sit in the raw folder (`run_0007/blind_review/`).
+- **Human labelling:** any window-labelling run can get a blind human sheet; see [Human labelling](#human-labelling). `run_0007` has one, `run_0007_h1`.
+
+## Human labelling
+
+An optional step after a window-labelling run: people label chosen steps of the run on a blind sheet, and their answers are scored against the run's labels and can complete them. The design is [`docs/superpowers/specs/2026-12-14-human-labelling-design.md`](../docs/superpowers/specs/2026-12-14-human-labelling-design.md); the code is `src/nep_traj_analysis/human/`.
+
+1. **Configure a sheet** in `configs/sheets/<sheet_name>.yaml`:
+   - `runs`: one run, or a run and its repeat;
+   - `draw.stratify_by`: a label field, such as `intent_change`. A step's stratum is its label, or `both <label>` / `runs differ` over two runs;
+   - `draw.quotas`: a number of steps, or `all`, per stratum;
+   - `draw.max_per_window` and `draw.seed`.
+
+   The strata and quotas set the use:
+   - **reinforce what the model is sure of:** quotas on the strata where the runs agree;
+   - **let people decide where it is unsure:** `all` on `both unclear` and `runs differ`;
+   - **a full audit:** `all` everywhere.
+
+   A sheet has its own config, so a run's config stays as it was run.
+2. **Build the sheet:** copy `notebooks/human_sheet.ipynb` to `<sheet_name>_sheet.ipynb`, set `CONFIG`, and run it with `PYTHONUTF8=1 uv run --extra notebooks jupyter-execute --inplace <notebook>`. It draws the items and rebuilds every window from the clean streams. It stops if a window differs from the prompt the runs sent by a single byte. It writes three things to `<output_root>/<first run>/human/<sheet_name>/`:
+   - `sheet/labelling_sheet.html`: one self-contained page with:
+     - each window as the prompt shows it;
+     - the full file before and after each step to label;
+     - the prompt's rules, word for word;
+     - a form with one fixed choice per enum field of the prompt's schema, plus a checkbox "the written rules do not settle this step".
+
+     The form follows from the prompt version, so a new version needs no new code. The page holds no labels, strata or window IDs. A rebuild gives the same bytes.
+   - `key/items.csv` and `key/provenance.json`: keep these from the labellers.
+   - an empty `responses/` folder.
+3. **Send the page** to each labeller, with a neutral code (L1, L2, ...). Everyone labels every item. The page holds dataset code: share it only with the labellers, and never publish it.
+4. **Collect the exports:** each labeller exports one JSON file from the page. Save it in `responses/`, one file per labeller; a newer export replaces the older file.
+5. **Review:** copy `notebooks/human_review.ipynb` to `<sheet_name>_review.ipynb`, set `CONFIG` and `RULES`, and run it.
+   - Each rule set in `RULES` is applied to the same answers: majority or unanimous, the fewest votes, whether `unclear` is a vote or an abstention, whether the run's label votes, and which confidence levels count. The default, "humans decide", takes the majority of the people's answers and only scores the model against it.
+   - It measures:
+     - human vs human agreement;
+     - each run vs the consensus, by stratum and weighted back to the frame;
+     - each run vs each labeller;
+     - the flagged steps;
+     - human answers that break the prompt's rules.
+   - It writes the final labels to `review/`: the consensus where people agree, `unclear` where they dispute, otherwise the run's label, with a source column per field. Aggregate tables go to `results/<first run>/human/<sheet_name>/`.
 
 ## Prompt versions
 
