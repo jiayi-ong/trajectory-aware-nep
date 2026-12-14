@@ -168,3 +168,24 @@ def fake_synthesis_response(group_ids: list[str]) -> dict:
             {"name": "flag_only", "definition": "Keep the trajectory and mark it.", "example_group_ids": group_ids}],
         "trajectories_to_review": [{"group_id": g, "reason": "representative"} for g in group_ids],
     }
+
+
+def fake_window_response(n_steps: int, boundary_at: int | None = None, switch: bool = False) -> dict:
+    """A valid trajectory_v2 answer: one phase, or two with a boundary at T<boundary_at>."""
+    contexts = [{"context_id": "C1", "description": "one area"}]
+    if boundary_at is None:
+        phases = [{"phase_id": "P1", "context_id": "C1", "start_snapshot": "S0", "end_snapshot": f"S{n_steps}",
+                   "intent_summary": "work"}]
+    else:
+        second = "C2" if switch else "C1"
+        if switch:
+            contexts.append({"context_id": "C2", "description": "another area"})
+        phases = [{"phase_id": "P1", "context_id": "C1", "start_snapshot": "S0",
+                   "end_snapshot": f"S{boundary_at - 1}", "intent_summary": "first"},
+                  {"phase_id": "P2", "context_id": second, "start_snapshot": f"S{boundary_at}",
+                   "end_snapshot": f"S{n_steps}", "intent_summary": "second"}]
+    transitions = [{"transition_id": f"T{i}", "rationale": "r", "tags": ["functional_addition"],
+                    "file_identity": "same_file",
+                    "boundary": ("none" if i != boundary_at else ("context_switch" if switch else "phase_boundary")),
+                    "confidence": "high"} for i in range(1, n_steps + 1)]
+    return {"contexts": contexts, "phases": phases, "transitions": transitions, "uncertainties": []}
