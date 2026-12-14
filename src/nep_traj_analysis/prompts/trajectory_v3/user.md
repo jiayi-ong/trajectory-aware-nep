@@ -1,4 +1,4 @@
-Number of states: $n_states (S0 to S$n_steps). Number of steps: $n_steps (T1 to T$n_steps).
+This window has $n_states states (S0 to S$n_steps) and $n_steps steps (T1 to T$n_steps).
 
 ## First state (S0)
 
@@ -8,4 +8,4 @@ $first_state
 
 $step_blocks
 
-Label every step of this window and return the JSON object.
+Give the labels for all steps of this window as one JSON object.

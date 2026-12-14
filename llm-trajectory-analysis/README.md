@@ -84,7 +84,7 @@ uv run python llm-trajectory-analysis/scripts/run.py --config llm-trajectory-ana
 - **Resuming checks the config and prompts.** The config must be unchanged, except for `description`, `llm.concurrency`, `llm.max_cost_usd` and `llm.progress_interval_s`. The prompt files must also be unchanged.
 - **Ctrl+C.** The first Ctrl+C stops new calls and waits for the calls already in flight, which are saved. A second Ctrl+C exits at once; calls still in flight are lost, but they are retried on the next run.
 - **Cost cap.** `annotate` stops starting new calls once the run's total cost reaches `llm.max_cost_usd`.
-- **Refusals.** `annotate` also stops starting new calls after the first refused call. A refusal usually comes from the prompt rather than the input, so the other calls would most likely be refused too. The API bills some refusal categories, and repeated refusals can get the model suspended for the organization. Ask for the evidence behind a label, never for the model's reasoning or a written account of following the prompt's rules.
+- **Refusals.** `annotate` also stops starting new calls after the first refused call. A refusal usually comes from the prompt rather than the input, so the other calls would most likely be refused too. The API bills some refusal categories, and repeated refusals can get the model suspended for the organization. Ask for the evidence behind a label, never for the model's reasoning or a written account of following the prompt's rules, and do not tell the model that its answers will train another model.
 - **Stages never overwrite their outputs.** `prepare` refuses to run in a folder that already holds a prepared run. `synthesize` refuses if the report exists. To redo it, delete `cross_trajectory_report.md`. A saved synthesis answer is reused if its input is unchanged. Re-running `synthesize` also writes any results table added to the code since; run_0001's `boundary_points.csv` was added this way, reusing the saved answer at no cost.
 
 ## Window labelling (trajectory_v2 and trajectory_v3)
@@ -110,7 +110,7 @@ uv run python llm-trajectory-analysis/scripts/label_windows.py --config llm-traj
   - `annotate` writes `responses.jsonl` and `labels.csv` to the raw folder, plus `phases.csv` and `contexts.csv` for v2.
 - **Joining labels:** `labels.csv` has one row per step, keyed by `source_key` and `target_key`, so it joins the clean `steps` table directly. Labels with `is_context` true come from context steps.
 - **Repeat runs:** `run_0004` repeats `run_0003`, and `run_0008` repeats `run_0007`, with the same windows and prompts, to measure how stable the labels are.
-- **Runs without labels:** `run_0005` and `run_0006` used the wording of `trajectory_v3` at commit `8151488`, which asked for a `rationale` before the labels. The API refused every call (stop reason `refusal`, category `reasoning_extraction`), so they hold no labels.
+- **Runs without labels:** `run_0005` and `run_0006` used the wording of `trajectory_v3` at commit `8151488`, which asked for a `rationale` before the labels and said that the labels would train a cheaper detector. The API refused every call (stop reason `refusal`, category `reasoning_extraction`), so they hold no labels.
 - **Review:** `notebooks/run_0003_pilot_review.ipynb` reads both runs' raw folders and the clean streams, and writes aggregate tables (`pilot_*.csv`) to `results/run_0003/`. The interpretation is in `findings/run_0003.md`.
 
 ## Prompt versions

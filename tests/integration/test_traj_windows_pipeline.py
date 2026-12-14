@@ -130,7 +130,7 @@ def test_annotate_writes_labels_keyed_by_step(prepared: WindowLabelConfig) -> No
 def answer_v3(params: dict) -> object:
     """A valid trajectory_v3 answer: "unclear" at T1 and an intent change at T2."""
     text = params["messages"][0]["content"]
-    n = int(re.match(r"Number of states: \d+ \(S0 to S(\d+)\)", text).group(1))
+    n = int(re.match(r"This window has \d+ states \(S0 to S(\d+)\)", text).group(1))
     return final("end_turn", json.dumps(fake_window_response_v3(n, change_at=2)))
 
 

@@ -155,6 +155,7 @@ The prompt's definition of a context mixes levels (a function, a class, a featur
   - `evidence`: the observed changes that support these labels, written after them;
   - an uncertainty note.
 - **Evidence, not reasoning.** The API refuses requests that ask the model to write out its reasoning (category `reasoning_extraction`). So the prompt asks for evidence, after the labels, and gives its rules as labelling rules rather than a procedure to report on.
+- **Purpose not stated.** The prompt does not say how the labels will be used.
 - There are no phases, contexts or tags. Segments are derived from the step labels.
 - "unclear" is an explicit abstention, never read as "no".
 - **What it shows the model:** the same as v2: the first state, the diffs and the facts lines.
@@ -173,7 +174,7 @@ The prompt's definition of a context mixes levels (a function, a class, a featur
 - 32 windows, 8 in each of the four main strata. The two `unknown` strata have no windows left.
 - **Same seed:** the seed is `run_0003`'s, so the reserved developers are the same.
 - **Fresh windows:** `run_0003`'s windows are excluded (`sampling.exclude_runs`), because the prompt was written after reading them.
-- **Runs without labels:** `run_0005` and `run_0006` drew the same windows with the wording of commit `8151488`, which asked for a `rationale` first. Every call was refused, so they hold no labels.
+- **Runs without labels:** `run_0005` and `run_0006` drew the same windows with the wording of commit `8151488`, which asked for a `rationale` first and said that the labels would train a cheaper detector. Every call was refused, so they hold no labels.
 
 **The review measures:**
 - **Validity and cost** by stratum.

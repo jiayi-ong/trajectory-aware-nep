@@ -173,6 +173,8 @@ def call_model(client: object, params: dict, prices: Prices, schema: dict) -> di
     try:
         with client.messages.stream(**params) as stream:
             message = stream.get_final_message()
+            # The final message of a stream has no _request_id; the stream carries the request-id header.
+            request_id = getattr(stream, "request_id", None)
     except (anthropic.APIError, httpx2.TransportError) as exc:
         if not is_retryable(exc):
             raise
@@ -185,7 +187,7 @@ def call_model(client: object, params: dict, prices: Prices, schema: dict) -> di
         usage = {field: getattr(message.usage, field, None) for field in USAGE_FIELDS}
         text = "".join(block.text for block in message.content if block.type == "text")
         record.update(
-            request_id=getattr(message, "_request_id", None), stop_reason=message.stop_reason,
+            request_id=request_id, stop_reason=message.stop_reason,
             usage=usage, cost_usd=cost_usd(usage, prices), raw_text=text,
         )
         if message.stop_reason == "refusal":
