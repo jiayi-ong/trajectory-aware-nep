@@ -4,7 +4,7 @@ Date: 2026-12-07. Notebook: [`notebooks/05_changepoint_segmentation.ipynb`](../n
 
 Sources:
 - Numbers come from the notebook.
-- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md).
+- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../llm-trajectory-analysis/findings/run_0002.md).
 - The LLM's labels are a reference, not the truth (run_0002 assumption C), so every score is **agreement with the LLM**.
 
 ## 1. Question

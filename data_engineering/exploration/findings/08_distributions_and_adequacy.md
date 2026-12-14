@@ -4,7 +4,7 @@ Date: 2026-12-07. Notebook: [`notebooks/08_distributions_and_adequacy.ipynb`](..
 
 Sources:
 - Numbers come from the notebook.
-- Paper figures come from [`eda/findings/decode_prior_knowledge.md`](../../eda/findings/decode_prior_knowledge.md); (D) marks a value derived from them.
+- Paper figures come from [`eda/findings/decode_prior_knowledge.md`](../../../eda/findings/decode_prior_knowledge.md); (D) marks a value derived from them.
 
 ## 1. Question
 

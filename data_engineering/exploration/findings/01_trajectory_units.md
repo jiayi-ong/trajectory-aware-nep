@@ -2,7 +2,7 @@
 
 Date: 2026-12-07. Notebook: [`notebooks/01_trajectory_units.ipynb`](../notebooks/01_trajectory_units.ipynb). Tables: `results/01_trajectory_units_*.csv`.
 
-Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md).
+Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../llm-trajectory-analysis/findings/run_0002.md).
 
 ## 1. Question
 

@@ -4,7 +4,7 @@ Date: 2026-12-07. Notebook: [`notebooks/06_segment_typology.ipynb`](../notebooks
 
 Sources:
 - Numbers come from the notebook.
-- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../llm-trajectory-analysis/findings/run_0002.md) §5.6.
+- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../llm-trajectory-analysis/findings/run_0002.md) §5.6.
 
 ## 1. Question
 
