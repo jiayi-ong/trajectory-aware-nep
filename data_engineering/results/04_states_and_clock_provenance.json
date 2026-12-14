@@ -1,0 +1,68 @@
+{
+  "dataset": {
+    "files": [
+      {
+        "name": "train-00000-of-00002.parquet",
+        "rows": 26807,
+        "sha256": "bf8a331feb34b4eee09b25498d3c6ef7708adaf66bbc8ba3ac951b2306dbcc56"
+      },
+      {
+        "name": "train-00001-of-00002.parquet",
+        "rows": 26807,
+        "sha256": "259e00156e9106a9e59cd837cabdafeee96d0e2b99b73cd003cd56b407ca9467"
+      }
+    ],
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "e873b4f606aa856f12cc3a2d3a922c47c0b27867",
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "CLEAN_DIR": "data/processed/clean_streams",
+    "CONSTRUCTION_VERSION": "de-v2.0",
+    "GAP_VALLEY_S": 25740,
+    "NOTEBOOK": "04_states_and_clock",
+    "OUTPUT_DIR": "data/processed/states",
+    "PLACEHOLDERS": [
+      "<PRIVATE_PERSON>",
+      "<SECRET>",
+      "<PRIVATE_DATE>",
+      "<KEY>",
+      "<EMAIL>",
+      "<PRIVATE_ADDRESS>",
+      "<ACCOUNT_NUMBER>",
+      "<PRIVATE_URL>",
+      "<PRIVATE_PHONE>",
+      "<PRIVATE_EMAIL>"
+    ],
+    "RESULTS_DIR": "data_engineering/results",
+    "SIZE_BINS": [
+      "0",
+      "1",
+      "2-5",
+      "6-20",
+      "21-100",
+      ">100"
+    ],
+    "SPLITS_DIR": "data/processed/splits",
+    "VALLEY_RANGE_S": [
+      21960,
+      29196
+    ],
+    "clean_streams_git_commit": "30b3ebd7a62fb7728398d7a7618182754796b0dd",
+    "splits_git_commit": "1e9efd56bc15f0c22a67b6b1b3c570767274568f"
+  },
+  "timestamp_utc": "2026-12-14T07:46:27.764544+00:00"
+}

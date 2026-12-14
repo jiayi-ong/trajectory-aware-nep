@@ -1,0 +1,13 @@
+family,presentation,whitespace_only,steps
+js_ts,comment_only,False,143
+js_ts,comment_only,True,3
+js_ts,content,False,8964
+js_ts,content,True,27
+js_ts,tokens_equal,True,328
+python,comment_only,False,561
+python,comment_only,True,10
+python,content,False,26215
+python,content,True,244
+python,tokens_equal,True,726
+unknown,no_grammar,False,51
+unknown,no_grammar,True,5
