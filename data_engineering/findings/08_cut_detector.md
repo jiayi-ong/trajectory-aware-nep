@@ -63,11 +63,15 @@ evidence would hide how little the labels can teach ([`docs/data-engineering.md`
 - **Model:** p = σ(−1.82 + 1.08 · z), where z is the standardised log gap. It was refitted on all decided labels with
   λ = 1.
 
-| Variant | Teacher rate (weighted) | Threshold | Share cut, reserved population | Share cut, all population |
-|---|---:|---:|---:|---:|
-| primary | 19.0 % | 0.258 | 19.0 % | 16.8 % |
-| sparse | 17.6 % | 0.275 | 17.6 % | 15.5 % |
-| dense | 24.8 % | 0.203 | 24.8 % | 22.6 % |
+| Variant | Teacher rate (weighted) | Threshold on p | Equivalent pause | Share cut, reserved population | Share cut, all population |
+|---|---:|---:|---:|---:|---:|
+| primary | 19.0 % | 0.258 | ≥ 13.8 min | 19.0 % | 16.8 % |
+| sparse | 17.6 % | 0.275 | ≥ 17.2 min | 17.6 % | 15.5 % |
+| dense | 24.8 % | 0.203 | ≥ 6.4 min | 24.8 % | 22.6 % |
+
+- **Each variant is a pause threshold.** The score depends on the gap alone, so the shortest gap cut and the longest
+  gap not cut meet, as the equivalent-pause column shows. All 2,191 population steps after a pause at or above the
+  7.15 h valley are cut.
 
 - **By split.** The primary variant cuts 17.2 % of train steps, 12.6 % of validation steps and 18.0 % of test steps.
 
@@ -89,7 +93,8 @@ evidence would hide how little the labels can teach ([`docs/data-engineering.md`
 ## 5. Implications
 
 1. **Read the cut variants as "gap-defined segments" until the production labels arrive.**
-   - Their boundaries follow pauses, with the threshold set by the teacher's rate.
+   - Their boundaries are pauses of at least 13.8 minutes (primary), 17.2 (sparse) or 6.4 (dense). The teacher's
+     cut rate sets each threshold.
    - Notebook 09's strata then describe work between pauses.
 2. **When the production labels arrive, re-run 07 and 08 unchanged.** The ladder decides again whether size,
    dissimilarity or location enter. The gate decides whether the held-out figures can be read.

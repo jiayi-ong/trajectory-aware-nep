@@ -1,0 +1,77 @@
+{
+  "dataset": {
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "fd7d9b815729f3749eab4d32cac358d3a0ca9b5d",
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "CLARA_SAMPLES": 5,
+    "CLARA_SAMPLE_SIZE": 2000,
+    "CLARA_SEED": 20261220,
+    "CLEAN_DIR": "data/processed/clean_streams",
+    "CONTINUITY_DIR": "data/processed/continuity",
+    "CONTINUOUS": [
+      "length",
+      "log_line_work",
+      "log_elapsed",
+      "units",
+      "mid_edit_share",
+      "ai_share"
+    ],
+    "CUTS_DIR": "data/processed/cuts",
+    "FEATURES_DIR": "data/processed/cut_features",
+    "FLAGS": [
+      "return_present",
+      "opener"
+    ],
+    "GUARD_MIN_GAIN": 0.05,
+    "JACCARD_MIN": 0.75,
+    "K_RANGE": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "LOCATIONS_DIR": "data/processed/locations",
+    "MULTI_MIN": 2,
+    "NOTEBOOK": "09_segments_and_typology",
+    "OUTPUT_DIR": "data/processed/segments",
+    "RESULTS_DIR": "data_engineering/results",
+    "RHO_MAX": 0.8,
+    "RULE_AGREEMENT_MAX": 0.9,
+    "SHUFFLE_SEED": 20261222,
+    "SILHOUETTE_MIN": 0.25,
+    "SILHOUETTE_SAMPLE": 2000,
+    "SPLITS_DIR": "data/processed/splits",
+    "STABILITY_REPLICATES": 30,
+    "STABILITY_SEED": 20261221,
+    "STATES_DIR": "data/processed/states",
+    "SYNTAX_DIR": "data/processed/syntax",
+    "TYPE_MIN_DEVELOPERS": 30,
+    "TYPE_MIN_SHARE": 0.05,
+    "VARIANTS": [
+      "primary",
+      "sparse",
+      "dense"
+    ],
+    "adopted_rung": "R1",
+    "cuts_git_commit": "fd7d9b815729f3749eab4d32cac358d3a0ca9b5d"
+  },
+  "timestamp_utc": "2026-12-14T08:22:40.006599+00:00"
+}

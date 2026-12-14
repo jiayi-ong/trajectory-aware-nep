@@ -1,0 +1,6 @@
+cluster,length,log_line_work,log_elapsed,units,mid_edit_share,ai_share,return_present,opener,rule_stratum,share,name
+0,1.0,3.4012,0.0,2.0,0.0,0.0,False,False,single,0.2072,"T0 continuing, 1 step, medium work"
+1,1.0,5.2204,0.0,7.0,0.0,0.0,False,True,opener,0.1396,"T1 opener, 1 step, large work"
+2,5.0,3.9512,6.3261,2.0,0.2,0.0,False,True,opener,0.2543,"T2 opener, several steps, medium work"
+3,1.0,2.0794,3.4965,1.0,0.0,0.0,False,True,opener,0.236,"T3 opener, 1 step, small work"
+4,6.0,4.5539,6.5624,3.0,0.1667,0.0,False,False,multi,0.1629,"T4 continuing, several steps, medium work"

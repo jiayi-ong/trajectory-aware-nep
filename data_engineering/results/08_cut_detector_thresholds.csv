@@ -1,4 +1,4 @@
-variant,rate,threshold,cut_share_reserved,cut_share_all
-primary,0.1898,0.2581,0.1899,0.1678
-sparse,0.1762,0.2754,0.1763,0.1548
-dense,0.248,0.2025,0.2483,0.2262
+variant,rate,threshold,cut_share_reserved,cut_share_all,shortest_cut_gap_min,longest_uncut_gap_min
+primary,0.1898,0.2581,0.1899,0.1678,13.8333,13.8167
+sparse,0.1762,0.2754,0.1763,0.1548,17.2167,17.2
+dense,0.248,0.2025,0.2483,0.2262,6.3667,6.35
