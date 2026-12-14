@@ -326,3 +326,4 @@ Even so, a metric that passes here has shown that it can recover the construct *
 | `truth.py` | latent retention, and the mapping of text blocks to latent changes |
 | `transforms.py` | nuisance and capture transforms |
 | `generate.py` | `simulate_dataset`, `predict_dataset`, `reference_table` |
+| `export.py` | `balanced_lengths`, `truncate`, `contract_record`, `write_dataset`: a synthetic dataset in the evaluation pipeline's data contract (`evaluation/notebooks/synthetic_dataset.ipynb`) |
