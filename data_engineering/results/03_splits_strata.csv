@@ -1,0 +1,18 @@
+split,family,size_band,streams,states,share of streams,share of states
+test,js_ts,< 10k chars,67,909,0.212,0.191
+test,js_ts,>= 10k chars,12,47,0.038,0.01
+test,python,< 10k chars,181,3243,0.573,0.683
+test,python,>= 10k chars,52,535,0.165,0.113
+test,unknown,< 10k chars,4,15,0.013,0.003
+train,js_ts,< 10k chars,616,7618,0.236,0.234
+train,js_ts,>= 10k chars,103,1443,0.04,0.044
+train,python,< 10k chars,1592,19866,0.611,0.61
+train,python,>= 10k chars,273,3551,0.105,0.109
+train,unknown,< 10k chars,17,55,0.007,0.002
+train,unknown,>= 10k chars,4,9,0.002,0.0
+validation,js_ts,< 10k chars,71,659,0.206,0.145
+validation,js_ts,>= 10k chars,11,67,0.032,0.015
+validation,python,< 10k chars,213,2667,0.619,0.587
+validation,python,>= 10k chars,47,1146,0.137,0.252
+validation,unknown,< 10k chars,1,3,0.003,0.001
+validation,unknown,>= 10k chars,1,1,0.003,0.0
