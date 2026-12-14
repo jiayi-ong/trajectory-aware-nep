@@ -1,0 +1,43 @@
+{
+  "dataset": {
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "a92ada50e1b982601f7c552817195650f8a7d3d8",
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "LOCATIONS_DIR": "data/processed/locations",
+    "MID_EDIT_WINDOW_LINES": 2,
+    "NOTEBOOK": "05_syntax_and_mid_edit",
+    "OUTPUT_DIR": "data/processed/syntax",
+    "PLACEHOLDERS": [
+      "<PRIVATE_PERSON>",
+      "<SECRET>",
+      "<PRIVATE_DATE>",
+      "<KEY>",
+      "<EMAIL>",
+      "<PRIVATE_ADDRESS>",
+      "<ACCOUNT_NUMBER>",
+      "<PRIVATE_URL>",
+      "<PRIVATE_PHONE>",
+      "<PRIVATE_EMAIL>"
+    ],
+    "RESULTS_DIR": "data_engineering/results",
+    "STATES_DIR": "data/processed/states",
+    "locations_git_commit": "81514880764e5246fc5a72bdc5092d482a9a0c7c",
+    "states_git_commit": "e873b4f606aa856f12cc3a2d3a922c47c0b27867"
+  },
+  "timestamp_utc": "2026-12-14T07:56:02.228141+00:00"
+}
