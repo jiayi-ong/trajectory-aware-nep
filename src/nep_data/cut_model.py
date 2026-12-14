@@ -18,8 +18,8 @@ from scipy.special import expit
 
 from nep_traj_analysis.discrimination import predict_logistic
 
-__all__ = ["average_precision", "fit_ridge_logistic", "grouped_folds", "log_loss", "nested_predictions",
-           "out_of_fold_predictions", "rate_threshold", "standardize"]
+__all__ = ["average_precision", "fit_ridge_logistic", "fit_tree", "grouped_folds", "log_loss", "nested_predictions",
+           "out_of_fold_predictions", "predict_tree", "rate_threshold", "standardize"]
 
 MAX_ITERATIONS = 100
 STEP_TOLERANCE = 1e-10
@@ -197,3 +197,65 @@ def nested_predictions(x: np.ndarray, y: np.ndarray, groups: np.ndarray, lambdas
         train, test = standardize(x[~held_out], x[held_out])
         predictions[held_out] = predict_logistic(fit_ridge_logistic(train, y[~held_out], lam), test)
     return predictions, chosen
+
+
+def _gini(positives: float, n: float) -> float:
+    """Gini impurity of a node with `positives` of `n` rows positive, times n (so children can be added)."""
+    if n == 0:
+        return 0.0
+    q = positives / n
+    return n * 2 * q * (1 - q)
+
+
+def fit_tree(x: np.ndarray, y: np.ndarray, depth: int, min_leaf: int) -> dict:
+    """Fits a binary classification tree (CART with Gini impurity) to a fixed depth.
+
+    The tree is only fitted when the adopted logistic rung is miscalibrated along a feature (protocol DR-08's
+    trigger). At each node every feature and every split between two distinct values is tried; the split that
+    lowers the summed Gini impurity most is kept, if both children hold at least `min_leaf` rows. A leaf predicts
+    the smoothed rate (positives + 1) / (rows + 2), so no score is exactly 0 or 1.
+
+    Args:
+        x: Features, shape (n, k).
+        y: Labels, 0 or 1.
+        depth: The largest number of splits from the root to a leaf.
+        min_leaf: The fewest rows a leaf may hold.
+
+    Returns:
+        A nested dict: a leaf {"n", "p"}, or a split {"n", "p", "feature", "threshold", "left", "right"} where
+        rows with x[feature] <= threshold go left.
+    """
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    node = {"n": len(y), "p": (y.sum() + 1) / (len(y) + 2)}
+    if depth == 0 or len(y) < 2 * min_leaf or y.min() == y.max():
+        return node
+    best, parent = None, _gini(y.sum(), len(y))
+    for feature in range(x.shape[1]):
+        order = np.argsort(x[:, feature], kind="stable")
+        values, labels = x[order, feature], y[order]
+        positives_left = np.cumsum(labels)
+        for i in range(min_leaf - 1, len(y) - min_leaf):
+            if values[i] == values[i + 1]:
+                continue
+            n_left = i + 1
+            impurity = _gini(positives_left[i], n_left) + _gini(y.sum() - positives_left[i], len(y) - n_left)
+            if impurity < parent - 1e-12 and (best is None or impurity < best[0]):
+                best = (impurity, feature, (values[i] + values[i + 1]) / 2)
+    if best is None:
+        return node
+    _, feature, threshold = best
+    left = x[:, feature] <= threshold
+    return {**node, "feature": feature, "threshold": threshold,
+            "left": fit_tree(x[left], y[left], depth - 1, min_leaf),
+            "right": fit_tree(x[~left], y[~left], depth - 1, min_leaf)}
+
+
+def predict_tree(tree: dict, x: np.ndarray) -> np.ndarray:
+    """The leaf probability of each row of x under a tree from fit_tree."""
+    out = np.empty(len(x))
+    for i, row in enumerate(np.asarray(x, dtype=float)):
+        node = tree
+        while "feature" in node:
+            node = node["left"] if row[node["feature"]] <= node["threshold"] else node["right"]
+        out[i] = node["p"]
+    return out

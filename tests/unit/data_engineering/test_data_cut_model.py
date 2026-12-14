@@ -103,3 +103,28 @@ def test_out_of_fold_predictions_never_see_their_own_group():
     folds = grouped_folds(groups, n_folds=5, seed=0)
     predictions = out_of_fold_predictions(x, y, folds, lam=1e-3)
     assert np.all(np.abs(predictions - y) > 0.2)
+
+
+def test_a_tree_finds_a_clean_split():
+    from nep_data.cut_model import fit_tree, predict_tree
+    x = np.array([[0.1], [0.2], [0.3], [0.4], [0.6], [0.7], [0.8], [0.9]])
+    y = np.array([0, 0, 0, 0, 1, 1, 1, 1], dtype=float)
+    tree = fit_tree(x, y, depth=1, min_leaf=2)
+    p = predict_tree(tree, np.array([[0.15], [0.85]]))
+    assert p[0] < 0.25 and p[1] > 0.75
+
+
+def test_a_tree_of_depth_zero_predicts_the_smoothed_base_rate():
+    from nep_data.cut_model import fit_tree, predict_tree
+    x, y = np.zeros((10, 1)), np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], dtype=float)
+    assert predict_tree(fit_tree(x, y, depth=0, min_leaf=1), x[:1])[0] == pytest.approx((2 + 1) / (10 + 2))
+
+
+def test_a_tree_never_makes_a_leaf_smaller_than_min_leaf():
+    from nep_data.cut_model import fit_tree
+    x = np.arange(10, dtype=float)[:, None]
+    y = np.array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=float)  # the best split would isolate row 0
+    tree = fit_tree(x, y, depth=3, min_leaf=3)
+    def leaf_sizes(node: dict) -> list[int]:
+        return [node["n"]] if "feature" not in node else leaf_sizes(node["left"]) + leaf_sizes(node["right"])
+    assert min(leaf_sizes(tree)) >= 3
