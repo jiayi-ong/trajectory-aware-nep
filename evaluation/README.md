@@ -176,7 +176,7 @@ Details of the settings:
 - **Metrics.** Part 4 (descriptive) covers the metrics in `CONVENTIONAL + NOVEL`. To see a metric there, add its name to one of the lists. Metrics whose direction is descriptive are shown but never ranked or tested.
 - **Holm family.** The family `F` is every (pair, metric) test that has a defined p-value. Tests that are unavailable are reported, count as not resolved and are not in `F`.
 - **Bootstrap resolution.** With `N_REPLICATES = 2000`, the smallest non-zero bootstrap p-value is `2 / N_REPLICATES`. Part 6 prints `|F|`, `ALPHA/|F|` and `2 / N_REPLICATES`, and warns when `ALPHA/|F| < 20/N_REPLICATES`. The warning suggests `N_REPLICATES >= 20 * |F| / ALPHA`.
-- **Colab.** The analysis notebook has no Colab setup cell. To run it on Colab, clone the repository, run `pip install -e .`, and `%cd` into the clone before running the notebook. The notebook finds the repository by walking up from the current folder to the first `pyproject.toml`.
+- **Colab.** Open `analysis_v1.ipynb` on Colab, review its settings and run it. A setup cell mounts Drive, clones `BRANCH` and installs the package. On Colab, `SCORED_ROOT` is `COLAB_DRIVE_ROOT/scored`, read straight from Drive, so nothing is downloaded. The results go to `COLAB_DRIVE_ROOT/analyses/<ANALYSIS_ID>/`, and `ANALYSIS_ID` defaults to the UTC time of the execution, so every execution writes a new folder. To commit such an analysis, download that folder and the executed notebook, saved as `analysis.ipynb`, into `evaluation/analyses/<ANALYSIS_ID>/`.
 
 The statistics are explained, with worked examples, in `methods/paired_tests.md`, `methods/ranking_flips.md` and `methods/power_and_mde.md`.
 
@@ -258,4 +258,4 @@ Steps:
    - `max_input_tokens: 4096` and `max_new_tokens: 1024`.
 4. Run `inference.ipynb` with `DATASET_ROOT = DRIVE_ROOT / "datasets/synthetic_sim/1"`. For a model-against-model pair, run a second condition too, for example `context_cap: 1`.
 5. Score each run with `configs/scoring/example.yaml`, and the schedule once with `configs/scoring/no_change.yaml`.
-6. Run the analysis in a folder under `outputs/`, not under `evaluation/analyses/`, so synthetic results stay out of the committed record.
+6. Run the analysis in a folder under `outputs/`, or on Colab, where it writes to Drive. Not under `evaluation/analyses/`, so synthetic results stay out of the committed record.
