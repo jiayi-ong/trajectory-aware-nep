@@ -13,12 +13,17 @@ follows the guiding principles of [`docs/data-engineering.md`](../docs/data-engi
 written down before its data was seen, in [`protocol.md`](protocol.md): the measurement contract, the construction
 rules, and one decision record per notebook.
 
+![Split unit, developer, stream and state; sessions and segments as two independent partitions of one stream](figures/01_unit_hierarchy.svg)
+
+*Figure: the units the suite builds on. Notebook 01 builds streams, states and steps; notebook 04 builds sessions, and notebook 09 builds segments.*
+
 ## Layout
 
 | Location | Contents |
 |---|---|
 | `protocol.md` | The rules: the measurement contract, the construction rules T/A/W/R/V and decision records DR-01 to DR-12. |
 | `notebooks/` | `NN_<topic>.ipynb`: the suite, run in order, one step per cell, committed with outputs. |
+| `figures/` | Concept diagrams embedded in the notebooks: methods, not results. |
 | `findings/` | `NN_<topic>.md`: the written findings of each notebook (Question, Data read, Observations, Interpretation, Implications). |
 | `results/` | `NN_<topic>_<table>.csv`: aggregate tables, and `NN_<topic>_provenance.json` with the settings and git commit of the run. |
 | `configs/` | `clean_streams.yaml`, the settings of notebook 01. The other notebooks keep their settings in their first cell. |
@@ -31,6 +36,10 @@ Naming and the commit rules are the same as in [`eda/README.md`](../eda/README.m
 - row-level tables go to `data/processed/<topic>/` (gitignored), each with a `provenance.json`.
 
 ## The suite
+
+![The twelve notebooks in run order; 06 to 12 depend on the teacher's labels](figures/00_suite_map.svg)
+
+*Figure: the run order, and which notebooks re-run when the production labels arrive.*
 
 | # | Notebook | What it builds | Depends on labels |
 |---|---|---|---|

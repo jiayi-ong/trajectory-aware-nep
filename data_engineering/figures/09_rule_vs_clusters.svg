@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 350" width="820" height="350" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="350" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <style>.b{fill:#f6f8fa;stroke:#d0d7de}.lab{font-size:12px;fill:#57606a}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Clusters replace the rule only if they qualify and differ from it.</text>
+
+  <!-- Pipeline -->
+  <rect class="b" x="20" y="54" width="170" height="40" rx="6"/><text x="34" y="79">segment descriptors</text>
+  <rect class="b" x="220" y="54" width="150" height="40" rx="6"/><text x="234" y="79">percentile ranks</text>
+  <rect class="b" x="400" y="54" width="130" height="40" rx="6"/><text x="414" y="79">Gower distance</text>
+  <rect class="b" x="560" y="54" width="240" height="40" rx="6"/><text x="574" y="79">PAM for each K = 2 … 8</text>
+  <g stroke="#8c959f" stroke-width="1.5" marker-end="url(#arr)"><line x1="190" y1="74" x2="214" y2="74"/><line x1="370" y1="74" x2="394" y2="74"/><line x1="530" y1="74" x2="554" y2="74"/></g>
+  <g class="lab"><text x="20" y="112">train segments, primary variant</text><text x="220" y="112">flags stay 0/1</text></g>
+
+  <!-- Qualify, then differ -->
+  <rect class="b" x="540" y="134" width="260" height="56" rx="6"/>
+  <text x="552" y="156" font-weight="600">Does some K pass all four tests?</text>
+  <text x="552" y="176" class="lab">separation · size · structure · stability</text>
+  <rect class="b" x="540" y="220" width="260" height="56" rx="6"/>
+  <text x="552" y="242" font-weight="600">Does the best K match the rule?</text>
+  <text x="552" y="262" class="lab">on ≥ 90 % of train segments</text>
+
+  <rect x="300" y="144" width="170" height="36" rx="18" fill="#fde2ec" stroke="#e64980"/><text x="385" y="167" text-anchor="middle" font-weight="600">rule strata (§3)</text>
+  <rect x="300" y="230" width="170" height="36" rx="18" fill="#fde2ec" stroke="#e64980"/><text x="385" y="253" text-anchor="middle" font-weight="600">rule strata (§3)</text>
+  <rect x="540" y="300" width="260" height="40" rx="20" fill="#fbe3e3" stroke="#9b1c1c"/><text x="670" y="325" text-anchor="middle" font-weight="600">clusters, named by their medoids</text>
+
+  <g stroke="#8c959f" stroke-width="1.5" marker-end="url(#arr)">
+    <line x1="680" y1="94" x2="680" y2="128"/>
+    <line x1="540" y1="162" x2="476" y2="162"/><line x1="670" y1="190" x2="670" y2="214"/>
+    <line x1="540" y1="248" x2="476" y2="248"/><line x1="670" y1="276" x2="670" y2="294"/>
+  </g>
+  <g class="lab"><text x="500" y="154">no</text><text x="678" y="207">yes</text><text x="500" y="240">yes</text><text x="678" y="290">no</text></g>
+
+  <text x="528" y="325" class="lab" text-anchor="end">the rule then stays as a sensitivity</text>
+</svg>
