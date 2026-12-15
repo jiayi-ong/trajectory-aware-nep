@@ -66,7 +66,8 @@ tracking the relevant edit. Observed losses stay losses, and unsupported outcome
   - raw captures spanned;
   - distinct states spanned;
   - elapsed seconds;
-  - cumulative step line work $u_h = \sum_{\ell=1}^{h} d(y_{\ell-1}, y_\ell)$, the metric-10 progress (`nep_eval.diffs.line_work`);
+  - cumulative step line work $u_h = d(x, y_1) + \sum_{\ell=2}^{h} d(y_{\ell-1}, y_\ell)$, the metric-10 progress
+    (`nep_eval.diffs.line_work`), where x is the anchor and y₁ … y_h are the distinct states after it;
   - net line work $d(x, y_h)$;
   - dropped capture defects bridged;
   - ties of unknown order on the path.

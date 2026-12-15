@@ -1,10 +1,10 @@
 """The evaluation manifest: window exposure, follow-up status and anchor weights (protocol rules A, W and DR-10).
 
-An anchor is a distinct state x = y_0 of a stream. Its window of h steps runs along the next h distinct states
+An anchor is a distinct state x of a stream. Its window of h steps runs along the next h distinct states
 y_1, ..., y_h. For each window, the manifest records the exposure that was actually observed, on several clocks
 that are not interchangeable, and whether the observations support follow-up to y_h.
 
-Follow-up status is decided by the first event along the path y_0 -> y_h:
+Follow-up status is decided by the first event along the path x -> y_1 -> ... -> y_h:
 - a continuity `ends` step (the teacher says the next state is a different file) leaves the outcome unresolved;
 - an `uncertain` step does too under the primary policy, and is read as continuing under the alternative one;
 - a stream that ends before y_h censors the window.
