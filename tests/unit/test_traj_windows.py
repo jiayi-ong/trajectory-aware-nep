@@ -45,12 +45,40 @@ def test_cut_windows_blocks_context_and_minimum() -> None:
 def test_draw_windows_is_seeded_and_capped_per_stratum() -> None:
     windows = pd.DataFrame({"window_id": [f"w{i:02d}" for i in range(12)],
                             "stratum": ["a"] * 8 + ["b"] * 4, "eligible": [True] * 11 + [False]})
-    first = draw_windows(windows, seed=3, per_stratum=5)
-    again = draw_windows(windows.sample(frac=1, random_state=0), seed=3, per_stratum=5).sort_values("window_id")
+    first = draw_windows(windows, seed=3, per_stratum=5, per_developer=None)
+    again = draw_windows(windows.sample(frac=1, random_state=0), seed=3, per_stratum=5,
+                         per_developer=None).sort_values("window_id")
     assert first["sampled"].tolist() == again["sampled"].tolist()  # the row order does not matter
     assert first.groupby("stratum")["sampled"].sum().to_dict() == {"a": 5, "b": 3}
     assert first.loc[first["stratum"] == "a", "inclusion_prob"].eq(5 / 8).all()
     assert pd.isna(first.loc[11, "inclusion_prob"]) and not first.loc[11, "sampled"]
+
+
+def busy_pool() -> pd.DataFrame:
+    """Two strata of 30 windows each: developer d0 has 40 of the 60 windows, and d1 to d10 have 2 each."""
+    developers = ["d0"] * 40 + [f"d{i}" for i in range(1, 11) for _ in range(2)]
+    return pd.DataFrame({"window_id": [f"w{i:02d}" for i in range(60)], "developer": developers,
+                         "stratum": ["a", "b"] * 30, "eligible": True})
+
+
+def test_draw_windows_limits_the_windows_of_one_developer() -> None:
+    drawn = draw_windows(busy_pool(), seed=3, per_stratum=8, per_developer=3)
+    sampled = drawn[drawn["sampled"]]
+    assert len(sampled) == 16 and sampled["developer"].value_counts().max() <= 3
+    again = draw_windows(busy_pool().sample(frac=1, random_state=0), seed=3, per_stratum=8, per_developer=3)
+    assert set(again.loc[again["sampled"], "window_id"]) == set(sampled["window_id"])
+
+
+def test_the_limit_per_developer_keeps_the_weights_unbiased() -> None:
+    # With weights 1 / inclusion_prob, the drawn windows must stand for the whole pool: 60 windows, 40 of them d0's.
+    totals, busy = [], []
+    for seed in range(600):
+        drawn = draw_windows(busy_pool(), seed=seed, per_stratum=8, per_developer=3)
+        weight = 1 / drawn.loc[drawn["sampled"], "inclusion_prob"]
+        totals.append(weight.sum())
+        busy.append(weight[drawn.loc[drawn["sampled"], "developer"] == "d0"].sum())
+    assert sum(totals) / 600 == pytest.approx(60, rel=0.05)
+    assert sum(busy) / 600 == pytest.approx(40, rel=0.08)
 
 
 def test_step_facts() -> None:

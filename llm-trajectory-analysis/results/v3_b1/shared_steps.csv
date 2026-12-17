@@ -1,0 +1,16 @@
+labeller_a,labeller_b,shared steps
+run_0007,L1,85
+run_0007,L2,84
+run_0007,L3,85
+run_0007,L4,84
+run_0007,L5,85
+L1,L2,28
+L1,L3,40
+L1,L4,41
+L1,L5,61
+L2,L3,48
+L2,L4,49
+L2,L5,43
+L3,L4,47
+L3,L5,35
+L4,L5,31

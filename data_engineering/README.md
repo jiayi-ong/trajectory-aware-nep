@@ -44,7 +44,7 @@ It writes `snapshots`, `events`, `streams`, `states`, `steps` and `developer_clu
 - Rows with `is_context` true are context steps; their labels are kept apart.
 - From `trajectory_v3` on, `cut` says whether a step ends one segment and starts the next. A segment is one objective: `cut` is `yes` at a new objective or a different file, `no` when neither, and `unclear` otherwise. An `unclear` cut leaves the join of two segments unresolved; how to resolve it is this pipeline's decision.
 
-**Reserved developers.** The LLM labelling pilots draw windows only from reserved developers (`outputs/llm-trajectory-analysis/<run_id>/reserved_developers.csv`, see [`llm-trajectory-analysis/README.md`](../llm-trajectory-analysis/README.md#window-labelling-trajectory_v2-and-trajectory_v3)). Keep them, with their content clusters, out of the test split.
+**Reserved developers.** The LLM labelling pilots draw windows only from reserved developers (`outputs/llm-trajectory-analysis/<run_id>/reserved_developers.csv`, see [`llm-trajectory-analysis/README.md`](../llm-trajectory-analysis/README.md#step-1-the-llm-run)). Keep them, with their content clusters, out of the test split.
 
 ## Locations
 

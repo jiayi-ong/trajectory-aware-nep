@@ -1,9 +1,9 @@
-"""End-to-end test of human labelling on a synthetic trajectory_v3 run, with a fake Claude client.
+"""End-to-end test of a label batch on a synthetic trajectory_v3 run, with a fake Claude client.
 
-The steps are those of notebooks/human_sheet.ipynb and notebooks/human_review.ipynb: frame and draw, rebuild the
-windows against their saved prompts, render the page, read three labellers' exports, apply a rule, and complete the
-run's labels. The run is the one of test_traj_windows_pipeline: 4 windows whose answers are "unclear" at T1, "yes"
-at T2 and "no" elsewhere; the second window of stream 2 starts with 2 context steps.
+The steps are those of the notebooks label_1_sheets, label_2_collect and label_3_reconcile: draw and assign, rebuild
+the windows against their saved prompts, render one page per person, read the exports, reconcile, and write the files
+that data engineering reads. The run is the one of test_traj_windows_pipeline: 4 windows whose answers are "unclear"
+at T1, "yes" at T2 and "no" elsewhere; the second window of stream 2 starts with 2 context steps.
 """
 import json
 import re
@@ -11,94 +11,103 @@ from pathlib import Path
 
 import pandas as pd
 
-from nep_traj_analysis.human.consensus import ConsensusRule, apply_rules, final_labels
-from nep_traj_analysis.human.draw import KEY_COLUMNS, draw_items, step_frame
+from nep_traj_analysis.human.assign import assign_items, items_by_labeller
+from nep_traj_analysis.human.collect import all_labels
+from nep_traj_analysis.human.draw import draw_items, step_frame
 from nep_traj_analysis.human.responses import FORMAT, read_responses
 from nep_traj_analysis.human.sheet import (form_fields, labelling_rules, make_sheet_id, render_sheet, window_inputs,
                                            window_view)
 from nep_traj_analysis.prompts import load_prompt
-from nep_traj_analysis.run_files import read_csv
+from nep_traj_analysis.reconcile.agreement import krippendorff_alpha, vote_counts
+from nep_traj_analysis.reconcile.export import de_tables
+from nep_traj_analysis.reconcile.rules import CONTESTED, PEOPLE, TOO_FEW, WITH_LLM, ReconcileConfig, reconcile
+from nep_traj_analysis.run_files import read_csv, write_csv
+from nep_traj_analysis.windows.answers_v3 import cut_label
 from nep_traj_analysis.windows.render import render_window
 from nep_traj_analysis.windows.stages import run_annotate, run_prepare, window_paths
 from test_traj_windows_pipeline import CONFIG_V3, answer_v3, make_config
 from traj_helpers import FakeClient
 
-RULE = ConsensusRule("majority", 1, True, False, ["high", "medium", "low", "unknown"])
+RUN = "test_v3"
+SHARES = {RUN: 1.0, "L1": 1.0, "L2": 1.0, "L3": 1.0}
 
 
-def write_export(folder: Path, sheet_id: str, labeller: str, fields: list[str], rows: list[dict]) -> None:
-    data = {"format": FORMAT, "sheet_id": sheet_id, "labeller": labeller, "exported_utc": "2026-12-14T10:00:00Z",
-            "fields": fields, "items": rows}
-    (folder / f"labels_{sheet_id}_{labeller}.json").write_text(json.dumps(data), encoding="utf-8")
-
-
-def test_a_sheet_from_a_run_to_its_final_labels(tmp_path: Path) -> None:
-    config = make_config(tmp_path, CONFIG_V3, run_id="test_v3", exclude_runs=[])
+def test_a_batch_from_a_run_to_the_labels_for_data_engineering(tmp_path: Path) -> None:
+    config = make_config(tmp_path, CONFIG_V3, run_id=RUN, exclude_runs=[])
     run_prepare(config)
     run_annotate(config, client=FakeClient(answer_v3))
     raw = window_paths(config).raw_dir
-    labels = read_csv(raw / "labels.csv").astype({"t": int})
+    llm = read_csv(raw / "labels.csv").astype({"t": int})
     spec = load_prompt("trajectory_v3")
     fields = form_fields(spec.schema)
     names = [f["name"] for f in fields]
 
-    # The sheet: every "yes" and "unclear" step and three "no" steps, any number per window.
-    frame = step_frame({"test_v3": labels}, "intent_change")
-    assert frame["stratum"].value_counts().to_dict() == {"no": 20, "yes": 3, "unclear": 3}  # 2 context steps left out
-    items = draw_items(frame, {"yes": "all", "unclear": "all", "no": 3}, None, seed=5)
-    assert len(items) == 9
+    # Notebook 1: the whole run is drawn (context steps are left out), and everyone labels all of it.
+    windows = read_csv(raw / "windows.csv")
+    items = draw_items(step_frame({RUN: llm}), windows, min_steps=26, seed=5)
+    assert len(items) == 26 and items["window_id"].nunique() == 4
+    assignment = assign_items(items, SHARES, 4, "whole_windows", seed=5)
+    own = {code: ids for code, ids in items_by_labeller(assignment).items() if code != RUN}
 
-    windows = read_csv(raw / "windows.csv").set_index("window_id")
-    shown = read_csv(raw / "steps.csv").astype({"t": int})
+    shown, by_id = read_csv(raw / "steps.csv").astype({"t": int}), windows.set_index("window_id")
     states = pd.read_parquet(tmp_path / "clean" / "states.parquet")
     views, neutral = {}, {}
-    for i, window_id in enumerate(dict.fromkeys(items["window_id"]), start=1):
-        window = windows.loc[window_id]
+    for i, window_id in enumerate(items["window_id"].unique(), start=1):
+        window = by_id.loc[window_id]
         texts_by_pos = states[states["stream_id"] == int(window["stream_id"])].set_index("pos")["text"]
         texts, step_views = window_inputs(texts_by_pos, int(window["first_pos"]), int(window["last_pos"]),
                                           shown[shown["window_id"] == window_id])
         assert render_window(spec, texts, step_views) == (raw / "prompts" / f"{window_id}.txt").read_bytes().decode()
         neutral[window_id] = f"W{i:02d}"
-        views[neutral[window_id]] = window_view(texts, step_views, items.loc[items["window_id"] == window_id, "t"].tolist())
-    key = items[KEY_COLUMNS]
-    sheet_id = make_sheet_id("test", key.to_csv(index=False, lineterminator="\n"), spec.sha256)
-    page_items = [{"item_id": r["item_id"], "window": neutral[r["window_id"]], "target": int(r["t"])}
-                  for r in items.to_dict("records")]
-    page = render_sheet(sheet_id, fields, views, page_items, labelling_rules(spec.system))
-    payload = re.search(r'<script type="application/json" id="sheet-data">(.*?)</script>', page, re.S).group(1)
-    data = json.loads(payload)
-    assert data["items"] == page_items and set(data["windows"]) == set(neutral.values())
-    assert not any(window_id in page for window_id in windows.index)  # blind: no window IDs on the page
+        views[neutral[window_id]] = window_view(texts, step_views, items.loc[items["window_id"] == window_id, "t"].tolist(),
+                                                window["family"])
+    sheet_id = make_sheet_id("test", items.to_csv(index=False), spec.sha256, assignment.to_csv(index=False))
+    on_page = {r["item_id"]: {"item_id": r["item_id"], "window": neutral[r["window_id"]], "target": int(r["t"])}
+               for r in items.to_dict("records")}
+    page = render_sheet(sheet_id, "L1", fields, views, [on_page[i] for i in own["L1"]], labelling_rules(spec.system))
+    data = json.loads(re.search(r'id="sheet-data">(.*?)</script>', page, re.S).group(1))
+    assert data["labeller"] == "L1" and [item["item_id"] for item in data["items"]] == own["L1"]
+    assert not any(window_id in page for window_id in by_id.index)   # blind: no window IDs on the page
 
-    # Three labellers give the run's labels, with two exceptions on the first "yes" item: L2 answers "no" there,
-    # and L3 leaves it incomplete. Its intent votes are then a tie, which the majority rule leaves disputed.
-    model = key.merge(labels, on=["window_id", "t"])[["item_id", *names]]
-    first_yes = model.loc[model["intent_change"] == "yes", "item_id"].iloc[0]
+    # L1 and L2 answer, L3 sends nothing. They repeat the LLM's labels, except on the three steps it calls "yes":
+    # a tie that the LLM's vote settles, a step that L2 skips, and a step that people settle against the LLM.
+    model = items[["item_id", "window_id", "t"]].merge(llm, on=["window_id", "t"], validate="one_to_one")
+    tie, skip, against = model.loc[model["intent_change"] == "yes", "item_id"]
     folder = tmp_path / "responses"
     folder.mkdir()
-    for code in ("L1", "L2", "L3"):
-        rows = []
-        for r in model.to_dict("records"):
-            row = {**r, "rules_do_not_settle": False}
-            if code == "L2" and r["item_id"] == first_yes:
+    for code in ("L1", "L2"):
+        rows = [{**{n: r[n] for n in names}, "item_id": r["item_id"], "skipped": False, "rules_do_not_settle": False}
+                for r in model.to_dict("records")]
+        for row in rows:
+            if row["item_id"] == against or (row["item_id"] == tie and code == "L2"):
                 row["intent_change"] = "no"
-            if code == "L3" and r["item_id"] == first_yes:
-                row["confidence"] = ""
-            rows.append(row)
-        write_export(folder, sheet_id, code, names, rows)
-    answers, summary = read_responses(folder, sheet_id, key["item_id"].tolist(), fields)
-    assert summary["complete"].tolist() == [9, 9, 8] and summary["incomplete"].tolist() == [0, 0, 1]
+            if row["item_id"] == skip and code == "L2":
+                row["skipped"] = True
+        export = {"format": FORMAT, "sheet_id": sheet_id, "labeller": code, "fields": names, "items": rows,
+                  "exported_utc": "2026-12-18T10:00:00Z"}
+        (folder / f"{code}.json").write_text(json.dumps(export), encoding="utf-8")
 
-    table = apply_rules(answers, model, names, RULE)
-    intent = table[table["field"] == "intent_change"].set_index("item_id")
-    assert intent.loc[first_yes, ["votes", "status", "vs_model"]].tolist() == ["no 1, yes 1", "disputed",
-                                                                               "no consensus"]
-    assert (intent.drop(index=first_yes)["vs_model"] == "agrees").all()
+    # Notebook 2: one table of every labeller's labels, through a file.
+    answers, summary = read_responses(folder, sheet_id, own, fields)
+    assert summary[["labelled", "skipped", "not answered"]].values.tolist() == [[26, 0, 0], [25, 1, 0], [0, 0, 26]]
+    write_csv(tmp_path / "all_labels.csv",
+              all_labels(items, assignment, {RUN: llm}, answers, names, cut_label, spec.sha256))
 
-    steps = labels.loc[~labels["is_context"].astype(bool), ["window_id", "t", "edit_kind", "file_identity",
-                                                            "intent_change"]]
-    final = final_labels(steps, table, key)
-    assert final["intent_change_source"].value_counts().to_dict() == {"model": 17, "human": 8, "humans disputed": 1}
-    on_sheet = final.merge(key[["item_id", "window_id", "t"]], on=["window_id", "t"]).set_index("item_id")
-    assert on_sheet.loc[first_yes, "intent_change"] == "unclear"
-    assert (final["edit_kind_source"] == "human").sum() == 9
+    # Notebook 3 reads only that file.
+    labels = read_csv(tmp_path / "all_labels.csv")
+    assert len(labels) == 4 * 26
+    rule = ReconcileConfig("human_majority", min_human_votes=2, min_agreement=0.66, min_alpha=0.5, target_labels=20)
+    steps = reconcile(labels, ["cut", "intent_change", "file_identity", "edit_kind"], rule).set_index("item_id")
+    assert steps.loc[tie, ["cut", "outcome"]].tolist() == ["yes", WITH_LLM]
+    assert steps.loc[skip, ["cut", "outcome", "people_skipped"]].tolist() == ["", TOO_FEW, 1]
+    assert steps.loc[against, ["cut", "outcome"]].tolist() == ["no", PEOPLE]
+    assert CONTESTED not in set(steps["outcome"])
+    assert steps["good"].sum() == 26 - 3 - 1                         # 3 settled as "unclear", 1 with too few votes
+    people = labels[(labels["kind"] == "human") & (labels["status"] == "labelled")]
+    assert 0.5 < krippendorff_alpha(vote_counts(people, "cut")) < 1   # one disagreement in 25 shared steps
+
+    out, out_windows = de_tables(steps.reset_index(), "test")
+    assert len(out) == 25 and set(out["window_id"]) == set(out_windows["window_id"])
+    labelled = llm[~llm["is_context"].astype(bool)]
+    joined = out.merge(labelled, on=["source_key", "target_key"], validate="one_to_one")   # the keys DE joins on
+    assert len(joined) == 25 and (joined["cut_x"] != joined["cut_y"]).sum() == 1      # only the step people changed

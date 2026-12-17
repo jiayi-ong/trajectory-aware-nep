@@ -1,0 +1,5 @@
+stratum,windows in the run,windows drawn,steps drawn
+js_ts | < 10k chars,8,2,18
+js_ts | >= 10k chars,8,2,7
+python | < 10k chars,8,2,18
+python | >= 10k chars,8,2,17

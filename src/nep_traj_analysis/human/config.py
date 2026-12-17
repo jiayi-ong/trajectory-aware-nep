@@ -1,85 +1,147 @@
-"""Typed config of one human labelling sheet, and the folders it uses (human labelling design, section 1).
+"""The config of one label batch, and the folders it uses.
 
-A sheet belongs to one or two window-labelling runs over the same windows: a run and its repeat. It has its own
-config, so that a run can have several sheets and the run's own config stays as it was run. The YAML file is loaded
-with nep_eval.config.load_config, which refuses unknown and missing keys. No field has a default.
+One YAML file holds every choice of a batch: its size, its labellers, who labels how much, and how the labels are
+reconciled. It is loaded with nep_eval.config.load_config, which refuses unknown and missing keys. No field has a
+default.
 """
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from nep_eval.config import ConfigError, load_config
+from nep_traj_analysis.human.assign import ASSIGNMENT_RULES
+from nep_traj_analysis.reconcile.rules import RECONCILE_RULES, ReconcileConfig
 from nep_traj_analysis.run_files import resolve
 
-ALL = "all"
 NAME_PATTERN = r"[A-Za-z0-9_-]+"
+CODE_PATTERN = r"[A-Za-z0-9_-]{1,16}"   # a person's code; it is part of file names
 
 
 @dataclass(frozen=True)
-class DrawConfig:
-    """Which labelled steps of the runs go on the sheet.
+class SampleConfig:
+    """How many steps the batch holds.
 
     Attributes:
-        stratify_by: An enum field of the prompt's step schema, such as intent_change. A step's stratum is its label
-            in the one run, or "both <label>" / "runs differ" over two runs.
-        quotas: The number of steps to draw from each stratum, or "all" for every step of the stratum. Strata that
-            are not listed are not drawn.
-        max_per_window: The most steps drawn from one window, or None for no limit. One step per window spreads a
-            small sheet over many histories; "all" needs None, since it cannot honour a limit.
-        seed: Seeds the draw and the order of the items.
+        min_steps: Whole windows are drawn, the same number from each stratum, until the batch has this many steps.
+        seed: Seeds the draw and the numbering of the items.
     """
 
-    stratify_by: str
-    quotas: dict[str, int | str]
-    max_per_window: int | None
+    min_steps: int
     seed: int
 
 
 @dataclass(frozen=True)
-class SheetConfig:
-    """One human labelling sheet.
+class LabellersConfig:
+    """Who labels.
 
     Attributes:
-        sheet_name: Names the sheet's folders and starts its sheet_id; letters, digits, "_" and "-" only.
-        runs: One or two window-labelling runs with the same windows and prompt. The first is the one the human
-            labels score and complete; the second, a repeat, only adds to the strata.
-        output_root: The raw folder of the runs; the sheet's raw folder goes below the first run's.
-        results_root: The results folder of the runs; the sheet's aggregate tables go below the first run's.
-        clean_streams_dir: The clean streams the runs were cut from; the sheet rebuilds its windows from them.
+        llm: Window-labelling runs over the same windows with the same prompt. Their labels already exist.
+        human: One neutral code per person, such as L1.
     """
 
-    sheet_name: str
-    description: str
-    runs: list[str]
-    output_root: str
-    results_root: str
-    clean_streams_dir: str
-    draw: DrawConfig
+    llm: list[str]
+    human: list[str]
+
+    @property
+    def codes(self) -> list[str]:
+        """Every labeller, LLM runs first."""
+        return [*self.llm, *self.human]
 
 
 @dataclass(frozen=True)
-class SheetPaths:
-    """The folders of one sheet.
+class AssignConfig:
+    """Who labels which steps.
 
     Attributes:
-        sheet_dir: The page; give this folder to the labellers.
-        key_dir: The item key and the provenance; keep this folder from the labellers.
-        responses_dir: Where the labellers' exported files are collected by hand.
-        review_dir: Row-level review tables (one row per step); gitignored like the rest of the raw folder.
+        rule: A name in assign.ASSIGNMENT_RULES.
+        llm_share: The share of the batch's steps that each LLM run labels, above 0 and up to 1.
+        human_share: The same for each person, or None if human_steps is set.
+        human_steps: The most steps that each person labels, or None if human_share is set. Exactly one is set.
+        min_labels: Every step gets at least this many labels, LLM runs and people together.
+        seed: Seeds the assignment and each person's order.
+    """
+
+    rule: str
+    llm_share: float
+    human_share: float | None
+    human_steps: int | None
+    min_labels: int
+    seed: int
+
+
+@dataclass(frozen=True)
+class BatchConfig:
+    """One label batch.
+
+    Attributes:
+        batch: Names the batch's folders, and is its run ID in data engineering; letters, digits, "_" and "-" only.
+        description: One line on what the batch is for.
+        output_root: The raw folder of the labelling runs; the batch's raw folder goes beside them.
+        results_root: The results folder of the runs; the batch's aggregate tables go beside theirs.
+        clean_streams_dir: The clean streams the runs were cut from; the sheets rebuild their windows from them.
+    """
+
+    batch: str
+    description: str
+    sample: SampleConfig
+    labellers: LabellersConfig
+    assign: AssignConfig
+    reconcile: ReconcileConfig
+    output_root: str
+    results_root: str
+    clean_streams_dir: str
+
+    def shares(self, n_steps: int) -> dict[str, float]:
+        """Each labeller's share of a batch with n_steps steps."""
+        assign = self.assign
+        human = assign.human_share if assign.human_steps is None else min(1.0, assign.human_steps / n_steps)
+        return {**dict.fromkeys(self.labellers.llm, assign.llm_share), **dict.fromkeys(self.labellers.human, human)}
+
+    @property
+    def most_steps(self) -> int | None:
+        """The most steps that the labellers can cover with min_labels labels each; None if there is no limit.
+
+        S steps need min_labels * S labels. The LLM runs give llm_share * S each, and P people give human_steps each:
+            min_labels * S <= runs * llm_share * S + P * human_steps.
+        Shares grow with the batch, so they set no limit.
+        """
+        from_people = self.assign.min_labels - len(self.labellers.llm) * self.assign.llm_share   # labels per step
+        if self.assign.human_steps is None or from_people <= 0:
+            return None
+        return math.floor(len(self.labellers.human) * self.assign.human_steps / from_people + 1e-9)
+
+
+@dataclass(frozen=True)
+class BatchPaths:
+    """The files of one batch. Everything but results_dir is gitignored.
+
+    Attributes:
+        root: The batch's raw folder.
+        sheets_dir: One page per person; send each person theirs.
+        key_dir: The items, the assignment and the provenance; keep this folder from the people who label.
+        responses_dir: Where the exported files are collected by hand.
+        all_labels: Every labeller's labels in one table: the only file that passes from gathering to reconciling.
+        reconciled: One row per step after the reconciliation.
         results_dir: Aggregate tables, safe to commit.
     """
 
-    sheet_dir: Path
+    root: Path
+    sheets_dir: Path
     key_dir: Path
     responses_dir: Path
-    review_dir: Path
+    all_labels: Path
+    reconciled: Path
     results_dir: Path
 
 
-def load_sheet_config(path: Path) -> SheetConfig:
-    """Loads a sheet config and checks the values the draw depends on.
+def _require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ConfigError(message)
 
-    Whether each stratum name can occur depends on the prompt's options, so that check is draw.check_quotas.
+
+def load_batch_config(path: Path) -> BatchConfig:
+    """Loads a batch config and checks its values.
 
     Args:
         path: The YAML config file.
@@ -88,30 +150,55 @@ def load_sheet_config(path: Path) -> SheetConfig:
         The config.
 
     Raises:
-        ConfigError: If keys are unknown or missing, or a value is out of range.
+        ConfigError: If keys are unknown or missing, a value is out of range, or the settings contradict each other
+            whatever windows are drawn. feasibility.check_batch checks the rest, once the windows are known.
     """
-    config = load_config(path, SheetConfig)
-    if not re.fullmatch(NAME_PATTERN, config.sheet_name):
-        raise ConfigError(f"sheet_name: letters, digits, '_' and '-' only, got {config.sheet_name!r}")
-    if not 1 <= len(config.runs) <= 2 or len(set(config.runs)) != len(config.runs):
-        raise ConfigError(f"runs: one run, or a run and its repeat, got {config.runs}")
-    d = config.draw
-    if not isinstance(d.quotas, dict) or not d.quotas:
-        raise ConfigError("draw.quotas: a mapping from stratum to a number of steps or 'all'")
-    if d.max_per_window is not None and d.max_per_window < 1:
-        raise ConfigError(f"draw.max_per_window: at least 1, or null, got {d.max_per_window}")
-    for stratum, quota in d.quotas.items():
-        if quota == ALL:
-            if d.max_per_window is not None:
-                raise ConfigError(f"draw.quotas[{stratum!r}]: 'all' needs max_per_window null")
-        elif isinstance(quota, bool) or not isinstance(quota, int) or quota < 1:
-            raise ConfigError(f"draw.quotas[{stratum!r}]: a number of at least 1, or 'all', got {quota!r}")
+    config = load_config(path, BatchConfig)
+    who, assign, rec = config.labellers, config.assign, config.reconcile
+    _require(re.fullmatch(NAME_PATTERN, config.batch) is not None,
+             f"batch: letters, digits, '_' and '-' only, got {config.batch!r}")
+    _require(config.sample.min_steps >= 1, f"sample.min_steps: at least 1, got {config.sample.min_steps}")
+    _require(bool(who.llm), "labellers.llm: at least one run; the batch's windows come from it")
+    _require(bool(who.human) and all(isinstance(c, str) and re.fullmatch(CODE_PATTERN, c) for c in who.human),
+             f"labellers.human: codes of 1 to 16 letters, digits, '_' or '-', got {who.human}")
+    _require(len(set(who.codes)) == len(who.codes), f"labellers: a labeller appears twice in {who.codes}")
+
+    _require(assign.rule in ASSIGNMENT_RULES, f"assign.rule: one of {sorted(ASSIGNMENT_RULES)}, got {assign.rule!r}")
+    _require((assign.human_share is None) != (assign.human_steps is None),
+             "assign: set either human_share or human_steps, and the other one to null")
+    for name, share in (("llm_share", assign.llm_share), ("human_share", assign.human_share)):
+        _require(share is None or 0 < share <= 1, f"assign.{name}: above 0 and at most 1, got {share}")
+    _require(assign.human_steps is None or assign.human_steps >= 1,
+             f"assign.human_steps: at least 1, got {assign.human_steps}")
+    _require(1 <= assign.min_labels <= len(who.codes),
+             f"assign.min_labels: from 1 to {len(who.codes)} (every labeller), got {assign.min_labels}")
+    per_person = (assign.min_labels - len(who.llm) * assign.llm_share) / len(who.human)   # share that min_labels needs
+    if assign.human_steps is None:
+        # The labels per step, averaged over the batch, are the sum of the shares, so min_labels cannot be above it.
+        total = sum(config.shares(config.sample.min_steps).values())
+        _require(total >= assign.min_labels - 1e-9,
+                 f"assign: the shares add up to {total:g} labels per step, below min_labels {assign.min_labels}; "
+                 f"this needs a human_share of at least {per_person:g}")
+    elif config.most_steps is not None:
+        _require(config.sample.min_steps <= config.most_steps,
+                 f"assign: {len(who.human)} people with {assign.human_steps} steps each cover at most "
+                 f"{config.most_steps} steps with {assign.min_labels} labels per step, below sample.min_steps "
+                 f"{config.sample.min_steps}; this needs human_steps of at least "
+                 f"{math.ceil(per_person * config.sample.min_steps - 1e-9)}")
+
+    _require(rec.rule in RECONCILE_RULES, f"reconcile.rule: one of {sorted(RECONCILE_RULES)}, got {rec.rule!r}")
+    _require(rec.min_human_votes >= 1, f"reconcile.min_human_votes: at least 1, got {rec.min_human_votes}")
+    _require(assign.min_labels - len(who.llm) >= rec.min_human_votes,
+             f"assign.min_labels {assign.min_labels} can leave a step with {assign.min_labels - len(who.llm)} people "
+             f"beside the LLM, below reconcile.min_human_votes {rec.min_human_votes}; such a step never gets a label")
+    _require(0.5 < rec.min_agreement <= 1,
+             f"reconcile.min_agreement: above 0.5 and at most 1, got {rec.min_agreement}")
     return config
 
 
-def sheet_paths(config: SheetConfig) -> SheetPaths:
-    """The sheet's folders: <output_root>/<first run>/human/<sheet_name>/... and its results folder."""
-    raw = resolve(config.output_root) / config.runs[0] / "human" / config.sheet_name
-    return SheetPaths(sheet_dir=raw / "sheet", key_dir=raw / "key", responses_dir=raw / "responses",
-                      review_dir=raw / "review",
-                      results_dir=resolve(config.results_root) / config.runs[0] / "human" / config.sheet_name)
+def batch_paths(config: BatchConfig) -> BatchPaths:
+    """The batch's files, below <output_root>/<batch>/, and its results folder."""
+    root = resolve(config.output_root) / config.batch
+    return BatchPaths(root=root, sheets_dir=root / "sheets", key_dir=root / "key", responses_dir=root / "responses",
+                      all_labels=root / "all_labels.csv", reconciled=root / "reconciled.csv",
+                      results_dir=resolve(config.results_root) / config.batch)

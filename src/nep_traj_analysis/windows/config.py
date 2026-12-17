@@ -25,6 +25,8 @@ class WindowSamplingConfig:
         min_steps: Windows with fewer labelled steps are not drawn.
         max_prompt_chars: Windows whose rendered prompt is longer are not drawn.
         windows_per_stratum: Windows drawn from each stratum (family x size band), or all of them if fewer.
+        max_windows_per_developer: The most windows of one developer that the run may draw, or None for no limit.
+            A few developers hold many of the windows, so without a limit they fill the sample.
         exclude_runs: Earlier runs whose drawn windows cannot be drawn again (read from their windows.csv under
             output_root), so that a new prompt is measured on windows nobody has read. Empty for none.
     """
@@ -36,6 +38,7 @@ class WindowSamplingConfig:
     min_steps: int
     max_prompt_chars: int
     windows_per_stratum: int
+    max_windows_per_developer: int | None
     exclude_runs: list[str]
 
 
@@ -81,6 +84,8 @@ def load_window_config(path: Path) -> WindowLabelConfig:
         raise ConfigError(f"sampling.context_steps: must be at least 0, got {s.context_steps}")
     if s.windows_per_stratum < 1:
         raise ConfigError(f"sampling.windows_per_stratum: must be at least 1, got {s.windows_per_stratum}")
+    if s.max_windows_per_developer is not None and s.max_windows_per_developer < 1:
+        raise ConfigError(f"sampling.max_windows_per_developer: at least 1, or null, got {s.max_windows_per_developer}")
     if config.llm.concurrency < 1:
         raise ConfigError(f"llm.concurrency: must be at least 1, got {config.llm.concurrency}")
     if config.llm.effort not in EFFORTS:

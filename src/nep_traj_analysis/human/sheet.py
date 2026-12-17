@@ -1,5 +1,5 @@
-"""Builds a blind labelling sheet: one self-contained HTML page on which a person labels chosen steps of windows
-(human labelling design, section 3).
+"""Builds the blind labelling sheets: one self-contained HTML page per person, on which they label their steps (label
+batch design, section 4).
 
 The page follows from the prompt version; nothing in it is written for one version:
 - **Input.** Each window is shown as the prompt shows it: S0 in full, then every step's facts lines and diff, built
@@ -8,12 +8,19 @@ The page follows from the prompt version; nothing in it is written for one versi
 - **One addition.** For each step to label, the page also shows the full file before and after it, with the changed
   lines marked. The prompt asks the model to rebuild intermediate states from S0 and the diffs; a person cannot do
   that by eye. The states follow from the same input, so they add no information.
+- **Language.** Each window is tagged with its stream's language family (Python, JavaScript / TypeScript or
+  unknown), so that a labeller knows which language they read before reading it. The family is the clean streams'
+  vote over the stream's snapshots (decision D10), the same value that stratified the window draw. The prompt does not
+  state it, but the model reads the same code, so the tag only names what the code already shows.
 - **Rules.** The prompt's system text before its Output section, word for word.
-- **Form.** One fixed choice per enum field of the prompt's step schema, with the schema's options, plus one checkbox:
-  the written rules do not settle this step. There is no free text, so every answer can be read by a program.
+- **Form.** One fixed choice per enum field of the prompt's step schema, with the schema's options, plus two
+  checkboxes: skip this step, and the written rules do not settle this step. There is no free text, so every answer
+  can be read by a program.
+- **One person.** The page carries the person's code and holds only their windows, in their own order. Every page of a
+  batch exports the same format with the same item IDs, so the exports can be put together.
 
 The page holds no label of any run, no strata and no window IDs: windows get neutral IDs (W01, ...) and items get
-item IDs (H01, ...). The key that maps them back is written apart from the page.
+item IDs (H001, ...). The key that maps them back is written apart from the pages.
 """
 import difflib
 import hashlib
@@ -28,6 +35,8 @@ from nep_eval.diffs import split_lines, unified_diff_text
 from nep_traj_analysis.windows.render import StepView, step_facts
 
 TEMPLATE = Path(__file__).with_name("sheet_template.html")
+# The clean streams' language families (decision D10), as the page names them.
+LANGUAGE_NAMES = {"python": "Python", "js_ts": "JavaScript / TypeScript", "unknown": "unknown language"}
 JSON_SENTENCE = 'Reply with a single JSON object that has the fields listed under "Output", and nothing else.\n'
 
 
@@ -90,7 +99,7 @@ def changed_lines(before: str, after: str) -> tuple[list[int], list[int]]:
     return removed, added
 
 
-def window_view(texts: list[str], views: list[StepView], targets: list[int]) -> dict:
+def window_view(texts: list[str], views: list[StepView], targets: list[int], family: str) -> dict:
     """What the page holds for one window: the window as the prompt shows it, and the states around its targets.
 
     A window is stored once however many of its steps are items, and only the states its targets need are kept.
@@ -99,12 +108,14 @@ def window_view(texts: list[str], views: list[StepView], targets: list[int]) -> 
         texts: The window's states S0 .. Sn, in order.
         views: The window's steps T1 .. Tn, in order.
         targets: The steps t to label (1 for T1).
+        family: The window's language family, from the run's windows.csv: a key of LANGUAGE_NAMES.
 
     Returns:
         A dict for the page. A step's diff is "" when the two states are identical. "states" and "marks" are keyed by
-        the state number and the step number, as text.
+        the state number and the step number, as text. "language" is the family's name on the page.
     """
     assert targets and all(1 <= t <= len(views) for t in targets), "every target must be a step of the window"
+    assert family in LANGUAGE_NAMES, f"unknown language family {family!r}; known: {sorted(LANGUAGE_NAMES)}"
     steps = [{"t": i, "facts": step_facts(i, view), "diff": unified_diff_text(a, b)}
              for i, (a, b, view) in enumerate(zip(texts, texts[1:], views), start=1)]
     marks = {}
@@ -112,7 +123,7 @@ def window_view(texts: list[str], views: list[StepView], targets: list[int]) -> 
         removed, added = changed_lines(texts[t - 1], texts[t])
         marks[str(t)] = {"removed": removed, "added": added}
     needed = sorted({i for t in targets for i in (t - 1, t)})
-    return {"n_steps": len(views), "s0": texts[0], "steps": steps,
+    return {"n_steps": len(views), "language": LANGUAGE_NAMES[family], "s0": texts[0], "steps": steps,
             "states": {str(i): texts[i] for i in needed}, "marks": marks}
 
 
@@ -197,25 +208,33 @@ def markdown_html(text: str) -> str:
     return "\n".join(out)
 
 
-def make_sheet_id(sheet_name: str, key_csv: str, prompt_sha: str) -> str:
-    """Names one build of a sheet: the sheet name and a hash of its items and its prompt.
+def make_sheet_id(batch: str, key_csv: str, prompt_sha: str, assignment_csv: str) -> str:
+    """Names one build of a batch's sheets: the batch name and a hash of its items, its prompt and its assignment.
 
-    The page stores labels and names its exports after the sheet_id, and the review reads only exports with the
-    same sheet_id. Any change to the items or the prompt gives a new sheet_id. The hash does not reveal the windows.
-    """
-    digest = hashlib.sha256((key_csv + "\0" + prompt_sha).encode("utf-8")).hexdigest()
-    return f"{sheet_name}-{digest[:8]}"
-
-
-def render_sheet(sheet_id: str, fields: list[dict], windows: dict[str, dict], items: list[dict],
-                 rules_markdown: str) -> str:
-    """Fills the page template. The page holds no timestamp, so the same input gives the same bytes.
+    The pages store labels and name their exports after the sheet_id, and only exports with the same sheet_id are read
+    back. Any change to the items, the prompt or the assignment gives a new sheet_id, so labels made under one
+    assignment are never read as answers to another. The hash does not reveal the windows.
 
     Args:
-        sheet_id: From make_sheet_id.
+        batch: The config's batch name.
+        key_csv: The text of key/items.csv.
+        prompt_sha: The hash of the runs' prompt.
+        assignment_csv: The text of key/assignment.csv.
+    """
+    digest = hashlib.sha256("\0".join([key_csv, prompt_sha, assignment_csv]).encode("utf-8")).hexdigest()
+    return f"{batch}-{digest[:8]}"
+
+
+def render_sheet(sheet_id: str, labeller: str, fields: list[dict], windows: dict[str, dict], items: list[dict],
+                 rules_markdown: str) -> str:
+    """Fills the page template for one person. The page holds no timestamp, so the same input gives the same bytes.
+
+    Args:
+        sheet_id: From make_sheet_id; the same for every page of a batch.
+        labeller: The person's code.
         fields: From form_fields.
-        windows: window_view dicts, by neutral window ID (W01, ...).
-        items: {"item_id", "window", "target"} dicts, in the order the page lists them.
+        windows: window_view dicts, by neutral window ID (W01, ...). The page keeps only those its items point to.
+        items: The person's {"item_id", "window", "target"} dicts, in their own order.
         rules_markdown: The rules from labelling_rules.
 
     Returns:
@@ -223,9 +242,11 @@ def render_sheet(sheet_id: str, fields: list[dict], windows: dict[str, dict], it
     """
     assert all(item["window"] in windows and str(item["target"]) in windows[item["window"]]["marks"]
                for item in items), "every item must point to a target of a window"
-    data = {"sheet_id": sheet_id, "fields": fields, "windows": windows, "items": items,
+    own = {item["window"] for item in items}
+    data = {"sheet_id": sheet_id, "labeller": labeller, "fields": fields, "items": items,
+            "windows": {name: window for name, window in windows.items() if name in own},
             "rules_html": markdown_html(rules_markdown)}
-    # "<" is written as <, so no text in the data can close or alter the script element that holds it.
+    # "<" is written as \u003c, so no text in the data can close or alter the script element that holds it.
     payload = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
     template = TEMPLATE.read_text(encoding="utf-8")
     assert template.count("__SHEET_DATA__") == 1, "the template must hold exactly one data placeholder"

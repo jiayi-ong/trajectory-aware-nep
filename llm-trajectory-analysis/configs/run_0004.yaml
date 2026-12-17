@@ -16,6 +16,7 @@ sampling:
   min_steps: 2                  # windows with fewer labelled steps are not drawn
   max_prompt_chars: 120000      # windows with a longer prompt are not drawn
   windows_per_stratum: 6        # family (python, js_ts, unknown) x size band (< 10k, >= 10k chars)
+  max_windows_per_developer: null  # no limit on the windows of one developer
   exclude_runs: []              # earlier runs whose drawn windows are not drawn again
 api_schema: false               # the schema goes in the system prompt; answers are checked locally
 llm:
