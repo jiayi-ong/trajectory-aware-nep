@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from nep_traj_analysis.human.config import CODE_PATTERN
+
 FORMAT = "human_labels_v1"
-CODE_PATTERN = r"[A-Za-z0-9_-]{1,16}"
 FLAG = "rules_do_not_settle"
 
 
@@ -57,8 +58,8 @@ def read_export(path: Path, sheet_id: str, item_ids: list[str],
     return labeller, data.get("exported_utc"), rows
 
 
-def read_responses(folder: Path, sheet_id: str, item_ids: list[str],
-                   fields: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
+def read_responses(folder: Path, sheet_id: str, item_ids: list[str], fields: list[dict],
+                   assignments: dict[str, list[str]] | None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Reads every exported file in the responses folder. Only complete items count as answers.
 
     An item is complete when every field is answered. An item with some fields answered is incomplete; it is
@@ -69,15 +70,19 @@ def read_responses(folder: Path, sheet_id: str, item_ids: list[str],
         sheet_id: The sheet's ID.
         item_ids: The sheet's item IDs.
         fields: The sheet's fields.
+        assignments: Each labeller code's item IDs, from key/assignment.csv, or None for a sheet without an
+            assignment, where every labeller is assigned every item.
 
     Returns:
         The answers: one row per labeller and complete item, with labeller, item_id, one column per field and
         rules_do_not_settle, sorted by labeller and item. And a summary: one row per file, with labeller, file,
-        exported_utc and the numbers of complete, incomplete and empty items.
+        exported_utc, the number of assigned items, and the numbers of those that are complete, incomplete and empty.
 
     Raises:
         FileNotFoundError: If the folder holds no JSON file.
-        ValueError: If a file fails read_export, or two files carry the same labeller code.
+        ValueError: If a file fails read_export, two files carry the same labeller code, or, with assignments, a
+            file's code is not assigned or the file holds an item not assigned to its code. The page exports only a
+            code's own items, so either means the file was not made for this assignment.
     """
     paths = sorted(folder.glob("*.json"))
     if not paths:
@@ -89,11 +94,21 @@ def read_responses(folder: Path, sheet_id: str, item_ids: list[str],
         if labeller in seen:
             raise ValueError(f"labeller {labeller!r} has two files, {seen[labeller]} and {path.name}; keep one")
         seen[labeller] = path.name
+        if assignments is None:
+            assigned = item_ids
+        elif labeller not in assignments:
+            raise ValueError(f"{path.name}: labeller code {labeller!r} is not assigned; codes: {sorted(assignments)}")
+        else:
+            assigned = assignments[labeller]
+            outside = sorted(set(rows["item_id"]) - set(assigned))
+            if outside:
+                raise ValueError(f"{path.name}: items {outside} are not assigned to {labeller!r}")
         answered = (rows[names] != "").sum(axis=1)
         complete = rows[answered == len(names)]
         answers.append(complete.assign(labeller=labeller))
         summary.append({"labeller": labeller, "file": path.name, "exported_utc": exported_utc,
-                        "complete": len(complete), "incomplete": int(((answered > 0) & (answered < len(names))).sum()),
-                        "empty": len(item_ids) - int((answered > 0).sum())})
+                        "assigned": len(assigned), "complete": len(complete),
+                        "incomplete": int(((answered > 0) & (answered < len(names))).sum()),
+                        "empty": len(assigned) - int((answered > 0).sum())})
     table = pd.concat(answers, ignore_index=True)[["labeller", "item_id", *names, FLAG]]
     return table.sort_values(["labeller", "item_id"]).reset_index(drop=True), pd.DataFrame(summary)

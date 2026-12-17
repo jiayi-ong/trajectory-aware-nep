@@ -11,7 +11,7 @@ from nep_traj_analysis.human.draw import check_quotas, draw_items, possible_stra
 
 CONFIG = {
     "sheet_name": "run_x_h1", "description": "test", "runs": ["run_x", "run_y"], "output_root": "out",
-    "results_root": "results", "clean_streams_dir": "clean",
+    "results_root": "results", "clean_streams_dir": "clean", "assign": None,
     "draw": {"stratify_by": "intent_change", "quotas": {"both yes": 2, "runs differ": 1}, "max_per_window": 1,
              "seed": 7},
 }
@@ -149,3 +149,29 @@ def test_item_ids_widen_past_99_items() -> None:
     steps = pd.DataFrame({"window_id": [f"w{i}" for i in range(120)], "t": 1, "stratum": "both no"})
     drawn = draw_items(steps, {"both no": "all"}, None, seed=1)
     assert drawn["item_id"].iloc[0] == "H001" and drawn["item_id"].iloc[-1] == "H120"
+
+
+ASSIGN = {"labellers": ["L1", "L2", "L3", "L4", "L5"], "per_item": 3, "seed": 11}
+
+
+def test_config_without_assignment_needs_the_key(tmp_path: Path) -> None:
+    assert load_sheet_config(write_config(tmp_path)).assign is None
+    raw = {key: value for key, value in CONFIG.items() if key != "assign"}
+    path = tmp_path / "no_assign.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ConfigError, match="assign"):
+        load_sheet_config(path)
+
+
+def test_config_builds_the_assignment(tmp_path: Path) -> None:
+    config = load_sheet_config(write_config(tmp_path, assign=ASSIGN))
+    assert config.assign.labellers == ASSIGN["labellers"] and config.assign.per_item == 3 and config.assign.seed == 11
+
+
+@pytest.mark.parametrize("changes", [
+    {"per_item": 0}, {"per_item": 6}, {"per_item": True}, {"labellers": []}, {"labellers": ["L1", "L1"]},
+    {"labellers": ["Jane Doe"]}, {"seed": "x"}, {"extra": 1},
+])
+def test_config_refuses_bad_assignments(tmp_path: Path, changes: dict) -> None:
+    with pytest.raises(ConfigError, match="assign"):
+        load_sheet_config(write_config(tmp_path, assign={**ASSIGN, **changes}))

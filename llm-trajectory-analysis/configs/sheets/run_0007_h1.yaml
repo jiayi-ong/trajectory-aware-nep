@@ -13,3 +13,5 @@ draw:
   quotas: {both yes: 10, both no: 10, both unclear: 6, runs differ: 4}   # steps per stratum, or "all"
   max_per_window: 1                             # null for no limit (needed for "all")
   seed: 20261213
+assign: null                                    # every labeller labels every item; see human/assign.py for the
+                                                # alternative: {labellers: [L1, ...], per_item: 3, seed: ...}

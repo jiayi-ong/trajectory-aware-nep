@@ -61,10 +61,10 @@ def test_a_sheet_from_a_run_to_its_final_labels(tmp_path: Path) -> None:
         neutral[window_id] = f"W{i:02d}"
         views[neutral[window_id]] = window_view(texts, step_views, items.loc[items["window_id"] == window_id, "t"].tolist())
     key = items[KEY_COLUMNS]
-    sheet_id = make_sheet_id("test", key.to_csv(index=False, lineterminator="\n"), spec.sha256)
+    sheet_id = make_sheet_id("test", key.to_csv(index=False, lineterminator="\n"), spec.sha256, None)
     page_items = [{"item_id": r["item_id"], "window": neutral[r["window_id"]], "target": int(r["t"])}
                   for r in items.to_dict("records")]
-    page = render_sheet(sheet_id, fields, views, page_items, labelling_rules(spec.system))
+    page = render_sheet(sheet_id, fields, views, page_items, labelling_rules(spec.system), None)
     payload = re.search(r'<script type="application/json" id="sheet-data">(.*?)</script>', page, re.S).group(1)
     data = json.loads(payload)
     assert data["items"] == page_items and set(data["windows"]) == set(neutral.values())
@@ -86,7 +86,7 @@ def test_a_sheet_from_a_run_to_its_final_labels(tmp_path: Path) -> None:
                 row["confidence"] = ""
             rows.append(row)
         write_export(folder, sheet_id, code, names, rows)
-    answers, summary = read_responses(folder, sheet_id, key["item_id"].tolist(), fields)
+    answers, summary = read_responses(folder, sheet_id, key["item_id"].tolist(), fields, None)
     assert summary["complete"].tolist() == [9, 9, 8] and summary["incomplete"].tolist() == [0, 0, 1]
 
     table = apply_rules(answers, model, names, RULE)

@@ -11,6 +11,8 @@ The page follows from the prompt version; nothing in it is written for one versi
 - **Rules.** The prompt's system text before its Output section, word for word.
 - **Form.** One fixed choice per enum field of the prompt's step schema, with the schema's options, plus one checkbox:
   the written rules do not settle this step. There is no free text, so every answer can be read by a program.
+- **Assignments (optional).** Each labeller code's item IDs. A labeller enters their code, and the page lists only
+  their items. Item IDs reveal no label.
 
 The page holds no label of any run, no strata and no window IDs: windows get neutral IDs (W01, ...) and items get
 item IDs (H01, ...). The key that maps them back is written apart from the page.
@@ -197,18 +199,29 @@ def markdown_html(text: str) -> str:
     return "\n".join(out)
 
 
-def make_sheet_id(sheet_name: str, key_csv: str, prompt_sha: str) -> str:
-    """Names one build of a sheet: the sheet name and a hash of its items and its prompt.
+def make_sheet_id(sheet_name: str, key_csv: str, prompt_sha: str, assignment_csv: str | None) -> str:
+    """Names one build of a sheet: the sheet name and a hash of its items, its prompt and its assignment.
 
     The page stores labels and names its exports after the sheet_id, and the review reads only exports with the
-    same sheet_id. Any change to the items or the prompt gives a new sheet_id. The hash does not reveal the windows.
+    same sheet_id. Any change to the items, the prompt or the assignment gives a new sheet_id, so labels made under
+    one assignment are never read as answers to another. The hash does not reveal the windows.
+
+    Args:
+        sheet_name: The config's sheet_name.
+        key_csv: The text of key/items.csv.
+        prompt_sha: The hash of the runs' prompt.
+        assignment_csv: The text of key/assignment.csv, or None for a sheet without an assignment. None hashes as
+            before assignments existed, so the sheet_id of such a sheet does not change.
     """
-    digest = hashlib.sha256((key_csv + "\0" + prompt_sha).encode("utf-8")).hexdigest()
+    text = key_csv + "\0" + prompt_sha
+    if assignment_csv is not None:
+        text += "\0" + assignment_csv
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return f"{sheet_name}-{digest[:8]}"
 
 
 def render_sheet(sheet_id: str, fields: list[dict], windows: dict[str, dict], items: list[dict],
-                 rules_markdown: str) -> str:
+                 rules_markdown: str, assignments: dict[str, list[str]] | None) -> str:
     """Fills the page template. The page holds no timestamp, so the same input gives the same bytes.
 
     Args:
@@ -217,14 +230,19 @@ def render_sheet(sheet_id: str, fields: list[dict], windows: dict[str, dict], it
         windows: window_view dicts, by neutral window ID (W01, ...).
         items: {"item_id", "window", "target"} dicts, in the order the page lists them.
         rules_markdown: The rules from labelling_rules.
+        assignments: Each labeller code's item IDs (assign.items_by_labeller), or None. With assignments, the page
+            shows a labeller only the items of the code they enter. Without, it shows every item to everyone.
 
     Returns:
         The complete HTML page.
     """
     assert all(item["window"] in windows and str(item["target"]) in windows[item["window"]]["marks"]
                for item in items), "every item must point to a target of a window"
+    if assignments is not None:
+        known = {item["item_id"] for item in items}
+        assert all(set(ids) <= known for ids in assignments.values()), "every assigned item must be on the sheet"
     data = {"sheet_id": sheet_id, "fields": fields, "windows": windows, "items": items,
-            "rules_html": markdown_html(rules_markdown)}
+            "rules_html": markdown_html(rules_markdown), "assignments": assignments}
     # "<" is written as <, so no text in the data can close or alter the script element that holds it.
     payload = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
     template = TEMPLATE.read_text(encoding="utf-8")

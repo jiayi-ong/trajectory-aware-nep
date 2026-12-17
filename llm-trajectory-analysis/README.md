@@ -124,7 +124,8 @@ An optional step after a window-labelling run: people label chosen steps of the 
    - `runs`: one run, or a run and its repeat;
    - `draw.stratify_by`: a label field, such as `intent_change`. A step's stratum is its label, or `both <label>` / `runs differ` over two runs;
    - `draw.quotas`: a number of steps, or `all`, per stratum;
-   - `draw.max_per_window` and `draw.seed`.
+   - `draw.max_per_window` and `draw.seed`;
+   - `assign`: who labels which items, or `null` for everyone labelling every item. With `labellers: [L1, L2, L3, L4, L5]`, `per_item: 3` and a `seed`, each item goes to 3 of the 5 labellers, and each stratum is spread over them (`human/assign.py` states the rule). 100 items then give each labeller 60 items, and each pair of labellers 30 shared items. Each labeller also gets their own seeded order of windows, so that tiring or learning the rules does not fall on the same items for everyone.
 
    The strata and quotas set the use:
    - **reinforce what the model is sure of:** quotas on the strata where the runs agree;
@@ -140,9 +141,9 @@ An optional step after a window-labelling run: people label chosen steps of the 
      - a form with one fixed choice per enum field of the prompt's schema, plus a checkbox "the written rules do not settle this step".
 
      The form follows from the prompt version, so a new version needs no new code. The page holds no labels, strata or window IDs. A rebuild gives the same bytes.
-   - `key/items.csv` and `key/provenance.json`: keep these from the labellers.
+   - `key/items.csv`, `key/provenance.json` and, with `assign`, `key/assignment.csv`: keep these from the labellers.
    - an empty `responses/` folder.
-3. **Send the page** to each labeller, with a neutral code (L1, L2, ...). Everyone labels every item. The page holds dataset code: share it only with the labellers, and never publish it.
+3. **Send the page** to each labeller, with a neutral code (L1, L2, ...); with `assign`, the codes of the config. Without `assign`, everyone labels every item. With it, a labeller types their code and the page lists only their items; a code without items shows a message, which catches typos. The page holds dataset code: share it only with the labellers, and never publish it.
 4. **Collect the exports:** each labeller exports one JSON file from the page. Save it in `responses/`, one file per labeller; a newer export replaces the older file.
 5. **Review:** copy `notebooks/human_review.ipynb` to `<sheet_name>_review.ipynb`, set `CONFIG` and `RULES`, and run it.
    - Each rule set in `RULES` is applied to the same answers: majority or unanimous, the fewest votes, whether `unclear` is a vote or an abstention, whether the run's label votes, and which confidence levels count. The default, "humans decide", takes the majority of the people's answers and only scores the model against it.

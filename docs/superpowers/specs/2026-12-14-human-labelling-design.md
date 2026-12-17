@@ -174,10 +174,21 @@ Votes are counted per item and field. `confidence` qualifies the votes; it is no
 - Layout details of the page.
 - Table formats of the review notebook.
 
+## Amendment of 2026-12-17: assigned items
+
+For sheets of about 100 items, labelling every item by every person is too much work. A sheet may now assign each item to a fixed number of labellers, replacing the coverage decision and the non-goal "partial overlap" for such sheets. A sheet with `assign: null` works as before, with the same sheet_id.
+
+- **Rule (`human/assign.py`):** every group of `per_item` labellers is listed and shuffled; the items are shuffled within each stratum and dealt to the groups in turn. Every item gets `per_item` labellers, so it can have a majority. When the number of items is a multiple of the number of groups, every labeller gets the same number of items, and every pair of labellers shares the same number.
+- **Chosen setting for a team of 5:** 3 labellers per item. For the same 60 items per person, this gives every item 3 votes, instead of 5 votes on half the items and 1 vote on the other half.
+- **Own order:** each labeller gets a seeded order of their windows, with each window's items together in step order. This lifts the limit on item order below for assigned sheets: position effects no longer fall on the same items for everyone. The order is drawn after the assignment, so it does not change who labels which item.
+- **The page** holds each code's item IDs and lists only the items of the code entered; it exports only those. Item IDs reveal no label.
+- **The key** holds `assignment.csv`, and the sheet_id hashes it, so labels made under one assignment are never read as answers to another.
+- **The review** refuses a file whose code is not assigned or that holds another code's items, reports each labeller's assigned and complete items, and counts the complete answers per item.
+
 ## Limits
 
 - **Small samples:** about 10 items per stratum gives wide intervals.
 - **Reused windows:** windows that people labelled during prompt development should not later test a new prompt (`sampling.exclude_runs`).
-- **Item order:** every labeller sees the items in the same order, so order effects are not controlled.
+- **Item order:** on a sheet without an assignment, every labeller sees the items in the same order, so order effects are not controlled (see the amendment for assigned sheets).
 - **Independent fields:** fields are counted independently, so a consensus combination may be one that no single labeller gave.
 - **A voting model:** under `model_votes`, the comparison with the first run is not independent of its own labels.

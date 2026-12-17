@@ -1,8 +1,10 @@
 """Tests for nep_traj_analysis.human.sheet: the form fields, the window view, the rules text and the page."""
+import hashlib
 import json
 import re
 
 import pandas as pd
+import pytest
 
 from nep_eval.diffs import unified_diff_text
 from nep_traj_analysis.human.sheet import (changed_lines, form_fields, labelling_rules, make_sheet_id, markdown_html,
@@ -87,20 +89,38 @@ def test_markdown_html_converts_the_whole_rules_text() -> None:
 
 
 def test_sheet_id_follows_the_items_and_the_prompt() -> None:
-    a = make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha1")
+    a = make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha1", None)
     assert a.startswith("s1-") and len(a) == len("s1-") + 8
-    assert a == make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha1")
-    assert a != make_sheet_id("s1", "item_id,window_id\nH01,w1\n", "sha1")
-    assert a != make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha2")
+    assert a == make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha1", None)
+    assert a != make_sheet_id("s1", "item_id,window_id\nH01,w1\n", "sha1", None)
+    assert a != make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha2", None)
 
 
 def test_render_sheet_is_deterministic_and_keeps_hostile_text_inside_the_data() -> None:
     texts = ["</script><script>alert(1)</script>\n", "<!-- x <script>\n"]
     windows = {"W01": window_view(texts, [DEV], targets=[1])}
     items = [{"item_id": "H01", "window": "W01", "target": 1}]
-    page = render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n")
-    assert page == render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n")
+    page = render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n", None)
+    assert page == render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n", None)
     assert page.count("</script>") == 2  # the data element and the page script, nothing from the data
     data = page_data(page)
     assert data["sheet_id"] == "test-sheet" and data["fields"] == FIELDS and data["items"] == items
     assert data["windows"]["W01"]["s0"] == texts[0]
+
+
+def test_sheet_id_follows_the_assignment_and_keeps_old_ids_without_one() -> None:
+    key, sha = "item_id,window_id\nH01,w0\n", "sha1"
+    before = "s1-" + hashlib.sha256((key + "\0" + sha).encode("utf-8")).hexdigest()[:8]
+    assert make_sheet_id("s1", key, sha, None) == before   # sheets without an assignment keep their sheet_id
+    with_one = make_sheet_id("s1", key, sha, "item_id,labeller\nH01,L1\n")
+    assert with_one != before and with_one != make_sheet_id("s1", key, sha, "item_id,labeller\nH01,L2\n")
+
+
+def test_render_sheet_holds_the_assignments() -> None:
+    windows = {"W01": window_view(["a\n", "b\n", "c\n"], [DEV, DEV], targets=[1, 2])}
+    items = [{"item_id": "H01", "window": "W01", "target": 1}, {"item_id": "H02", "window": "W01", "target": 2}]
+    assignments = {"L1": ["H01"], "L2": ["H01", "H02"]}
+    assert page_data(render_sheet("s", FIELDS, windows, items, "# Rules\n", assignments))["assignments"] == assignments
+    assert page_data(render_sheet("s", FIELDS, windows, items, "# Rules\n", None))["assignments"] is None
+    with pytest.raises(AssertionError, match="assigned item"):
+        render_sheet("s", FIELDS, windows, items, "# Rules\n", {"L1": ["H09"]})

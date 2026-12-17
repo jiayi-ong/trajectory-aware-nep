@@ -134,7 +134,8 @@
   <p>The code comes from real developers. Private values were replaced by tags such as <code>&lt;PRIVATE_PERSON&gt;</code>, but
      some may remain. Do not copy code out of this file, and do not share the file.</p>
   <h3>Saving</h3>
-  <p>Enter the labeller code you were given at the top. Your labels are kept in this browser as you click, for this file only.
+  <p>Enter the labeller code you were given at the top. If the sheet gives each person their own items, the list on the left
+     then shows only yours, and the count above is your count. Your labels are kept in this browser as you click, for this file only.
      Use <strong>Export labels</strong> when you finish, or to move to another browser, and send the exported file back.
      <strong>Import labels</strong> loads an exported file. There is no time limit, and you may skip items and come back to them.</p>
 </div></div>
@@ -148,16 +149,33 @@
 <script>
 "use strict";
 const DATA = JSON.parse(document.getElementById("sheet-data").textContent);
-const ITEMS = DATA.items;
+const ALL_ITEMS = DATA.items;
 const FIELDS = DATA.fields;
-const BY_ID = Object.fromEntries(ITEMS.map(item => [item.item_id, item]));
+const BY_ID = Object.fromEntries(ALL_ITEMS.map(item => [item.item_id, item]));
 const STORE_KEY = "step-labelling-sheet:" + DATA.sheet_id;
 const FORMAT = "human_labels_v1";
 const CODE_PATTERN = /^[A-Za-z0-9_-]{1,16}$/;
 
 let storageWorks = true;
 let state = loadState();
-let current = BY_ID[state.current] ? state.current : ITEMS[0].item_id;
+let ITEMS = myItems();   // the items this labeller sees: all of them, or those assigned to the code entered
+let current = null;
+
+// ---------- assignments ----------
+// With assignments, a labeller sees only the items of the code they entered, in that code's own order (each window's
+// items together). Without, everyone sees every item in sheet order. Item IDs reveal no label.
+function myItems() {
+  if (!DATA.assignments) return ALL_ITEMS;
+  return (DATA.assignments[state.labeller] || []).map(id => BY_ID[id]);
+}
+function refreshItems(preferred) {
+  ITEMS = myItems();
+  const ids = ITEMS.map(item => item.item_id);
+  current = ids.includes(preferred) ? preferred : (ids[0] || null);
+  document.getElementById("n-items").textContent = String(ITEMS.length);
+  document.getElementById("n-windows").textContent = String(new Set(ITEMS.map(item => item.window)).size);
+  show(current);
+}
 
 // ---------- storage ----------
 function emptyState() { return {sheet_id: DATA.sheet_id, labeller: "", items: {}, last_export_utc: null}; }
@@ -363,8 +381,26 @@ function renderNav() {
   document.getElementById("exported").textContent =
     state.last_export_utc ? "last export " + new Date(state.last_export_utc).toLocaleString() : "not exported yet";
 }
+function renderNoItems() {
+  // Shown when a sheet has assignments and the code entered has none: usually a missing or mistyped code.
+  const main = document.getElementById("main");
+  const intro = el("div", "intro");
+  const code = state.labeller || "";
+  intro.append(el("h2", "", code ? `No items for the code "${code}"` : "Enter your labeller code"),
+    el("div", "", code
+      ? "This code has no items on this sheet. Check that you typed the code you were given exactly, " +
+        "including capital letters."
+      : "Type the labeller code you were given (for example L1) in the box at the top. Your items then appear on the left."));
+  main.replaceChildren(intro);
+}
 function show(id) {
   current = id;
+  document.getElementById("form").style.display = id ? "" : "none";
+  if (!id) {
+    renderNoItems();
+    renderNav();
+    return;
+  }
   state.current = id;
   saveState();
   renderItem(id);
@@ -372,11 +408,13 @@ function show(id) {
   renderNav();
 }
 function step(offset) {
+  if (!current) return;
   const i = ITEMS.findIndex(item => item.item_id === current);
   const j = Math.min(ITEMS.length - 1, Math.max(0, i + offset));
   show(ITEMS[j].item_id);
 }
 function nextOpen() {
+  if (!current) return;
   const i = ITEMS.findIndex(item => item.item_id === current);
   for (let k = 1; k <= ITEMS.length; k++) {
     const item = ITEMS[(i + k) % ITEMS.length];
@@ -387,7 +425,8 @@ function nextOpen() {
 
 // ---------- export and import ----------
 function exportData(stamp) {
-  // One row per item, in sheet order, including items not yet labelled; an empty string is an unanswered field.
+  // One row per item this labeller sees, in sheet order, including items not yet labelled; an empty string is an
+  // unanswered field. With assignments, only the code's own items are exported.
   const rows = ITEMS.map(item => {
     const e = state.items[item.item_id] || {};
     const row = {item_id: item.item_id};
@@ -401,6 +440,11 @@ function exportData(stamp) {
 function exportLabels() {
   if (!CODE_PATTERN.test(state.labeller || "")) {
     alert("Enter the labeller code you were given (letters, digits, - or _), then export.");
+    document.getElementById("labeller").focus();
+    return;
+  }
+  if (DATA.assignments && !DATA.assignments[state.labeller]) {
+    alert(`The code "${state.labeller}" has no items on this sheet. Enter the code you were given, then export.`);
     document.getElementById("labeller").focus();
     return;
   }
@@ -428,7 +472,7 @@ function applyImport(data) {
   }
   saveState();
   document.getElementById("labeller").value = state.labeller;
-  show(current);
+  refreshItems(current);
 }
 function importLabels(file) {
   file.text().then(text => {
@@ -456,12 +500,14 @@ document.getElementById("next").onclick = () => step(1);
 document.getElementById("next-open").onclick = nextOpen;
 const labeller = document.getElementById("labeller");
 labeller.value = state.labeller || "";
-labeller.addEventListener("input", () => { state.labeller = labeller.value.trim(); saveState(); });
+labeller.addEventListener("input", () => {
+  state.labeller = labeller.value.trim();
+  saveState();
+  if (DATA.assignments) refreshItems(current);   // a new code may mean other items
+});
 document.getElementById("rules-body").innerHTML = DATA.rules_html;  // generated from the prompt by markdown_html, escaped
-document.getElementById("n-items").textContent = String(ITEMS.length);
-document.getElementById("n-windows").textContent = String(Object.keys(DATA.windows).length);
 buildForm();
-show(current);
+refreshItems(state.current);
 if (!Object.values(state.items).some(e => FIELDS.some(f => e[f.name]))) openOverlay("instructions");
 </script>
 </body>
