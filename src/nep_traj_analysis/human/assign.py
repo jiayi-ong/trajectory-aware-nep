@@ -1,96 +1,120 @@
-"""Which labellers label which items of a sheet: every item by the same number of people.
+"""Who labels which steps of a batch, from two settings: each labeller's share, and the fewest labels per step.
 
-The rule (assign_items):
-1. List every group of `per_item` labellers. For 5 labellers and 3 per item, there are 10 groups: L1-L2-L3,
-   L1-L2-L4, ..., L3-L4-L5. Shuffle the order of the groups with the seed.
-2. Shuffle the items within each stratum with the seed, and put the strata one after another.
-3. Deal the items to the groups in turn: the first item to the first group, the second to the second, and so on,
-   starting again at the first group after the last.
-4. Give each labeller their own order: shuffle the windows of their items with the seed, and list each window's
-   items together, in step order.
+A rule is a function (items, shares, min_labels, rng) -> {labeller: item IDs}. To add one, write the function and add
+it to ASSIGNMENT_RULES; the batch config then names it in `assign.rule`.
 
-Why this rule:
-- Every item gets exactly `per_item` labellers, so every item can have a majority.
-- Every group is used equally often, give or take one. When the number of items is a multiple of the number of
-  groups, every labeller gets exactly items * per_item / labellers items, and every pair of labellers shares the
-  same number of items. Otherwise these counts differ by a little, which the sheet notebook shows.
-- Dealing one stratum after another, without restarting the groups, spreads each stratum over the groups. So each
-  labeller gets a mix of the strata, and a labeller's answers are not tied to the strata of their items.
-- An own order per labeller keeps effects of position (learning the rules on the first items, tiring on the last,
-  an answer colouring the next) from falling on the same items for everyone. Two labellers' disagreement on an item
-  is then less likely to come from both having reached it late. Each window's items stay together, so that a
-  labeller reads a window once; the windows' order is what is shuffled.
-- Steps 1 to 3 draw from the seed before step 4, so the order does not change who labels which item.
-
-The assignment is part of the key: it is kept from the labellers in the key folder, and it changes the sheet_id.
-The page holds each code's item IDs only, which reveal no label.
+The assignment is kept in the key folder, away from the people who label, and is part of the sheet_id.
 """
+from collections.abc import Callable
 from itertools import combinations
 
 import numpy as np
 import pandas as pd
 
-ASSIGNMENT_COLUMNS = ["labeller", "position", "item_id"]
 
+def whole_windows(items: pd.DataFrame, shares: dict[str, float], min_labels: int,
+                  rng: np.random.Generator) -> dict[str, list[str]]:
+    """Deals whole windows, so that a person reads few windows and labels every step of each.
 
-def assign_items(items: pd.DataFrame, labellers: list[str], per_item: int, seed: int) -> pd.DataFrame:
-    """Assigns each item to `per_item` labellers (see the module docstring for the rule).
+    1. Give each labeller a quota: their share of the batch's steps.
+    2. Take the windows from the longest to the shortest. Give each to the min_labels labellers with the most quota
+       left. Placing the long windows first lets the short ones even out the quotas.
+    3. Give what is left of the quotas to the windows with the fewest labellers, as long as the window fits.
+    The generator breaks ties between equal windows and equal quotas.
+
+    Every step therefore gets at least min_labels labels, and every labeller's share is met to within one window. Only
+    step 2 can go over a quota, when no labeller has room for the window.
 
     Args:
-        items: One row per item, with columns item_id, stratum, window_id and t (the step in its window).
-        labellers: The labeller codes, in config order.
-        per_item: The number of labellers per item, from 1 to len(labellers).
-        seed: Seeds the order of the groups, the shuffle within each stratum and each labeller's order.
+        items: One row per step, with item_id and window_id.
+        shares: Each labeller's share of the steps.
+        min_labels: The fewest labellers per window.
+        rng: The seeded generator.
 
     Returns:
-        One row per item and labeller: labeller, position (1 for the labeller's first item) and item_id. Sorted by
-        labeller (in config order), then by position.
+        Each labeller's item IDs, in no particular order.
     """
-    assert 1 <= per_item <= len(labellers) and len(set(labellers)) == len(labellers), "checked by the config"
-    assert items["item_id"].is_unique, "item IDs must be unique"
+    size = items.groupby("window_id").size()
+    windows = sorted(rng.permutation(size.index.to_numpy()), key=lambda w: -size[w])
+    left = {code: share * len(items) for code, share in shares.items()}
+    given: dict[str, list[str]] = {w: [] for w in windows}
+
+    def give(window: str, code: str) -> None:
+        given[window].append(code)
+        left[code] -= size[window]
+
+    for window in windows:
+        for code in sorted(rng.permutation(list(shares)), key=lambda c: -left[c])[:min_labels]:
+            give(window, code)
+    for window in sorted(windows, key=lambda w: len(given[w])):
+        for code in sorted(shares, key=lambda c: -left[c]):
+            if code not in given[window] and left[code] >= size[window]:
+                give(window, code)
+    return {code: items.loc[[code in given[w] for w in items["window_id"]], "item_id"].tolist() for code in shares}
+
+
+ASSIGNMENT_RULES: dict[str, Callable[[pd.DataFrame, dict[str, float], int, np.random.Generator],
+                                     dict[str, list[str]]]] = {
+    "whole_windows": whole_windows,
+}
+
+
+def assign_items(items: pd.DataFrame, shares: dict[str, float], min_labels: int, rule: str, seed: int) -> pd.DataFrame:
+    """Assigns the steps by the named rule, and gives each labeller their own order.
+
+    The order shuffles each labeller's windows and keeps the steps of a window together, in step order. Effects of
+    position, such as learning the rules on the first steps or tiring on the last, then do not fall on the same steps
+    for everyone.
+
+    Args:
+        items: One row per step, with item_id, window_id and t.
+        shares: Each labeller's share of the steps.
+        min_labels: The fewest labels per step.
+        rule: A name in ASSIGNMENT_RULES.
+        seed: Seeds the rule and the orders.
+
+    Returns:
+        One row per labeller and step: labeller, position (1 for the labeller's first step) and item_id. Labellers
+        keep the order of `shares`.
+
+    Raises:
+        ValueError: If the rule is unknown.
+    """
+    if rule not in ASSIGNMENT_RULES:
+        raise ValueError(f"assignment rule {rule!r}; known: {sorted(ASSIGNMENT_RULES)}")
     rng = np.random.default_rng(seed)
-    groups = list(combinations(labellers, per_item))
-    groups = [groups[i] for i in rng.permutation(len(groups))]
-    dealt = []
-    for name in sorted(items["stratum"].unique()):
-        ids = items.loc[items["stratum"] == name, "item_id"].tolist()
-        dealt += [ids[i] for i in rng.permutation(len(ids))]
-    mine: dict[str, list[str]] = {code: [] for code in labellers}
-    for slot, item_id in enumerate(dealt):
-        for code in groups[slot % len(groups)]:
-            mine[code].append(item_id)
-    where = items.set_index("item_id")[["window_id", "t"]]
-    rows = []
-    for code in labellers:
-        own = where.loc[mine[code]].reset_index()
-        windows = own["window_id"].unique()
-        rank = {window: i for i, window in enumerate(windows[rng.permutation(len(windows))])}
-        own = own.assign(_rank=own["window_id"].map(rank)).sort_values(["_rank", "t"])
-        rows += [{"labeller": code, "position": i, "item_id": item_id}
-                 for i, item_id in enumerate(own["item_id"], start=1)]
-    return pd.DataFrame(rows, columns=ASSIGNMENT_COLUMNS)
+    mine = ASSIGNMENT_RULES[rule](items, shares, min_labels, rng)
+    parts = []
+    for code in shares:
+        own = items[items["item_id"].isin(mine[code])]
+        rank = {window: i for i, window in enumerate(rng.permutation(own["window_id"].unique()))}
+        own = own.assign(rank=own["window_id"].map(rank)).sort_values(["rank", "t"])
+        parts.append(pd.DataFrame({"labeller": code, "position": range(1, len(own) + 1), "item_id": own["item_id"]}))
+    assignment = pd.concat(parts, ignore_index=True)
+    labels_per_step = assignment.groupby("item_id").size().reindex(items["item_id"], fill_value=0)
+    assert labels_per_step.min() >= min_labels, f"rule {rule!r} left a step with {labels_per_step.min()} labels"
+    return assignment
 
 
 def items_by_labeller(assignment: pd.DataFrame) -> dict[str, list[str]]:
-    """Each labeller's item IDs, in their own order (the position column): what the page needs."""
+    """Each labeller's item IDs, in their own order."""
     return {code: part.sort_values("position")["item_id"].tolist()
             for code, part in assignment.groupby("labeller", sort=False)}
 
 
 def assignment_summary(assignment: pd.DataFrame, items: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Checks of the balance: items per labeller and stratum, and items shared by each pair of labellers.
+    """The workload of each labeller, and the steps that each pair of labellers shares.
 
     Args:
         assignment: From assign_items.
-        items: One row per item, with columns item_id and stratum.
+        items: One row per step, with item_id and window_id.
 
     Returns:
-        Per labeller: one column per stratum and a total. Per pair of labellers: the number of items both label.
+        Per labeller: windows, steps and share of the batch's steps. Per pair: shared steps.
     """
-    joined = assignment.merge(items[["item_id", "stratum"]], on="item_id", validate="many_to_one")
-    per_labeller = pd.crosstab(joined["labeller"], joined["stratum"], margins=True, margins_name="total")
-    per_labeller = per_labeller.drop(index="total")
-    sets = {code: set(part["item_id"]) for code, part in assignment.groupby("labeller", sort=False)}
-    pairs = pd.DataFrame([{"labeller_a": a, "labeller_b": b, "shared items": len(sets[a] & sets[b])}
-                          for a, b in combinations(sets, 2)], columns=["labeller_a", "labeller_b", "shared items"])
-    return per_labeller.reset_index(), pairs
+    joined = assignment.merge(items[["item_id", "window_id"]], on="item_id", validate="many_to_one")
+    load = joined.groupby("labeller", sort=False).agg(windows=("window_id", "nunique"), steps=("item_id", "size"))
+    load["share"] = load["steps"] / len(items)
+    own = {code: set(part["item_id"]) for code, part in assignment.groupby("labeller", sort=False)}
+    pairs = [{"labeller_a": a, "labeller_b": b, "shared steps": len(own[a] & own[b])} for a, b in combinations(own, 2)]
+    return load.reset_index(), pd.DataFrame(pairs, columns=["labeller_a", "labeller_b", "shared steps"])

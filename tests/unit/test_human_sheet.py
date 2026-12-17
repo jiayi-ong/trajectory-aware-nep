@@ -1,5 +1,4 @@
 """Tests for nep_traj_analysis.human.sheet: the form fields, the window view, the rules text and the page."""
-import hashlib
 import json
 import re
 
@@ -88,42 +87,36 @@ def test_markdown_html_converts_the_whole_rules_text() -> None:
     assert "**" not in page and "`" not in page
 
 
-def test_sheet_id_follows_the_items_and_the_prompt() -> None:
-    a = make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha1", None)
-    assert a.startswith("s1-") and len(a) == len("s1-") + 8
-    assert a == make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha1", None)
-    assert a != make_sheet_id("s1", "item_id,window_id\nH01,w1\n", "sha1", None)
-    assert a != make_sheet_id("s1", "item_id,window_id\nH01,w0\n", "sha2", None)
+def test_sheet_id_follows_the_items_the_prompt_and_the_assignment() -> None:
+    key, assignment = "item_id,window_id\nH01,w0\n", "labeller,item_id\nL1,H01\n"
+    a = make_sheet_id("b1", key, "sha1", assignment)
+    assert a.startswith("b1-") and len(a) == len("b1-") + 8
+    assert a == make_sheet_id("b1", key, "sha1", assignment)
+    assert a != make_sheet_id("b1", "item_id,window_id\nH01,w1\n", "sha1", assignment)
+    assert a != make_sheet_id("b1", key, "sha2", assignment)
+    assert a != make_sheet_id("b1", key, "sha1", "labeller,item_id\nL2,H01\n")
+
+
+ITEMS = [{"item_id": "H01", "window": "W01", "target": 1}, {"item_id": "H02", "window": "W02", "target": 1}]
 
 
 def test_render_sheet_is_deterministic_and_keeps_hostile_text_inside_the_data() -> None:
     texts = ["</script><script>alert(1)</script>\n", "<!-- x <script>\n"]
     windows = {"W01": window_view(texts, [DEV], targets=[1], family="js_ts")}
-    items = [{"item_id": "H01", "window": "W01", "target": 1}]
-    page = render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n", None)
-    assert page == render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n", None)
+    page = render_sheet("b1-00000000", "L1", FIELDS, windows, ITEMS[:1], "# Rules\n")
+    assert page == render_sheet("b1-00000000", "L1", FIELDS, windows, ITEMS[:1], "# Rules\n")
     assert page.count("</script>") == 2  # the data element and the page script, nothing from the data
     data = page_data(page)
-    assert data["sheet_id"] == "test-sheet" and data["fields"] == FIELDS and data["items"] == items
+    assert data["sheet_id"] == "b1-00000000" and data["labeller"] == "L1"
+    assert data["fields"] == FIELDS and data["items"] == ITEMS[:1]
     assert data["windows"]["W01"]["s0"] == texts[0]
 
 
-def test_sheet_id_follows_the_assignment_and_keeps_old_ids_without_one() -> None:
-    key, sha = "item_id,window_id\nH01,w0\n", "sha1"
-    before = "s1-" + hashlib.sha256((key + "\0" + sha).encode("utf-8")).hexdigest()[:8]
-    assert make_sheet_id("s1", key, sha, None) == before   # sheets without an assignment keep their sheet_id
-    with_one = make_sheet_id("s1", key, sha, "item_id,labeller\nH01,L1\n")
-    assert with_one != before and with_one != make_sheet_id("s1", key, sha, "item_id,labeller\nH01,L2\n")
-
-
-def test_render_sheet_holds_the_assignments() -> None:
-    windows = {"W01": window_view(["a\n", "b\n", "c\n"], [DEV, DEV], targets=[1, 2], family="python")}
-    items = [{"item_id": "H01", "window": "W01", "target": 1}, {"item_id": "H02", "window": "W01", "target": 2}]
-    assignments = {"L1": ["H01"], "L2": ["H01", "H02"]}
-    assert page_data(render_sheet("s", FIELDS, windows, items, "# Rules\n", assignments))["assignments"] == assignments
-    assert page_data(render_sheet("s", FIELDS, windows, items, "# Rules\n", None))["assignments"] is None
-    with pytest.raises(AssertionError, match="assigned item"):
-        render_sheet("s", FIELDS, windows, items, "# Rules\n", {"L1": ["H09"]})
+def test_a_page_holds_only_the_windows_of_its_items() -> None:
+    windows = {w: window_view([f"{w}\n", "b\n"], [DEV], targets=[1], family="python") for w in ("W01", "W02", "W03")}
+    assert set(page_data(render_sheet("s", "L1", FIELDS, windows, ITEMS[1:], "# Rules\n"))["windows"]) == {"W02"}
+    with pytest.raises(AssertionError, match="target of a window"):
+        render_sheet("s", "L1", FIELDS, windows, [{"item_id": "H09", "window": "W09", "target": 1}], "# Rules\n")
 
 
 def test_window_view_names_the_language_family() -> None:

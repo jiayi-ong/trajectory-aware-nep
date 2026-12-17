@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Step labelling sheet</title>
 <style>
-  :root { --line: #d0d7de; --muted: #57606a; --target: #bf8700; --done: #1a7f37; --partial: #bf8700; }
+  :root { --line: #d0d7de; --muted: #57606a; --target: #bf8700; --done: #1a7f37; --partial: #bf8700; --skipped: #8250df; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2328; background: #f6f8fa; }
   header { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
@@ -15,7 +15,6 @@
   button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #f6f8fa; cursor: pointer; }
   button:hover { background: #eaeef2; }
   button.primary { background: #1f883d; border-color: #1a7f37; color: #fff; }
-  input[type=text] { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
   #layout { display: grid; grid-template-columns: 150px minmax(0, 1fr) 300px; gap: 12px; padding: 12px; }
   nav, aside { position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 76px); overflow: auto; }
   nav { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
@@ -25,6 +24,7 @@
   .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--muted); align-self: center; flex: none; }
   .dot.partial { background: var(--partial); border-color: var(--partial); }
   .dot.done { background: var(--done); border-color: var(--done); }
+  .dot.skipped { background: var(--skipped); border-color: var(--skipped); }
   main { min-width: 0; }
   main .intro { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
   main h2 { margin: 0 0 4px; font-size: 18px; }
@@ -62,6 +62,8 @@
   .status { margin: 8px 0; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
   .status.done { background: #dafbe1; }
   .status.todo { background: #fff8c5; }
+  .status.skipped { background: #fbefff; }
+  #fields.off { opacity: .45; }
   .navrow { display: flex; gap: 6px; flex-wrap: wrap; }
   .overlay { position: fixed; inset: 0; z-index: 10; background: rgba(31, 35, 40, .45); display: none; }
   .overlay.open { display: block; }
@@ -78,7 +80,7 @@
 <header>
   <h1>Step labelling sheet</h1>
   <span id="progress"></span>
-  <label>Labeller code <input type="text" id="labeller" style="width: 90px" placeholder="e.g. L1"></label>
+  <span>Labeller <strong id="labeller"></strong></span>
   <span class="grow"></span>
   <span id="exported" class="hint"></span>
   <button type="button" id="open-instructions">Instructions</button>
@@ -97,7 +99,9 @@
       <div id="status" class="status"></div>
       <div id="fields"></div>
       <fieldset><label class="opt"><input type="checkbox" name="rules_do_not_settle">
-        <span>The written rules do not settle this step.</span></label></fieldset>
+        <span>The written rules do not settle this step.</span></label>
+        <label class="opt"><input type="checkbox" name="skipped">
+        <span>Skip this step: I make no judgement on it.</span></label></fieldset>
       <div class="navrow">
         <button type="button" id="prev">&larr; Previous</button>
         <button type="button" id="next">Next &rarr;</button>
@@ -110,10 +114,11 @@
 <div class="overlay" id="instructions"><div class="panel">
   <button type="button" class="close" data-close>Close</button>
   <h2>How to use this sheet</h2>
-  <p>You label <strong><span id="n-items"></span> steps</strong> from <span id="n-windows"></span> windows. A window is part of
+  <p>This sheet is for labeller <strong id="labeller-intro"></strong> only. You label
+     <strong><span id="n-items"></span> steps</strong> from <span id="n-windows"></span> windows. A window is part of
      the recorded history of a single file, edited by a developer who used an AI code-completion tool: the first state
      <code>S0</code> in full, then one diff per step (<code>T1</code> turns <code>S0</code> into <code>S1</code>, and so on).
-     Each item is one highlighted step of a window. Items from the same window follow each other. The tag next to each item's
+     Each item is one highlighted step of a window. Items from the same window follow each other, so you read each window once. The tag next to each item's
      title names the file's language. The sheet holds no labels of any kind.</p>
   <h3>For each item</h3>
   <ol>
@@ -124,6 +129,9 @@
     <li>Answer every field on the right. The rules define each field and each choice.</li>
     <li>If the written rules do not settle the step, still give your best answer, and tick the box. That is useful
         information, not a failure.</li>
+    <li>If you cannot or do not want to judge a step, tick <em>Skip this step</em>. <strong>A skip is not the same as
+        <code>unclear</code>.</strong> <code>unclear</code> is a judgement: you read the step, and the code does not settle it.
+        A skip says nothing about the code, and the step is left to the other labellers.</li>
   </ol>
   <h3>Rules</h3>
   <p>Label by the written rules under <strong>Rules</strong> (top right), not by your own sense of what a change is. Read them once
@@ -135,10 +143,9 @@
   <p>The code comes from real developers. Private values were replaced by tags such as <code>&lt;PRIVATE_PERSON&gt;</code>, but
      some may remain. Do not copy code out of this file, and do not share the file.</p>
   <h3>Saving</h3>
-  <p>Enter the labeller code you were given at the top. If the sheet gives each person their own items, the list on the left
-     then shows only yours, and the count above is your count. Your labels are kept in this browser as you click, for this file only.
-     Use <strong>Export labels</strong> when you finish, or to move to another browser, and send the exported file back.
-     <strong>Import labels</strong> loads an exported file. There is no time limit, and you may skip items and come back to them.</p>
+  <p>Your labels are kept in this browser as you click, for this sheet only. Use <strong>Export labels</strong> when you finish,
+     and send the exported file back. You can also export at any time, for example as a backup or to move to another browser;
+     <strong>Import labels</strong> loads an exported file. There is no time limit, and you can label the steps in any order.</p>
 </div></div>
 <div class="overlay" id="rules"><div class="panel">
   <button type="button" class="close" data-close>Close</button>
@@ -150,36 +157,19 @@
 <script>
 "use strict";
 const DATA = JSON.parse(document.getElementById("sheet-data").textContent);
-const ALL_ITEMS = DATA.items;
+const ITEMS = DATA.items;   // this labeller's items, in their own order (each window's items together)
 const FIELDS = DATA.fields;
-const BY_ID = Object.fromEntries(ALL_ITEMS.map(item => [item.item_id, item]));
-const STORE_KEY = "step-labelling-sheet:" + DATA.sheet_id;
-const FORMAT = "human_labels_v1";
-const CODE_PATTERN = /^[A-Za-z0-9_-]{1,16}$/;
+const BY_ID = Object.fromEntries(ITEMS.map(item => [item.item_id, item]));
+// The key holds the labeller's code, so two people's sheets opened in one browser never mix.
+const STORE_KEY = "step-labelling-sheet:" + DATA.sheet_id + ":" + DATA.labeller;
+const FORMAT = "human_labels_v2";
 
 let storageWorks = true;
 let state = loadState();
-let ITEMS = myItems();   // the items this labeller sees: all of them, or those assigned to the code entered
 let current = null;
 
-// ---------- assignments ----------
-// With assignments, a labeller sees only the items of the code they entered, in that code's own order (each window's
-// items together). Without, everyone sees every item in sheet order. Item IDs reveal no label.
-function myItems() {
-  if (!DATA.assignments) return ALL_ITEMS;
-  return (DATA.assignments[state.labeller] || []).map(id => BY_ID[id]);
-}
-function refreshItems(preferred) {
-  ITEMS = myItems();
-  const ids = ITEMS.map(item => item.item_id);
-  current = ids.includes(preferred) ? preferred : (ids[0] || null);
-  document.getElementById("n-items").textContent = String(ITEMS.length);
-  document.getElementById("n-windows").textContent = String(new Set(ITEMS.map(item => item.window)).size);
-  show(current);
-}
-
 // ---------- storage ----------
-function emptyState() { return {sheet_id: DATA.sheet_id, labeller: "", items: {}, last_export_utc: null}; }
+function emptyState() { return {sheet_id: DATA.sheet_id, items: {}, last_export_utc: null}; }
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -197,6 +187,7 @@ function entry(id) { return state.items[id] || (state.items[id] = {}); }
 function missing(e) { return FIELDS.filter(f => !e[f.name]).map(f => f.name.replace(/_/g, " ")); }
 function status(id) {
   const e = state.items[id] || {};
+  if (e.skipped) return "skipped";   // a skip wins over any answers given before it
   if (!FIELDS.some(f => e[f.name]) && !e.rules_do_not_settle) return "empty";
   return missing(e).length ? "partial" : "done";
 }
@@ -346,6 +337,7 @@ function onFormInput() {
     e[field.name] = chosen ? chosen.value : "";
   }
   e.rules_do_not_settle = form.elements.rules_do_not_settle.checked;
+  e.skipped = form.elements.skipped.checked;
   saveState();
   showStatus();
   renderNav();
@@ -359,13 +351,18 @@ function fillForm() {
   for (const field of FIELDS)
     form.querySelectorAll(`input[name=${field.name}]`).forEach(input => { input.checked = input.value === e[field.name]; });
   form.elements.rules_do_not_settle.checked = !!e.rules_do_not_settle;
+  form.elements.skipped.checked = !!e.skipped;
   showStatus();
 }
 function showStatus() {
+  const skipped = status(current) === "skipped";
   const still = missing(state.items[current] || {});
   const box = document.getElementById("status");
-  box.className = "status " + (still.length ? "todo" : "done");
-  box.textContent = still.length ? "Still needed: " + still.join(", ") : "Complete. Saved in this browser.";
+  box.className = "status " + (skipped ? "skipped" : still.length ? "todo" : "done");
+  box.textContent = skipped ? "Skipped. Untick the box to label this step."
+    : still.length ? "Still needed: " + still.join(", ") : "Complete. Saved in this browser.";
+  document.getElementById("fields").classList.toggle("off", skipped);
+  document.querySelectorAll("#form input:not([name=skipped])").forEach(input => { input.disabled = skipped; });
 }
 
 // ---------- navigation ----------
@@ -381,31 +378,14 @@ function renderNav() {
     button.onclick = () => show(item.item_id);
     nav.append(button);
   }
-  const done = ITEMS.filter(item => status(item.item_id) === "done").length;
-  document.getElementById("progress").textContent = `${done} of ${ITEMS.length} done`;
+  const count = kind => ITEMS.filter(item => status(item.item_id) === kind).length;
+  document.getElementById("progress").textContent =
+    `${count("done")} of ${ITEMS.length} labelled, ${count("skipped")} skipped`;
   document.getElementById("exported").textContent =
     state.last_export_utc ? "last export " + new Date(state.last_export_utc).toLocaleString() : "not exported yet";
 }
-function renderNoItems() {
-  // Shown when a sheet has assignments and the code entered has none: usually a missing or mistyped code.
-  const main = document.getElementById("main");
-  const intro = el("div", "intro");
-  const code = state.labeller || "";
-  intro.append(el("h2", "", code ? `No items for the code "${code}"` : "Enter your labeller code"),
-    el("div", "", code
-      ? "This code has no items on this sheet. Check that you typed the code you were given exactly, " +
-        "including capital letters."
-      : "Type the labeller code you were given (for example L1) in the box at the top. Your items then appear on the left."));
-  main.replaceChildren(intro);
-}
 function show(id) {
   current = id;
-  document.getElementById("form").style.display = id ? "" : "none";
-  if (!id) {
-    renderNoItems();
-    renderNav();
-    return;
-  }
   state.current = id;
   saveState();
   renderItem(id);
@@ -413,51 +393,39 @@ function show(id) {
   renderNav();
 }
 function step(offset) {
-  if (!current) return;
   const i = ITEMS.findIndex(item => item.item_id === current);
   const j = Math.min(ITEMS.length - 1, Math.max(0, i + offset));
   show(ITEMS[j].item_id);
 }
 function nextOpen() {
-  if (!current) return;
   const i = ITEMS.findIndex(item => item.item_id === current);
   for (let k = 1; k <= ITEMS.length; k++) {
     const item = ITEMS[(i + k) % ITEMS.length];
-    if (status(item.item_id) !== "done") { show(item.item_id); return; }
+    if (["empty", "partial"].includes(status(item.item_id))) { show(item.item_id); return; }
   }
-  alert("Every item is done. Export your labels and send the file.");
+  alert("Every item is labelled or skipped. Export your labels and send the file.");
 }
 
 // ---------- export and import ----------
 function exportData(stamp) {
-  // One row per item this labeller sees, in sheet order, including items not yet labelled; an empty string is an
-  // unanswered field. With assignments, only the code's own items are exported.
+  // One row per item of this sheet, including items not yet labelled; an empty string is an unanswered field.
   const rows = ITEMS.map(item => {
     const e = state.items[item.item_id] || {};
     const row = {item_id: item.item_id};
     for (const field of FIELDS) row[field.name] = e[field.name] || "";
+    row.skipped = !!e.skipped;
     row.rules_do_not_settle = !!e.rules_do_not_settle;
     return row;
   });
-  return {format: FORMAT, sheet_id: DATA.sheet_id, labeller: state.labeller, exported_utc: stamp,
+  return {format: FORMAT, sheet_id: DATA.sheet_id, labeller: DATA.labeller, exported_utc: stamp,
           fields: FIELDS.map(f => f.name), items: rows};
 }
 function exportLabels() {
-  if (!CODE_PATTERN.test(state.labeller || "")) {
-    alert("Enter the labeller code you were given (letters, digits, - or _), then export.");
-    document.getElementById("labeller").focus();
-    return;
-  }
-  if (DATA.assignments && !DATA.assignments[state.labeller]) {
-    alert(`The code "${state.labeller}" has no items on this sheet. Enter the code you were given, then export.`);
-    document.getElementById("labeller").focus();
-    return;
-  }
   const stamp = new Date().toISOString();
   const blob = new Blob([JSON.stringify(exportData(stamp), null, 2)], {type: "application/json"});
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `labels_${DATA.sheet_id}_${state.labeller}.json`;
+  link.download = `labels_${DATA.sheet_id}_${DATA.labeller}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
   state.last_export_utc = stamp;
@@ -467,23 +435,21 @@ function exportLabels() {
 function applyImport(data) {
   // Replaces the labels in this browser with those of an exported file of the same sheet.
   state = emptyState();
-  state.labeller = data.labeller || "";
   for (const row of data.items) {
     if (!BY_ID[row.item_id]) continue;
     const e = {};
     for (const field of FIELDS) e[field.name] = field.options.includes(row[field.name]) ? row[field.name] : "";
+    e.skipped = !!row.skipped;
     e.rules_do_not_settle = !!row.rules_do_not_settle;
     state.items[row.item_id] = e;
   }
-  saveState();
-  document.getElementById("labeller").value = state.labeller;
-  refreshItems(current);
+  show(current);
 }
 function importLabels(file) {
   file.text().then(text => {
     const data = JSON.parse(text);
-    if (data.format !== FORMAT || data.sheet_id !== DATA.sheet_id) {
-      alert("This file belongs to another sheet (" + data.sheet_id + ")."); return;
+    if (data.format !== FORMAT || data.sheet_id !== DATA.sheet_id || data.labeller !== DATA.labeller) {
+      alert(`This file belongs to another sheet (${data.sheet_id}, labeller ${data.labeller}).`); return;
     }
     if (!confirm("Replace the labels in this browser with the labels in the file?")) return;
     applyImport(data);
@@ -503,17 +469,15 @@ document.getElementById("import-file").onchange = e => { if (e.target.files[0]) 
 document.getElementById("prev").onclick = () => step(-1);
 document.getElementById("next").onclick = () => step(1);
 document.getElementById("next-open").onclick = nextOpen;
-const labeller = document.getElementById("labeller");
-labeller.value = state.labeller || "";
-labeller.addEventListener("input", () => {
-  state.labeller = labeller.value.trim();
-  saveState();
-  if (DATA.assignments) refreshItems(current);   // a new code may mean other items
-});
+document.title += " · " + DATA.labeller;
+document.getElementById("labeller").textContent = DATA.labeller;
+document.getElementById("labeller-intro").textContent = DATA.labeller;
+document.getElementById("n-items").textContent = String(ITEMS.length);
+document.getElementById("n-windows").textContent = String(new Set(ITEMS.map(item => item.window)).size);
 document.getElementById("rules-body").innerHTML = DATA.rules_html;  // generated from the prompt by markdown_html, escaped
 buildForm();
-refreshItems(state.current);
-if (!Object.values(state.items).some(e => FIELDS.some(f => e[f.name]))) openOverlay("instructions");
+show(BY_ID[state.current] ? state.current : ITEMS[0].item_id);
+if (ITEMS.every(item => status(item.item_id) === "empty")) openOverlay("instructions");
 </script>
 </body>
 </html>

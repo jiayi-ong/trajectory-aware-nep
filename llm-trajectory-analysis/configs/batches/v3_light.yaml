@@ -1,0 +1,26 @@
+# A lighter batch than v3_b1: at most 30 steps per person, and at least 3 labels per step (the LLM and two people).
+# Its 8 windows are the first two that v3_b1 draws from each stratum, so use it instead of v3_b1, not beside it.
+batch: v3_light
+description: "Light reviewed batch: 8 windows of run_0007, at most 30 steps per person, the LLM and 2 of 5 people per step"
+sample:
+  min_steps: 60                # 5 people with 30 steps each can cover at most 75 steps with 3 labels per step
+  seed: 20261217
+labellers:
+  llm: [run_0007]              # labelling runs; their labels already exist
+  human: [L1, L2, L3, L4, L5]  # neutral codes, one per person
+assign:
+  rule: whole_windows          # a name in ASSIGNMENT_RULES (human/assign.py)
+  llm_share: 1.0               # X for each LLM run: the share of the sample's steps it labels
+  human_share: null            # X for each person, as a share; or null, with human_steps set
+  human_steps: 30              # X for each person, as a number: the most steps each labels
+  min_labels: 3                # N: every step gets at least this many labels, LLM and people together
+  seed: 20261217
+reconcile:
+  rule: human_majority         # a name in RECONCILE_RULES (reconcile/rules.py)
+  min_human_votes: 2           # fewer people than this: the step gets no label
+  min_agreement: 0.66          # the share of votes that settles a label (2 of 3)
+  min_alpha: 0.5               # the batch is accepted if people's agreement on cut (Krippendorff's alpha) reaches this
+  target_labels: 50            # good labels aimed for; reported, not enforced. 60 steps give about 50 if all five reply
+output_root: outputs/llm-trajectory-analysis    # raw folders (gitignored); the batch gets its own folder below it
+results_root: llm-trajectory-analysis/results   # aggregate tables (committable)
+clean_streams_dir: data/processed/clean_streams

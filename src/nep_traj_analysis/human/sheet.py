@@ -1,5 +1,5 @@
-"""Builds a blind labelling sheet: one self-contained HTML page on which a person labels chosen steps of windows
-(human labelling design, section 3).
+"""Builds the blind labelling sheets: one self-contained HTML page per person, on which they label their steps (label
+batch design, section 4).
 
 The page follows from the prompt version; nothing in it is written for one version:
 - **Input.** Each window is shown as the prompt shows it: S0 in full, then every step's facts lines and diff, built
@@ -13,13 +13,14 @@ The page follows from the prompt version; nothing in it is written for one versi
   vote over the stream's snapshots (decision D10), the same value that stratified the window draw. The prompt does not
   state it, but the model reads the same code, so the tag only names what the code already shows.
 - **Rules.** The prompt's system text before its Output section, word for word.
-- **Form.** One fixed choice per enum field of the prompt's step schema, with the schema's options, plus one checkbox:
-  the written rules do not settle this step. There is no free text, so every answer can be read by a program.
-- **Assignments (optional).** Each labeller code's item IDs. A labeller enters their code, and the page lists only
-  their items. Item IDs reveal no label.
+- **Form.** One fixed choice per enum field of the prompt's step schema, with the schema's options, plus two
+  checkboxes: skip this step, and the written rules do not settle this step. There is no free text, so every answer
+  can be read by a program.
+- **One person.** The page carries the person's code and holds only their windows, in their own order. Every page of a
+  batch exports the same format with the same item IDs, so the exports can be put together.
 
 The page holds no label of any run, no strata and no window IDs: windows get neutral IDs (W01, ...) and items get
-item IDs (H01, ...). The key that maps them back is written apart from the page.
+item IDs (H001, ...). The key that maps them back is written apart from the pages.
 """
 import difflib
 import hashlib
@@ -207,51 +208,45 @@ def markdown_html(text: str) -> str:
     return "\n".join(out)
 
 
-def make_sheet_id(sheet_name: str, key_csv: str, prompt_sha: str, assignment_csv: str | None) -> str:
-    """Names one build of a sheet: the sheet name and a hash of its items, its prompt and its assignment.
+def make_sheet_id(batch: str, key_csv: str, prompt_sha: str, assignment_csv: str) -> str:
+    """Names one build of a batch's sheets: the batch name and a hash of its items, its prompt and its assignment.
 
-    The page stores labels and names its exports after the sheet_id, and the review reads only exports with the
-    same sheet_id. Any change to the items, the prompt or the assignment gives a new sheet_id, so labels made under
-    one assignment are never read as answers to another. The hash does not reveal the windows.
+    The pages store labels and name their exports after the sheet_id, and only exports with the same sheet_id are read
+    back. Any change to the items, the prompt or the assignment gives a new sheet_id, so labels made under one
+    assignment are never read as answers to another. The hash does not reveal the windows.
 
     Args:
-        sheet_name: The config's sheet_name.
+        batch: The config's batch name.
         key_csv: The text of key/items.csv.
         prompt_sha: The hash of the runs' prompt.
-        assignment_csv: The text of key/assignment.csv, or None for a sheet without an assignment. None hashes as
-            before assignments existed, so the sheet_id of such a sheet does not change.
+        assignment_csv: The text of key/assignment.csv.
     """
-    text = key_csv + "\0" + prompt_sha
-    if assignment_csv is not None:
-        text += "\0" + assignment_csv
-    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    return f"{sheet_name}-{digest[:8]}"
+    digest = hashlib.sha256("\0".join([key_csv, prompt_sha, assignment_csv]).encode("utf-8")).hexdigest()
+    return f"{batch}-{digest[:8]}"
 
 
-def render_sheet(sheet_id: str, fields: list[dict], windows: dict[str, dict], items: list[dict],
-                 rules_markdown: str, assignments: dict[str, list[str]] | None) -> str:
-    """Fills the page template. The page holds no timestamp, so the same input gives the same bytes.
+def render_sheet(sheet_id: str, labeller: str, fields: list[dict], windows: dict[str, dict], items: list[dict],
+                 rules_markdown: str) -> str:
+    """Fills the page template for one person. The page holds no timestamp, so the same input gives the same bytes.
 
     Args:
-        sheet_id: From make_sheet_id.
+        sheet_id: From make_sheet_id; the same for every page of a batch.
+        labeller: The person's code.
         fields: From form_fields.
-        windows: window_view dicts, by neutral window ID (W01, ...).
-        items: {"item_id", "window", "target"} dicts, in the order the page lists them.
+        windows: window_view dicts, by neutral window ID (W01, ...). The page keeps only those its items point to.
+        items: The person's {"item_id", "window", "target"} dicts, in their own order.
         rules_markdown: The rules from labelling_rules.
-        assignments: Each labeller code's item IDs (assign.items_by_labeller), or None. With assignments, the page
-            shows a labeller only the items of the code they enter. Without, it shows every item to everyone.
 
     Returns:
         The complete HTML page.
     """
     assert all(item["window"] in windows and str(item["target"]) in windows[item["window"]]["marks"]
                for item in items), "every item must point to a target of a window"
-    if assignments is not None:
-        known = {item["item_id"] for item in items}
-        assert all(set(ids) <= known for ids in assignments.values()), "every assigned item must be on the sheet"
-    data = {"sheet_id": sheet_id, "fields": fields, "windows": windows, "items": items,
-            "rules_html": markdown_html(rules_markdown), "assignments": assignments}
-    # "<" is written as <, so no text in the data can close or alter the script element that holds it.
+    own = {item["window"] for item in items}
+    data = {"sheet_id": sheet_id, "labeller": labeller, "fields": fields, "items": items,
+            "windows": {name: window for name, window in windows.items() if name in own},
+            "rules_html": markdown_html(rules_markdown)}
+    # "<" is written as \u003c, so no text in the data can close or alter the script element that holds it.
     payload = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c")
     template = TEMPLATE.read_text(encoding="utf-8")
     assert template.count("__SHEET_DATA__") == 1, "the template must hold exactly one data placeholder"
