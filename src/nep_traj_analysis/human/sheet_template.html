@@ -37,6 +37,7 @@
   .badge { display: inline-block; font-size: 12px; font-weight: 500; padding: 0 6px; margin-left: 6px; border-radius: 10px;
            background: #ddf4ff; color: #0550ae; }
   .badge.anon { background: #fbefff; color: #8250df; }
+  .badge.lang { background: #fff1e5; color: #9a3412; font-size: 13px; vertical-align: middle; }
   .fact { margin: 4px 0; padding: 4px 8px; background: #f6f8fa; border-left: 3px solid #54aeff; font-size: 13px; }
   .code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px;
           overflow: auto; max-height: 70vh; background: #fff; }
@@ -112,8 +113,8 @@
   <p>You label <strong><span id="n-items"></span> steps</strong> from <span id="n-windows"></span> windows. A window is part of
      the recorded history of a single file, edited by a developer who used an AI code-completion tool: the first state
      <code>S0</code> in full, then one diff per step (<code>T1</code> turns <code>S0</code> into <code>S1</code>, and so on).
-     Each item is one highlighted step of a window. Items from the same window follow each other. The sheet holds no labels
-     of any kind.</p>
+     Each item is one highlighted step of a window. Items from the same window follow each other. The tag next to each item's
+     title names the file's language. The sheet holds no labels of any kind.</p>
   <h3>For each item</h3>
   <ol>
     <li>Read <code>S0</code> (skim it if it is long), then the steps from <code>T1</code> up to the highlighted step, in order.
@@ -269,7 +270,9 @@ function renderItem(id) {
   const main = document.getElementById("main");
   main.replaceChildren();
   const intro = el("div", "intro");
-  intro.append(el("h2", "", `Item ${id} · window ${item.window}`),
+  const heading = el("h2", "", `Item ${id} · window ${item.window}`);
+  heading.append(el("span", "badge lang", win.language));
+  intro.append(heading,
     el("div", "", `Label step T${t} (S${t - 1} → S${t}). The window has ${win.n_steps} steps. ` +
                   `Read S0 and the steps before T${t} first; the later steps may also inform your reading.`));
   const tools = el("div", "navrow");
@@ -350,7 +353,9 @@ function onFormInput() {
 function fillForm() {
   const form = document.getElementById("form");
   const e = state.items[current] || {};
-  document.getElementById("form-title").textContent = `Item ${current} · step T${BY_ID[current].target}`;
+  const item = BY_ID[current];
+  document.getElementById("form-title").textContent =
+    `Item ${current} · step T${item.target} · ${DATA.windows[item.window].language}`;
   for (const field of FIELDS)
     form.querySelectorAll(`input[name=${field.name}]`).forEach(input => { input.checked = input.value === e[field.name]; });
   form.elements.rules_do_not_settle.checked = !!e.rules_do_not_settle;

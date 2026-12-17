@@ -55,7 +55,7 @@ def test_changed_lines_are_the_diff_lines() -> None:
 def test_window_view_holds_the_prompt_parts_and_only_the_needed_states() -> None:
     texts = ["x = 1\n", "x = 1\ny = 2\n", "x = 1\ny = 2\n", "x = 3\ny = 2\n"]
     views = [DEV, AI, DEV]
-    view = window_view(texts, views, targets=[3, 1])
+    view = window_view(texts, views, targets=[3, 1], family="python")
     prompt = render_window(load_prompt("trajectory_v3"), texts, views)
     assert view["s0"] in prompt and view["n_steps"] == 3
     for step in view["steps"]:
@@ -64,7 +64,7 @@ def test_window_view_holds_the_prompt_parts_and_only_the_needed_states() -> None
     assert view["steps"][1]["facts"] and view["steps"][1]["diff"] == ""
     assert view["states"] == {"0": texts[0], "1": texts[1], "2": texts[2], "3": texts[3]}
     assert view["marks"] == {"1": {"removed": [], "added": [1]}, "3": {"removed": [0], "added": [0]}}
-    assert set(window_view(texts, views, targets=[3])["states"]) == {"2", "3"}
+    assert set(window_view(texts, views, targets=[3], family="python")["states"]) == {"2", "3"}
 
 
 def test_labelling_rules_drop_the_output_part() -> None:
@@ -98,7 +98,7 @@ def test_sheet_id_follows_the_items_and_the_prompt() -> None:
 
 def test_render_sheet_is_deterministic_and_keeps_hostile_text_inside_the_data() -> None:
     texts = ["</script><script>alert(1)</script>\n", "<!-- x <script>\n"]
-    windows = {"W01": window_view(texts, [DEV], targets=[1])}
+    windows = {"W01": window_view(texts, [DEV], targets=[1], family="js_ts")}
     items = [{"item_id": "H01", "window": "W01", "target": 1}]
     page = render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n", None)
     assert page == render_sheet("test-sheet", FIELDS, windows, items, "# Rules\n", None)
@@ -117,10 +117,19 @@ def test_sheet_id_follows_the_assignment_and_keeps_old_ids_without_one() -> None
 
 
 def test_render_sheet_holds_the_assignments() -> None:
-    windows = {"W01": window_view(["a\n", "b\n", "c\n"], [DEV, DEV], targets=[1, 2])}
+    windows = {"W01": window_view(["a\n", "b\n", "c\n"], [DEV, DEV], targets=[1, 2], family="python")}
     items = [{"item_id": "H01", "window": "W01", "target": 1}, {"item_id": "H02", "window": "W01", "target": 2}]
     assignments = {"L1": ["H01"], "L2": ["H01", "H02"]}
     assert page_data(render_sheet("s", FIELDS, windows, items, "# Rules\n", assignments))["assignments"] == assignments
     assert page_data(render_sheet("s", FIELDS, windows, items, "# Rules\n", None))["assignments"] is None
     with pytest.raises(AssertionError, match="assigned item"):
         render_sheet("s", FIELDS, windows, items, "# Rules\n", {"L1": ["H09"]})
+
+
+def test_window_view_names_the_language_family() -> None:
+    texts = ["a\n", "b\n"]
+    assert window_view(texts, [DEV], targets=[1], family="python")["language"] == "Python"
+    assert window_view(texts, [DEV], targets=[1], family="js_ts")["language"] == "JavaScript / TypeScript"
+    assert window_view(texts, [DEV], targets=[1], family="unknown")["language"] == "unknown language"
+    with pytest.raises(AssertionError, match="language family"):
+        window_view(texts, [DEV], targets=[1], family="java")

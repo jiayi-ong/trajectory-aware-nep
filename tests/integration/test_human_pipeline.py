@@ -59,7 +59,8 @@ def test_a_sheet_from_a_run_to_its_final_labels(tmp_path: Path) -> None:
                                           shown[shown["window_id"] == window_id])
         assert render_window(spec, texts, step_views) == (raw / "prompts" / f"{window_id}.txt").read_bytes().decode()
         neutral[window_id] = f"W{i:02d}"
-        views[neutral[window_id]] = window_view(texts, step_views, items.loc[items["window_id"] == window_id, "t"].tolist())
+        views[neutral[window_id]] = window_view(texts, step_views, items.loc[items["window_id"] == window_id, "t"].tolist(),
+                                              window["family"])
     key = items[KEY_COLUMNS]
     sheet_id = make_sheet_id("test", key.to_csv(index=False, lineterminator="\n"), spec.sha256, None)
     page_items = [{"item_id": r["item_id"], "window": neutral[r["window_id"]], "target": int(r["t"])}

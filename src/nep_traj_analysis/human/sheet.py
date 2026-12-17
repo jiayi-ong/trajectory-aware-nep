@@ -8,6 +8,10 @@ The page follows from the prompt version; nothing in it is written for one versi
 - **One addition.** For each step to label, the page also shows the full file before and after it, with the changed
   lines marked. The prompt asks the model to rebuild intermediate states from S0 and the diffs; a person cannot do
   that by eye. The states follow from the same input, so they add no information.
+- **Language.** Each window is tagged with its stream's language family (Python, JavaScript / TypeScript or
+  unknown), so that a labeller knows which language they read before reading it. The family is the clean streams'
+  vote over the stream's snapshots (decision D10), the same value that stratified the window draw. The prompt does not
+  state it, but the model reads the same code, so the tag only names what the code already shows.
 - **Rules.** The prompt's system text before its Output section, word for word.
 - **Form.** One fixed choice per enum field of the prompt's step schema, with the schema's options, plus one checkbox:
   the written rules do not settle this step. There is no free text, so every answer can be read by a program.
@@ -30,6 +34,8 @@ from nep_eval.diffs import split_lines, unified_diff_text
 from nep_traj_analysis.windows.render import StepView, step_facts
 
 TEMPLATE = Path(__file__).with_name("sheet_template.html")
+# The clean streams' language families (decision D10), as the page names them.
+LANGUAGE_NAMES = {"python": "Python", "js_ts": "JavaScript / TypeScript", "unknown": "unknown language"}
 JSON_SENTENCE = 'Reply with a single JSON object that has the fields listed under "Output", and nothing else.\n'
 
 
@@ -92,7 +98,7 @@ def changed_lines(before: str, after: str) -> tuple[list[int], list[int]]:
     return removed, added
 
 
-def window_view(texts: list[str], views: list[StepView], targets: list[int]) -> dict:
+def window_view(texts: list[str], views: list[StepView], targets: list[int], family: str) -> dict:
     """What the page holds for one window: the window as the prompt shows it, and the states around its targets.
 
     A window is stored once however many of its steps are items, and only the states its targets need are kept.
@@ -101,12 +107,14 @@ def window_view(texts: list[str], views: list[StepView], targets: list[int]) -> 
         texts: The window's states S0 .. Sn, in order.
         views: The window's steps T1 .. Tn, in order.
         targets: The steps t to label (1 for T1).
+        family: The window's language family, from the run's windows.csv: a key of LANGUAGE_NAMES.
 
     Returns:
         A dict for the page. A step's diff is "" when the two states are identical. "states" and "marks" are keyed by
-        the state number and the step number, as text.
+        the state number and the step number, as text. "language" is the family's name on the page.
     """
     assert targets and all(1 <= t <= len(views) for t in targets), "every target must be a step of the window"
+    assert family in LANGUAGE_NAMES, f"unknown language family {family!r}; known: {sorted(LANGUAGE_NAMES)}"
     steps = [{"t": i, "facts": step_facts(i, view), "diff": unified_diff_text(a, b)}
              for i, (a, b, view) in enumerate(zip(texts, texts[1:], views), start=1)]
     marks = {}
@@ -114,7 +122,7 @@ def window_view(texts: list[str], views: list[StepView], targets: list[int]) -> 
         removed, added = changed_lines(texts[t - 1], texts[t])
         marks[str(t)] = {"removed": removed, "added": added}
     needed = sorted({i for t in targets for i in (t - 1, t)})
-    return {"n_steps": len(views), "s0": texts[0], "steps": steps,
+    return {"n_steps": len(views), "language": LANGUAGE_NAMES[family], "s0": texts[0], "steps": steps,
             "states": {str(i): texts[i] for i in needed}, "marks": marks}
 
 
