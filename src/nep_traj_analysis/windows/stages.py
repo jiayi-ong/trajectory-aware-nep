@@ -134,6 +134,7 @@ def run_prepare(config: WindowLabelConfig) -> RunPaths:
     info = streams.set_index("stream_id")
     windows["family"] = windows["stream_id"].map(info["family"])
     windows["size_band"] = windows["stream_id"].map(info["size_band"])
+    windows["developer"] = windows["stream_id"].map(info["developer"])
     windows["stratum"] = windows["family"] + " | " + windows["size_band"]
     log.info(f"{len(reserved)} reserved developers ({int((reserved['reason'] == 'cluster').sum())} by cluster), "
              f"{len(candidate)} streams, {len(windows)} windows")
@@ -161,7 +162,7 @@ def run_prepare(config: WindowLabelConfig) -> RunPaths:
                          "the clean streams or the cutting settings differ")
     windows["excluded"] = windows["window_id"].isin(excluded)
     windows["eligible"] = (windows["prompt_chars"] <= s.max_prompt_chars) & ~windows["excluded"]
-    windows = draw_windows(windows, s.seed, s.windows_per_stratum)
+    windows = draw_windows(windows, s.seed, s.windows_per_stratum, s.max_windows_per_developer)
     write_csv(paths.raw_dir / "windows.csv", windows)
 
     sampled = windows.loc[windows["sampled"], "window_id"].tolist()
