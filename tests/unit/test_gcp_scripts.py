@@ -306,12 +306,17 @@ def test_pull_dry_run_tolerates_tar_exit_one(stub: dict[str, str]) -> None:
 
 
 # Stub notebook runner. It counts its calls in $RUN_DIR/count. On call $COMPLETE_ON it
-# creates $COMPLETE_FILE; on call $FAIL_ON it exits 1.
+# creates $COMPLETE_FILE; on call $FAIL_ON it exits 1; on call $HANG_ON it creates
+# $RUN_DIR/runner_started and sleeps $HANG_SECONDS, as a long notebook would.
 RUNNER_STUB = r"""#!/usr/bin/env bash
 n=$(( $(cat "$RUN_DIR/count" 2>/dev/null || echo 0) + 1 ))
 echo "$n" > "$RUN_DIR/count"
 [ "$n" = "${COMPLETE_ON:-}" ] && touch "$COMPLETE_FILE"
 [ "$n" = "${FAIL_ON:-}" ] && exit 1
+if [ "$n" = "${HANG_ON:-}" ]; then
+  touch "$RUN_DIR/runner_started"
+  sleep "${HANG_SECONDS:-20}"
+fi
 exit 0
 """
 
@@ -319,6 +324,27 @@ exit 0
 SHUTDOWN_STUB = r"""#!/usr/bin/env bash
 echo called >> "$RUN_DIR/shutdown_calls"
 """
+
+# Stub for `systemctl is-system-running`: prints $SYSTEM_STATE, "running" by default.
+SYSTEM_STATE_STUB = r"""#!/usr/bin/env bash
+echo "${SYSTEM_STATE:-running}"
+"""
+
+# Stub python for the status writes. It fails call $PY_FAIL_ON and passes every other
+# call on to the real python in $REAL_PYTHON.
+PYTHON_STUB = r"""#!/usr/bin/env bash
+n=$(( $(cat "$RUN_DIR/py_count" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "$RUN_DIR/py_count"
+[ "$n" = "${PY_FAIL_ON:-}" ] && exit 1
+exec "$REAL_PYTHON" "$@"
+"""
+
+
+def write_stub(path: Path, body: str) -> Path:
+    """Write an executable stub script with LF line endings and return its path."""
+    path.write_bytes(body.encode())  # bytes, so Windows does not turn LF into CRLF
+    path.chmod(0o755)
+    return path
 
 
 def run_job(
@@ -328,21 +354,23 @@ def run_job(
     args: tuple[str, ...] = ("train", "qwen"),
     drop: tuple[str, ...] = (),
     old_status: str | None = None,
+    signal_to: str | None = None,
 ):
-    """Run run_job.sh with a stubbed runner and shutdown. Returns (result, state).
+    """Run run_job.sh with a stubbed runner, shutdown and system state. Returns (result, state).
 
     NEP_SHUTDOWN_CMD is always set to a stub: on Windows a bare `shutdown -h now`
-    would hibernate the test machine.
+    would hibernate the test machine. NEP_SYSTEM_STATE_CMD is always a stub too.
+
+    signal_to sends SIGTERM once the runner has started (set HANG_ON): "script" signals
+    run_job.sh alone; "group" signals its whole process group, notebook included, as a
+    machine stop does.
     """
     storage = tmp_path / "storage"
     (storage / "logs").mkdir(parents=True, exist_ok=True)
     (storage / "qwen").mkdir(exist_ok=True)
-    runner = tmp_path / "runner.sh"
-    runner.write_bytes(RUNNER_STUB.encode())
-    runner.chmod(0o755)
-    shutdown = tmp_path / "shutdown.sh"
-    shutdown.write_bytes(SHUTDOWN_STUB.encode())
-    shutdown.chmod(0o755)
+    runner = write_stub(tmp_path / "runner.sh", RUNNER_STUB)
+    shutdown = write_stub(tmp_path / "shutdown.sh", SHUTDOWN_STUB)
+    system_state = write_stub(tmp_path / "system_state.sh", SYSTEM_STATE_STUB)
     if job_id is not None:
         old_status = f'{{"job_id": "{job_id}"}}'
     if old_status is not None:
@@ -352,6 +380,7 @@ def run_job(
         "NEP_STORAGE_ROOT": storage.as_posix(), "NEP_REPO": tmp_path.as_posix(),
         "NEP_MAX_EXECUTIONS": "5", "NEP_EXECUTE_CMD": runner.as_posix(),
         "NEP_SHUTDOWN_CMD": shutdown.as_posix(),
+        "NEP_SYSTEM_STATE_CMD": system_state.as_posix(),
         "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
         "RUN_DIR": tmp_path.as_posix(),
         "COMPLETE_FILE": (storage / "qwen" / "runs_complete.json").as_posix(),
@@ -360,10 +389,16 @@ def run_job(
     for name in drop:
         env.pop(name, None)
     assert env.get("NEP_SHUTDOWN_CMD"), "tests must never run the real shutdown"
-    result = subprocess.run(
-        [bash_path(), str(GCP_DIR / "run_job.sh"), *args],
-        cwd=REPO, env=env, capture_output=True, text=True,
-    )
+    assert env.get("NEP_SYSTEM_STATE_CMD"), "tests must stub the system state"
+    command = [bash_path(), (GCP_DIR / "run_job.sh").as_posix(), *args]
+    if signal_to is not None:
+        # set -m gives run_job.sh its own process group, so "group" reaches only it and its children.
+        target = '"$pid"' if signal_to == "script" else '-- -"$pid"'
+        wrapper = ('set -m; bash "$0" "$@" & pid=$!; '
+                   'for i in $(seq 1 100); do [ -f "$RUN_DIR/runner_started" ] && break; sleep 0.2; done; '
+                   f'sleep 1; kill -TERM {target}; wait "$pid"')
+        command = [bash_path(), "-c", wrapper, *command[1:]]
+    result = subprocess.run(command, cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
     status_path = storage / "logs" / "job_status.json"
     try:
         state = json.loads(status_path.read_text())
@@ -453,6 +488,55 @@ def test_run_job_rejects_non_integer_max_executions(tmp_path: Path) -> None:
 def test_run_job_failed_status_write_still_shuts_down(tmp_path: Path) -> None:
     result, _ = run_job(tmp_path, {"NEP_PYTHON_BIN": "false"})  # every status write fails
     assert result.returncode != 0
+    assert shutdown_count(tmp_path) == 1
+
+
+def run_job_log(tmp_path: Path) -> str:
+    return (tmp_path / "storage" / "logs" / "run_job-train-qwen.log").read_text()
+
+
+@pytest.mark.parametrize("signal_to", ["script", "group"])
+def test_run_job_sigterm_mid_notebook_leaves_running(tmp_path: Path, signal_to: str) -> None:
+    """A machine stop sends SIGTERM. That is an interruption: the next boot must resume the job."""
+    result, state = run_job(tmp_path, {"HANG_ON": "1", "HANG_SECONDS": "5"}, signal_to=signal_to,
+                            old_status='{"job_id": "J1", "state": "running"}')
+    assert result.returncode == 143, result.stdout + result.stderr
+    assert state["state"] == "running" and state["job_id"] == "J1", state
+    assert shutdown_count(tmp_path) == 1
+    log = run_job_log(tmp_path)
+    assert "SIGTERM" in log and "exit code 0" not in log, log
+
+
+def test_run_job_notebook_error_while_stopping_leaves_running(tmp_path: Path) -> None:
+    """The notebook can die from the stop before run_job.sh gets its own signal (exit code 1)."""
+    result, state = run_job(tmp_path, {"FAIL_ON": "1", "SYSTEM_STATE": "stopping"},
+                            old_status='{"job_id": "J1", "state": "running"}')
+    assert result.returncode == 143
+    assert state["state"] == "running" and state["job_id"] == "J1", state
+    assert shutdown_count(tmp_path) == 1
+    assert state["reason"] == "" and "stopping" in run_job_log(tmp_path)
+
+
+def test_run_job_runner_error_keeps_progress(tmp_path: Path) -> None:
+    """When the final write fails, the fallback runner_error keeps the executions and the notebook."""
+    python = write_stub(tmp_path / "python.sh", PYTHON_STUB)
+    # Call 1 writes running, call 2 (complete) fails, call 3 is the fallback in the EXIT trap.
+    extra = {"COMPLETE_ON": "1", "NEP_PYTHON_BIN": python.as_posix(), "PY_FAIL_ON": "2",
+             "REAL_PYTHON": Path(sys.executable).as_posix()}
+    result, state = run_job(tmp_path, extra, job_id="J1")
+    assert result.returncode != 0
+    assert state["state"] == "failed" and state["reason"] == "runner_error", state
+    assert state["executions"] == 1 and state["last_notebook"].endswith("-1.ipynb"), state
+    assert state["job_id"] == "J1"
+    assert shutdown_count(tmp_path) == 1
+
+
+def test_run_job_failed_status_write_keeps_the_old_file(tmp_path: Path) -> None:
+    """A failing python must not replace job_status.json with an empty file."""
+    old = '{"job_id": "J1", "state": "running"}'
+    result, _ = run_job(tmp_path, {"NEP_PYTHON_BIN": "false"}, old_status=old)
+    assert result.returncode != 0
+    assert (tmp_path / "storage" / "logs" / "job_status.json").read_text() == old
     assert shutdown_count(tmp_path) == 1
 
 
