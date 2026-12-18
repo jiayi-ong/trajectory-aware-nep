@@ -1,6 +1,12 @@
 """Model settings for training (spec 5.7)."""
 
+from collections.abc import Callable
+
 import torch
+from peft import LoraConfig, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedTokenizerFast
+
+from nep_train.config import FamilyConfig
 
 
 def precision_settings(precision: str) -> tuple[torch.dtype | None, bool]:
@@ -27,3 +33,67 @@ def precision_settings(precision: str) -> tuple[torch.dtype | None, bool]:
     if precision not in settings:
         raise ValueError(f"Unknown precision {precision!r}; expected one of {sorted(settings)}.")
     return settings[precision]
+
+
+def load_tokenizer(family: FamilyConfig) -> PreTrainedTokenizerFast:
+    """Loads the family's pinned tokenizer. A missing pad token is set to the EOS token.
+
+    Padding positions are masked out of the loss and the attention, so which token fills
+    them does not change training.
+
+    Args:
+        family: The family config.
+
+    Returns:
+        A fast tokenizer.
+    """
+    tokenizer = AutoTokenizer.from_pretrained(family.tokenizer_id, revision=family.tokenizer_revision)
+    assert tokenizer.is_fast, "The training code needs a fast tokenizer (offset mappings)."
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    return tokenizer
+
+
+def make_model_factory(family: FamilyConfig) -> Callable[[int], torch.nn.Module]:
+    """Returns `make_model(seed)`, which builds a fresh LoRA model on `family.device`.
+
+    Each call loads the base model from the local Hugging Face cache in the precision's
+    dtype (fp32 for float32), because a copy kept in memory would double the GPU memory
+    and a reload costs only seconds per run. Gradient checkpointing is on and the KV cache
+    is off, which is what training needs. `torch.manual_seed(seed)` runs immediately
+    before `get_peft_model`, so the LoRA initialisation depends only on the seed.
+
+    The base weights are frozen in the autocast dtype; the adapters stay float32, so the
+    optimizer updates full-precision weights.
+
+    Args:
+        family: The family config.
+
+    Returns:
+        A function from a seed to a PEFT model.
+    """
+    autocast_dtype, _ = precision_settings(family.precision)
+    dtype = autocast_dtype or torch.float32
+    lora = LoraConfig(
+        r=family.lora.rank,
+        lora_alpha=family.lora.alpha,
+        lora_dropout=family.lora.dropout,
+        target_modules=family.lora.targets,
+        task_type="CAUSAL_LM",
+    )
+
+    def make_model(seed: int) -> torch.nn.Module:
+        base = AutoModelForCausalLM.from_pretrained(
+            family.model_id, revision=family.revision, torch_dtype=dtype
+        )
+        base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        base.config.use_cache = False
+        base.to(family.device)
+        torch.manual_seed(seed)
+        model = get_peft_model(base, lora)
+        trainable = {n: p.dtype for n, p in model.named_parameters() if p.requires_grad}
+        assert trainable, "The model has no trainable parameters."
+        assert all(d == torch.float32 for d in trainable.values()), "Adapter parameters must be float32."
+        return model
+
+    return make_model
