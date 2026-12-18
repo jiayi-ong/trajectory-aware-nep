@@ -142,9 +142,12 @@ def _trainable(model) -> list[torch.Tensor]:  # noqa: ANN001
     return [p for p in model.parameters() if p.requires_grad]
 
 
-def _infinite_gradient(model) -> None:  # noqa: ANN001
-    """Makes one LoRA weight's gradient infinite, as an overflow in the backward pass would."""
-    _trainable(model)[0].register_hook(lambda grad: torch.full_like(grad, float("inf")))
+def _infinite_gradient(model):  # noqa: ANN001, ANN202
+    """Makes one LoRA weight's gradient infinite, as an overflow in the backward pass would.
+
+    Returns the hook's handle; `handle.remove()` ends the overflow.
+    """
+    return _trainable(model)[0].register_hook(lambda grad: torch.full_like(grad, float("inf")))
 
 
 def test_non_finite_gradient_without_scaler_raises(tmp_path: Path) -> None:
@@ -159,15 +162,28 @@ def test_non_finite_gradient_without_scaler_raises(tmp_path: Path) -> None:
 
 
 def test_non_finite_gradient_with_scaler_skips_the_step(tmp_path: Path) -> None:
+    # The fp16 path of DeepSeek, on CPU: an enabled scaler and AdamW, as training uses. Weight
+    # decay is set so that even a step on zero gradients would move the weights.
     model = _lora_model(tmp_path)
     model.train()
-    _infinite_gradient(model)
-    optimizer = torch.optim.SGD(_trainable(model), lr=0.1)
+    overflow = _infinite_gradient(model)
+    optimizer = torch.optim.AdamW(_trainable(model), lr=0.1, weight_decay=0.1)
     before = [p.detach().clone() for p in _trainable(model)]
-    scaler = torch.amp.GradScaler("cpu", enabled=True)  # the fp16 path: the scaler skips the step
+    scaler = torch.amp.GradScaler("cpu", enabled=True)
+    assert scaler.is_enabled()
+    initial_scale = scaler.get_scale()
+
     result = sft_step(model, optimizer, scaler, [_batch([0, 1])], max_grad_norm=1.0, autocast_dtype=None)
     assert result["skipped"] == 1.0
+    assert result["loss_scale"] == initial_scale * scaler.get_backoff_factor()
     assert all(torch.equal(b, p) for b, p in zip(before, _trainable(model), strict=True))
+    assert not optimizer.state  # AdamW never stepped
+
+    # Once the overflow is gone the next step is not counted as skipped, and it trains.
+    overflow.remove()
+    result = sft_step(model, optimizer, scaler, [_batch([0, 1])], max_grad_norm=1.0, autocast_dtype=None)
+    assert result["skipped"] == 0.0
+    assert any(not torch.equal(b, p) for b, p in zip(before, _trainable(model), strict=True))
 
 
 def test_non_finite_loss_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
