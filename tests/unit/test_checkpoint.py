@@ -111,14 +111,22 @@ def test_save_removes_interrupted_older_folder(tmp_path: Path) -> None:
 
 def test_save_load_round_trip_restores_weights_and_rng(tmp_path: Path) -> None:
     model, optimizer, scaler = _setup(tmp_path)
+    _train_step(model, optimizer)  # gives the optimizer a non-empty state
     path = save_checkpoint(tmp_path / "run", model, optimizer, scaler, _state(5))
     saved_weights = _lora_weights(model)
+    saved_opt = {k: {n: v.clone() for n, v in e.items()} for k, e in optimizer.state_dict()["state"].items()}
+    assert saved_opt
     expected_draws = (random.random(), np.random.rand(), torch.rand(1).item())
     # The draws above come from the saved state. The step below moves every stream on.
     _train_step(model, optimizer)
     assert any(not torch.equal(saved_weights[n], w) for n, w in _lora_weights(model).items())
     state = load_checkpoint(path, model, optimizer, scaler)
     assert state == _state(5)
+    loaded_opt = optimizer.state_dict()["state"]
+    assert loaded_opt.keys() == saved_opt.keys()
+    for key, entry in saved_opt.items():
+        for name, value in entry.items():
+            assert torch.equal(value, loaded_opt[key][name])
     for name, weight in _lora_weights(model).items():
         assert torch.equal(saved_weights[name], weight)
     assert (random.random(), np.random.rand(), torch.rand(1).item()) == expected_draws
@@ -197,3 +205,26 @@ def test_family_paths_create_nothing(tmp_path: Path) -> None:
     assert paths.local_runs_dir == tmp_path / "l" / "qwen" / "runs"
     assert paths.scoring_complete == tmp_path / "s" / "qwen" / "scoring_complete.json"
     assert not (tmp_path / "s").exists()
+
+
+def test_copy_run_from_empty_source_keeps_storage(tmp_path: Path) -> None:
+    source, destination = tmp_path / "local", tmp_path / "storage"
+    source.mkdir()
+    _fake_checkpoint(destination, 1)
+    _fake_checkpoint(destination, 2)
+    copy_run(source, destination)
+    assert sorted(p.name for p in destination.glob("checkpoint-*")) == ["checkpoint-1", "checkpoint-2"]
+
+
+def test_truncate_log_drops_torn_last_line(tmp_path: Path) -> None:
+    log = tmp_path / "metrics.jsonl"
+    log.write_text('{"step": 1}\n{"step": 2}\n{"step": 3, "lo', encoding="utf-8")
+    assert truncate_log(log, 5) == 1
+    assert log.read_text(encoding="utf-8") == '{"step": 1}\n{"step": 2}\n'
+
+
+def test_truncate_log_raises_on_bad_middle_line(tmp_path: Path) -> None:
+    log = tmp_path / "metrics.jsonl"
+    log.write_text('{"step": 1}\nnot json\n{"step": 3}\n', encoding="utf-8")
+    with pytest.raises(ValueError):
+        truncate_log(log, 5)

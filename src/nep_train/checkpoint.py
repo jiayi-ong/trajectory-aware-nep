@@ -4,6 +4,7 @@ Torch is imported inside the functions that need it, so the identity functions w
 without it.
 """
 
+import json
 import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -175,15 +176,21 @@ def append_segment(run_dir: Path, environment: dict[str, Any]) -> None:
 def truncate_log(path: Path, max_step: int) -> int:
     """Drops lines of a `.jsonl` log whose step is above `max_step`.
 
+    A final line that is not valid JSON (a torn write) is dropped and counted.
+
     Returns:
         How many lines were dropped.
     """
-    import json
-
     lines = path.read_text(encoding="utf-8").splitlines()
     kept = []
-    for line in lines:
-        record = json.loads(line)
+    for index, line in enumerate(lines):
+        try:
+            record = json.loads(line)
+        except ValueError:
+            # A crash can tear the last line. Anywhere else, a bad line is real corruption.
+            if index == len(lines) - 1:
+                continue
+            raise
         assert "step" in record, f"Log line without a step in {path}: {line}"
         if record["step"] <= max_step:
             kept.append(line)

@@ -136,8 +136,9 @@ def copy_run(source: Path, destination: Path) -> None:
 
     This is the backup branch of `publish_run` in entropy-guided-grpo
     `integration/artifacts.py`. Changes from the original: the Hub branch is gone, and
-    after copying, checkpoint folders that no longer exist in the source are deleted from
-    the destination. The source keeps only 2 checkpoints, so storage keeps the same 2.
+    after copying, checkpoint folders that are absent from the source and older than its
+    newest complete checkpoint are deleted from the destination (nothing is deleted if the
+    source has no complete checkpoint). The source keeps only 2 checkpoints, so storage keeps the same 2.
 
     Guards: the destination must be outside the source; checkpoints without
     `complete.json` are skipped; each file is copied to a `.tmp` file, checked against the
@@ -175,9 +176,13 @@ def copy_run(source: Path, destination: Path) -> None:
             raise OSError(f"Copy verification failed for {relative}.")
         temporary.replace(target)
     # Prune only after every file is safely copied, so a failed copy never loses a checkpoint.
-    for old in destination.glob("checkpoint-*"):
-        if not (source / old.name).exists():
-            shutil.rmtree(old)
+    # Only checkpoints older than the source's newest complete one are pruned. A fresh or
+    # empty source (for example after a restart) therefore never wipes storage.
+    newest = latest_checkpoint(source)
+    if newest is not None:
+        for old in destination.glob("checkpoint-*"):
+            if not (source / old.name).exists() and checkpoint_step(old) < checkpoint_step(newest):
+                shutil.rmtree(old)
 
 
 def rng_state() -> dict[str, Any]:
