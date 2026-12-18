@@ -435,3 +435,111 @@ def test_run_job_failed_status_write_still_shuts_down(tmp_path: Path) -> None:
     result, _ = run_job(tmp_path, {"NEP_PYTHON_BIN": "false"})  # every status write fails
     assert result.returncode != 0
     assert shutdown_count(tmp_path) == 1
+
+
+def run_startup(tmp_path: Path, snippet: str, meta: dict[str, str], status: str | None = None,
+                bundle: bool = True, extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    """Source startup.sh in bash and run a snippet. Never runs main, so nothing touches the machine."""
+    meta_dir = tmp_path / "meta"
+    meta_dir.mkdir(exist_ok=True)
+    for key, value in meta.items():
+        (meta_dir / key).write_text(value)
+    storage = tmp_path / "storage"
+    (storage / "logs").mkdir(parents=True, exist_ok=True)
+    if status is not None:
+        (storage / "logs" / "job_status.json").write_text(status)
+    bundle_path = tmp_path / "repo.bundle"
+    if bundle:
+        bundle_path.write_text("x")
+    env = {
+        **os.environ,
+        "NEP_METADATA_DIR": meta_dir.as_posix(), "NEP_STORAGE_ROOT": storage.as_posix(),
+        "NEP_BUNDLE": bundle_path.as_posix(), "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
+        "NEP_SHUTDOWN_CMD": "false", "NEP_SHUTDOWN_LATER_CMD": "false",  # never reach a real shutdown
+        **(extra or {}),
+    }
+    return subprocess.run(
+        [bash_path(), "-c", f'source "{(GCP_DIR / "startup.sh").as_posix()}"; {snippet}'],
+        cwd=REPO, env=env, capture_output=True, text=True,
+    )
+
+
+def decide(tmp_path: Path, meta: dict[str, str], status: str | None = None, bundle: bool = True) -> str:
+    result = run_startup(tmp_path, "decide_action", meta, status, bundle)
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+def test_decide_wait_without_job(tmp_path: Path) -> None:
+    assert decide(tmp_path, {"nep-job-id": "J1"}) == "wait"
+
+
+def test_decide_wait_without_bundle(tmp_path: Path) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J1"}
+    assert decide(tmp_path, meta, bundle=False) == "wait"
+
+
+def test_decide_start_on_new_job_id(tmp_path: Path) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J2"}
+    assert decide(tmp_path, meta, '{"job_id": "J1", "state": "failed"}') == "start"
+
+
+def test_decide_start_without_status_file(tmp_path: Path) -> None:
+    assert decide(tmp_path, {"nep-job": "train", "nep-job-id": "J1"}) == "start"
+
+
+def test_decide_resume_when_running(tmp_path: Path) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J1"}
+    assert decide(tmp_path, meta, '{"job_id": "J1", "state": "running"}') == "resume"
+
+
+@pytest.mark.parametrize("state", ["complete", "failed"])
+def test_decide_idle_after_final_state(tmp_path: Path, state: str) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J1"}
+    assert decide(tmp_path, meta, f'{{"job_id": "J1", "state": "{state}"}}') == "idle"
+
+
+@pytest.mark.parametrize("status", ["{not json", '{"state": "running"}', "[]"])
+def test_decide_idle_on_unreadable_status(tmp_path: Path, status: str) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J1"}
+    assert decide(tmp_path, meta, status) == "idle"
+
+
+def test_decide_unaffected_by_a_live_session(tmp_path: Path) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J1"}
+    result = run_startup(tmp_path, "decide_action", meta, '{"job_id": "J1", "state": "running"}',
+                         extra={"NEP_TMUX_CMD": "true"})
+    assert result.stdout.strip() == "resume"
+
+
+def test_job_session_alive_uses_tmux_cmd(tmp_path: Path) -> None:
+    alive = run_startup(tmp_path, "job_session_alive", {}, extra={"NEP_TMUX_CMD": "true"})
+    dead = run_startup(tmp_path, "job_session_alive", {}, extra={"NEP_TMUX_CMD": "false"})
+    assert alive.returncode == 0 and dead.returncode == 1
+
+
+def test_meta_is_empty_for_an_absent_key(tmp_path: Path) -> None:
+    result = run_startup(tmp_path, "meta nep-training-stopped", {})
+    assert result.returncode == 0 and result.stdout == ""
+
+
+def test_sourcing_does_not_run_main(tmp_path: Path) -> None:
+    result = run_startup(tmp_path, "true", {"nep-job": "train"})
+    assert result.returncode == 0, result.stderr
+    assert list((tmp_path / "storage" / "logs").glob("boot-*")) == []
+
+
+def test_startup_defaults_match_gcp_env() -> None:
+    """The inline defaults (used before the first push-code) must equal gcp.env."""
+    names = ["NEP_UV_VERSION", "NEP_PYTHON", "NEP_UV_EXTRAS", "NEP_REPO_DIR", "NEP_BUNDLE",
+             "NEP_STORAGE_ROOT", "NEP_LOCAL_ROOT", "NEP_HF_HOME", "NEP_MAX_EXECUTIONS"]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NEP_")}
+    dump = "; ".join(f'printf "%s=%s\\n" {n} "${n}"' for n in names)
+
+    def values(script: str) -> str:
+        result = subprocess.run([bash_path(), "-c", f'source "{(GCP_DIR / script).as_posix()}"; {dump}'],
+                                cwd=REPO, env=env, capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    assert values("startup.sh") == values("gcp.env")

@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Boot script of the GPU machine. It runs as root at every boot (and when
+# `gcp.sh run` calls google_metadata_script_runner on a running machine).
+#
+# It waits for the GPU, installs tmux and uv, checks out the pushed code, and then
+# decides from the instance metadata and logs/job_status.json what to do:
+#   wait    no job or no code pushed yet     -> shut down in 60 minutes
+#   idle    this job is already finished     -> shut down in 60 minutes
+#   start   a new job id                     -> write job_status.json, then as resume
+#   resume  same job id, still running       -> cancel the shutdown, run the job in tmux
+# main returns promptly: the job runs detached in the tmux session "job".
+#
+# Test hooks (all have defaults that are right on GCP):
+#   NEP_METADATA_DIR          read metadata from files in this folder, not the metadata server
+#   NEP_SHUTDOWN_CMD          default "shutdown -h now"
+#   NEP_SHUTDOWN_LATER_CMD    default "shutdown -h +60"
+#   NEP_SHUTDOWN_CANCEL_CMD   default "shutdown -c"
+#   NEP_TMUX_CMD              default "tmux"
+#   NEP_PYTHON_BIN            python for the JSON, default python3
+set -euo pipefail
+
+# Inline defaults, used before the first push-code when there is no repository yet.
+# They must equal gcp.env (a test checks this). A value already set wins.
+NEP_REPO_DIR="${NEP_REPO_DIR:-/opt/nep/repo}"
+NEP_BUNDLE="${NEP_BUNDLE:-/opt/nep/repo.bundle}"
+NEP_STORAGE_ROOT="${NEP_STORAGE_ROOT:-/opt/nep/storage}"
+NEP_LOCAL_ROOT="${NEP_LOCAL_ROOT:-/opt/nep/local}"
+NEP_HF_HOME="${NEP_HF_HOME:-/opt/nep/hf-cache}"
+NEP_MAX_EXECUTIONS="${NEP_MAX_EXECUTIONS:-40}"
+NEP_UV_VERSION="${NEP_UV_VERSION:-0.9.28}"
+NEP_PYTHON="${NEP_PYTHON:-3.11}"
+NEP_UV_EXTRAS="${NEP_UV_EXTRAS:---extra hf --extra test}"
+
+SHUTDOWN_CMD="${NEP_SHUTDOWN_CMD:-shutdown -h now}"
+SHUTDOWN_LATER_CMD="${NEP_SHUTDOWN_LATER_CMD:-shutdown -h +60}"
+SHUTDOWN_CANCEL_CMD="${NEP_SHUTDOWN_CANCEL_CMD:-shutdown -c}"
+TMUX_CMD="${NEP_TMUX_CMD:-tmux}"
+PYTHON_BIN="${NEP_PYTHON_BIN:-python3}"
+
+# Print the value of one instance metadata key, or nothing when the key is absent.
+# Why files: tests cannot reach the metadata server.
+meta() {
+  local key="$1"
+  if [ -n "${NEP_METADATA_DIR:-}" ]; then
+    if [ -f "$NEP_METADATA_DIR/$key" ]; then cat "$NEP_METADATA_DIR/$key"; fi
+  else
+    curl -sf -H "Metadata-Flavor: Google" \
+      "http://metadata.google.internal/computeMetadata/v1/instance/attributes/$key" || true
+  fi
+}
+
+# Print one word: wait, start, resume or idle (table in the header). A missing status
+# file means a new job (start). A status file that cannot be parsed, or has no job_id,
+# means idle: starting would pay for a GPU on a state nobody can read.
+decide_action() {
+  local job job_id status_file="$NEP_STORAGE_ROOT/logs/job_status.json"
+  job="$(meta nep-job)"
+  job_id="$(meta nep-job-id)"
+  if [ -z "$job" ] || [ ! -f "$NEP_BUNDLE" ]; then echo wait; return 0; fi
+  if [ ! -f "$status_file" ]; then echo start; return 0; fi
+  "$PYTHON_BIN" -c '
+import json, sys
+path, wanted_id = sys.argv[1:]
+try:
+    status = json.load(open(path))
+    old_id = status["job_id"]
+    state = status.get("state", "")
+except Exception:
+    print("idle")
+    sys.exit(0)
+if not old_id:
+    print("idle")
+elif old_id != wanted_id:
+    print("start")
+elif state == "running":
+    print("resume")
+else:
+    print("idle")  # complete, failed, or a state we do not know: do not spend
+' "$status_file" "$job_id"
+}
+
+# True when the tmux session "job" exists. Why: a live job must not have its code
+# replaced or its shutdown schedule changed by a second run of this script.
+job_session_alive() {
+  $TMUX_CMD has-session -t job 2>/dev/null
+}
+
+# Wait up to 10 minutes (40 x 15 s) for the GPU driver. If it never comes, shut down
+# now: a machine without a GPU only costs money.
+wait_for_gpu() {
+  local i
+  for i in $(seq 1 40); do
+    if nvidia-smi > /dev/null 2>&1; then return 0; fi
+    sleep 15
+  done
+  echo "$(date -u +%FT%TZ) no GPU after 10 minutes; shutting down"
+  $SHUTDOWN_CMD || true
+  exit 1
+}
+
+# Install tmux (apt) and the pinned uv, each only when missing, so reboots are fast.
+install_tools() {
+  if ! command -v tmux > /dev/null 2>&1; then
+    apt-get update -y
+    apt-get install -y tmux
+  fi
+  if [ ! -x /usr/local/bin/uv ]; then
+    curl -LsSf "https://astral.sh/uv/$NEP_UV_VERSION/install.sh" \
+      | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+  fi
+}
+
+# Check out the pushed commit and install its locked dependencies. The commit comes
+# from metadata, so the code is exactly what push-code bundled.
+sync_code() {
+  local commit
+  commit="$(meta nep-commit)"
+  [ -n "$commit" ] || { echo "metadata nep-commit is missing"; return 1; }
+  if [ ! -d "$NEP_REPO_DIR/.git" ]; then
+    git clone "$NEP_BUNDLE" "$NEP_REPO_DIR"
+  else
+    git -C "$NEP_REPO_DIR" fetch "$NEP_BUNDLE" HEAD
+  fi
+  git -C "$NEP_REPO_DIR" checkout --force "$commit"
+  # Word splitting of NEP_UV_EXTRAS is intended: it holds several arguments.
+  (cd "$NEP_REPO_DIR" && /usr/local/bin/uv sync --frozen --python "$NEP_PYTHON" $NEP_UV_EXTRAS)
+}
+
+# Write logs/job_status.json for a new job. Atomic (temporary file, chmod 644, mv) and
+# world-readable, because gcp.sh status reads it over ssh as another user.
+write_start_status() {
+  local logs="$NEP_STORAGE_ROOT/logs" tmp
+  tmp="$(mktemp "$logs/.job_status.XXXXXX")"
+  "$PYTHON_BIN" -c '
+import json, sys
+job_id, job, family = sys.argv[1:]
+print(json.dumps({"job_id": job_id, "job": job, "family": family, "state": "running"}, indent=2))
+' "$(meta nep-job-id)" "$(meta nep-job)" "$(meta nep-family)" > "$tmp"
+  chmod 644 "$tmp"
+  mv "$tmp" "$logs/job_status.json"
+}
+
+# Cancel any pending shutdown and start run_job.sh detached in tmux session "job".
+# NEP_TRAINING_STOPPED comes from metadata; an absent key means 0.
+start_job_in_tmux() {
+  local job family stopped
+  job="$(meta nep-job)"
+  family="$(meta nep-family)"
+  stopped="$(meta nep-training-stopped)"
+  stopped="${stopped:-0}"
+  $SHUTDOWN_CANCEL_CMD || true  # nothing scheduled may exit non-zero
+  $TMUX_CMD new-session -d -s job "env NEP_STORAGE_ROOT=$NEP_STORAGE_ROOT NEP_LOCAL_ROOT=$NEP_LOCAL_ROOT NEP_FAMILY=$family NEP_PLATFORM=gcp NEP_TRAINING_STOPPED=$stopped NEP_MAX_EXECUTIONS=$NEP_MAX_EXECUTIONS HF_HOME=$NEP_HF_HOME NEP_REPO=$NEP_REPO_DIR bash $NEP_REPO_DIR/training/gcp/run_job.sh $job $family"
+}
+
+main() {
+  mkdir -p "$NEP_STORAGE_ROOT/logs"
+  exec > >(tee -a "$NEP_STORAGE_ROOT/logs/boot-$(date -u +%Y%m%dT%H%M%SZ).log") 2>&1
+
+  if job_session_alive; then
+    echo "$(date -u +%FT%TZ) a job is still running; nothing to do"
+    return 0
+  fi
+  wait_for_gpu
+  # If tools or code fail, still schedule a shutdown: a half-set-up machine must not idle for 36 h.
+  if ! { install_tools && if [ -f "$NEP_BUNDLE" ]; then sync_code; fi; }; then
+    echo "$(date -u +%FT%TZ) setup failed; shutting down in 60 minutes"
+    $SHUTDOWN_LATER_CMD || true
+    return 1
+  fi
+
+  local action
+  action="$(decide_action)"
+  echo "$(date -u +%FT%TZ) action: $action"
+  case "$action" in
+    wait|idle)
+      echo "reason: $action (no job pushed yet, or this job id is already finished or unreadable)"
+      $SHUTDOWN_LATER_CMD || true ;;
+    start)
+      write_start_status
+      start_job_in_tmux ;;
+    resume)
+      start_job_in_tmux ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main
+fi
