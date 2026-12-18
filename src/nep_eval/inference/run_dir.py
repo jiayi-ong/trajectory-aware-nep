@@ -27,7 +27,8 @@ def fingerprint_for(config: InferenceConfig, schedule: list[ScheduledItem]) -> t
 
     Args:
         config: The inference config.
-        schedule: The full schedule, in build_schedule order.
+        schedule: The schedule to run, in build_schedule order. With an example
+            list, this is the filtered schedule.
 
     Returns:
         (fingerprint, inputs): the SHA-256 hex string and the dict it hashes.
@@ -38,8 +39,11 @@ def fingerprint_for(config: InferenceConfig, schedule: list[ScheduledItem]) -> t
     if config.model.backend == "dummy":
         assert config.model.dummy_outputs_path is not None, "the dummy backend needs model.dummy_outputs_path"
         dummy_sha = file_sha256(Path(config.model.dummy_outputs_path))
-    inputs = fingerprint_inputs(config, dataset_sha, manifest_sha, schedule, dummy_sha)
-    fingerprint = compute_fingerprint(config, dataset_sha, manifest_sha, schedule, dummy_sha)
+    example_ids_sha = None
+    if config.example_ids_path is not None:
+        example_ids_sha = file_sha256(Path(config.example_ids_path))
+    inputs = fingerprint_inputs(config, dataset_sha, manifest_sha, schedule, dummy_sha, example_ids_sha)
+    fingerprint = compute_fingerprint(config, dataset_sha, manifest_sha, schedule, dummy_sha, example_ids_sha)
     return fingerprint, inputs
 
 

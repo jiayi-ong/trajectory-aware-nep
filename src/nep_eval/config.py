@@ -64,6 +64,8 @@ class InferenceConfig:
     chunk_records: int  # a worker starts a new observation file after this many records (design 6.2)
     lock_timeout_min: float  # a LOCK heartbeat older than this many minutes counts as dead (design 6.2)
     progress_interval_s: float = 10.0  # heartbeat period for progress lines (Task 10)
+    # Absolute path of a JSON list of example IDs. When set, only those examples are scheduled.
+    example_ids_path: str | None = None
 
 
 @dataclass(frozen=True)

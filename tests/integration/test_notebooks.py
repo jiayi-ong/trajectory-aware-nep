@@ -137,6 +137,24 @@ def completed_outputs(run_dir: Path) -> dict[tuple[str, int], str]:
     return outputs
 
 
+def test_inference_notebook_with_example_list(tmp_path: Path) -> None:
+    """A config naming an example list schedules only those examples, in schedule order."""
+    ids = ["t1:0", "t2:1", "t3:0"]
+    ids_path = tmp_path / "example_ids.json"
+    ids_path.write_text(json.dumps(ids), encoding="utf-8")
+    ci_yaml = (REPO / "evaluation" / "configs" / "inference" / "ci.yaml").read_text(encoding="utf-8")
+    config_path = tmp_path / "ids.yaml"
+    config_path.write_text(ci_yaml + f"example_ids_path: {json.dumps(str(ids_path))}\n", encoding="utf-8")
+    drive = tmp_path / "drive"
+    execute_notebook(INFERENCE_NB, {
+        'CONFIG_PATH = REPO / "evaluation/configs/inference/ci.yaml"': f"CONFIG_PATH = Path({str(config_path)!r})",
+        'RUN_ID = None if IN_COLAB else "ci_cap3"': 'RUN_ID = "ci_ids"',
+        'DRIVE_ROOT = REPO / "outputs/ci/drive"': f"DRIVE_ROOT = Path({str(drive)!r})",
+    })
+    schedule = load_run(drive / "runs" / "ci_ids")[2]
+    assert [item.example_id for item in schedule] == ids
+
+
 def test_inference_notebook_on_ci_fixture(ci_outputs: Path) -> None:
     """The single-device run ends with the hand-derived statuses, two sessions and no LOCK."""
     run_dir = RUNS / "ci_cap3"

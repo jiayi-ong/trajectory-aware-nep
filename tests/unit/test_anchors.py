@@ -1,5 +1,10 @@
 """Tests for anchor scheduling and visible context."""
-from nep_eval.anchors import build_schedule, visible_steps
+import json
+from pathlib import Path
+
+import pytest
+
+from nep_eval.anchors import build_schedule, filter_schedule, load_example_ids, visible_steps
 from nep_eval.data import FileState, Step, Trajectory
 
 
@@ -53,3 +58,26 @@ def test_visible_steps_never_include_future() -> None:
         steps = visible_steps(trajectory, a, 3)
         assert max(s.step_index for s in steps) == a
         assert len(steps) == min(a + 1, 3)
+
+
+def test_filter_schedule_keeps_order_and_refuses_unknown() -> None:
+    """The kept items stay in schedule order, with all candidates of a kept example."""
+    schedule = build_schedule([make_trajectory("a", 3), make_trajectory("b", 3)], 5, 2)
+    kept = filter_schedule(schedule, ["b:1", "a:0"])  # the list order does not matter
+    assert [(s.example_id, s.candidate_index) for s in kept] == [
+        ("a:0", 0), ("a:0", 1), ("b:1", 0), ("b:1", 1)]
+    with pytest.raises(ValueError, match="z:9"):
+        filter_schedule(schedule, ["a:0", "z:9"])
+
+
+def test_load_example_ids_refuses_duplicates(tmp_path: Path) -> None:
+    """A valid list loads; duplicates and non-strings raise."""
+    path = tmp_path / "ids.json"
+    path.write_text(json.dumps(["t1:0", "t2:1"]), encoding="utf-8")
+    assert load_example_ids(path) == ["t1:0", "t2:1"]
+    path.write_text(json.dumps(["t1:0", "t1:0"]), encoding="utf-8")
+    with pytest.raises(ValueError, match="duplicate"):
+        load_example_ids(path)
+    path.write_text(json.dumps(["t1:0", 3]), encoding="utf-8")
+    with pytest.raises(ValueError, match="strings"):
+        load_example_ids(path)

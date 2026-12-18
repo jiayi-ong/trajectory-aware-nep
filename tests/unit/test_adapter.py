@@ -9,7 +9,7 @@ from nep_eval.anchors import build_schedule
 from nep_eval.config import InferenceConfig, ModelConfig, load_config
 from nep_eval.data import file_sha256
 from nep_eval.generators.adapter import adapter_sha256
-from nep_eval.inference.fingerprint import compute_fingerprint
+from nep_eval.inference.fingerprint import compute_fingerprint, fingerprint_inputs
 from nep_eval.inference.inputs import check_config, load_selected
 from test_inference import make_config
 
@@ -77,6 +77,20 @@ def _ci_fingerprint(config: InferenceConfig, schedule: list) -> str:
 def test_existing_fingerprint_unchanged() -> None:
     config, schedule = _ci_inputs()
     assert _ci_fingerprint(config, schedule) == CI_FINGERPRINT
+
+
+def test_example_ids_sha_enters_fingerprint_only_when_set() -> None:
+    config, schedule = _ci_inputs()
+    resolved = dataclasses.replace(
+        config, dataset_path=str(FIXTURES / config.dataset_path),
+        manifest_path=str(FIXTURES / config.manifest_path))
+    inputs = fingerprint_inputs(resolved, "d", "m", schedule, None)
+    assert "example_ids_sha" not in inputs
+    with_ids = fingerprint_inputs(resolved, "d", "m", schedule, None, example_ids_sha="a" * 64)
+    assert with_ids["example_ids_sha"] == "a" * 64
+    other = compute_fingerprint(resolved, "d", "m", schedule, None, example_ids_sha="b" * 64)
+    assert other != compute_fingerprint(resolved, "d", "m", schedule, None, example_ids_sha="a" * 64)
+    assert other != compute_fingerprint(resolved, "d", "m", schedule, None)
 
 
 def test_adapter_sha_enters_fingerprint_and_path_does_not() -> None:

@@ -21,7 +21,7 @@ def _sha256_text(text: str) -> str:
 
 def fingerprint_inputs(
     config: InferenceConfig, dataset_sha: str, manifest_sha: str, schedule: list[ScheduledItem],
-    dummy_sha: str | None,
+    dummy_sha: str | None, example_ids_sha: str | None = None,
 ) -> dict:
     """Collects every setting that determines model outputs (spec 7.6, design 6.5.1).
 
@@ -38,7 +38,7 @@ def fingerprint_inputs(
     del model["adapter_path"]
     if model["adapter_sha256"] is None:
         del model["adapter_sha256"]
-    return {
+    inputs = {
         # Every record carries condition_id, so a resume under another
         # condition would mix two labels in one run.
         "condition_id": config.condition_id,
@@ -60,11 +60,15 @@ def fingerprint_inputs(
         "decoding": dataclasses.asdict(config.decoding),
         "dummy_sha": dummy_sha,
     }
+    # Present only when a fixed example list is used, so earlier fingerprints stay valid.
+    if example_ids_sha is not None:
+        inputs["example_ids_sha"] = example_ids_sha
+    return inputs
 
 
 def compute_fingerprint(
     config: InferenceConfig, dataset_sha: str, manifest_sha: str, schedule: list[ScheduledItem],
-    dummy_sha: str | None,
+    dummy_sha: str | None, example_ids_sha: str | None = None,
 ) -> str:
     """Returns the SHA-256 of the canonical JSON of the fingerprint inputs.
 
@@ -72,8 +76,9 @@ def compute_fingerprint(
         config: The inference config.
         dataset_sha: SHA-256 of the dataset file.
         manifest_sha: SHA-256 of the dataset manifest file.
-        schedule: The full schedule, in build_schedule order.
+        schedule: The schedule to run, in build_schedule order.
         dummy_sha: SHA-256 of the dummy outputs file, or None for other backends.
+        example_ids_sha: SHA-256 of the example list file, or None when none is used.
     """
     return _sha256_text(_canonical_json(
-        fingerprint_inputs(config, dataset_sha, manifest_sha, schedule, dummy_sha)))
+        fingerprint_inputs(config, dataset_sha, manifest_sha, schedule, dummy_sha, example_ids_sha)))
