@@ -32,6 +32,12 @@ def fingerprint_inputs(
     sessions.jsonl instead.
     """
     prompt = get_prompt(config.prompt)
+    model = dataclasses.asdict(config.model)
+    # The adapter path differs between machines; the checksum is the identity.
+    # An absent checksum is dropped so fingerprints from before adapters stay valid.
+    del model["adapter_path"]
+    if model["adapter_sha256"] is None:
+        del model["adapter_sha256"]
     return {
         # Every record carries condition_id, so a resume under another
         # condition would mix two labels in one run.
@@ -50,7 +56,7 @@ def fingerprint_inputs(
         "max_new_tokens": config.max_new_tokens,
         "num_candidates": config.num_candidates,
         "generation_seed": config.generation_seed,
-        "model": dataclasses.asdict(config.model),
+        "model": model,
         "decoding": dataclasses.asdict(config.decoding),
         "dummy_sha": dummy_sha,
     }

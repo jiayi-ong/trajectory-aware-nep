@@ -2,12 +2,14 @@
 
 import re
 from importlib import metadata
+from pathlib import Path
 
 import torch
 import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, GenerationConfig
 
 from nep_eval.config import ModelConfig
+from nep_eval.generators.adapter import adapter_sha256
 from nep_eval.generators.base import GenerationRequest, GenerationResult
 from nep_eval.generators.quantization import bnb_settings
 from nep_eval.generators.trim import trim_generated
@@ -51,6 +53,13 @@ class HFCausalGenerator:
         else:
             raise ValueError(f"Device must be 'cpu' or 'cuda:<i>', got {device!r}")
 
+        if model.adapter_path is not None:
+            # Checked before any download, so a wrong adapter fails fast.
+            actual = adapter_sha256(Path(model.adapter_path))
+            if actual != model.adapter_sha256:
+                raise ValueError(f"adapter checksum mismatch for {model.adapter_path}: "
+                                 f"expected {model.adapter_sha256}, found {actual}")
+
         self.model_config = model
         self.device = torch.device(device)
         self.tokenizer_identity = f"{model.tokenizer_id}@{model.tokenizer_revision}"
@@ -84,6 +93,10 @@ class HFCausalGenerator:
                 quantization_config=BitsAndBytesConfig(**kwargs),
                 device_map={"": str(self.device)},
             )
+        if model.adapter_path is not None:
+            # Merged so generation runs at base-model speed and the model is a plain causal LM.
+            from peft import PeftModel  # imported only here: peft is needed only with an adapter
+            self.model = PeftModel.from_pretrained(self.model, model.adapter_path).merge_and_unload()
         self.model.eval()
 
     def count_tokens(self, text: str) -> int:
@@ -205,6 +218,8 @@ class HFCausalGenerator:
             "quantization": m.quantization,
             "bnb_settings": self.bnb_settings,
             "bitsandbytes_version": _bitsandbytes_version(),
+            "adapter_path": m.adapter_path,
+            "adapter_sha256": m.adapter_sha256,
             # Shown for transparency only. generate() ignores it and uses an explicit config.
             "checkpoint_generation_config_ignored": self.model.generation_config.to_dict(),
         }

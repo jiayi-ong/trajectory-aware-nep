@@ -35,6 +35,11 @@ class ModelConfig:
     precision: str  # "float32" | "float16" | "bfloat16"
     quantization: str  # "none" | "8bit" | "4bit"; required, so a run always states it
     dummy_outputs_path: str | None = None
+    # A LoRA adapter folder (as saved by save_pretrained) merged onto the base model.
+    # Both fields are set together. The path differs per machine and is not
+    # fingerprinted; the checksum is the adapter's identity and is.
+    adapter_path: str | None = None
+    adapter_sha256: str | None = None
 
 
 @dataclass(frozen=True)
