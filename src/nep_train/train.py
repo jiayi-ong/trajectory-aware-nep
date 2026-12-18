@@ -224,7 +224,7 @@ def train_run(
 
         final = state.step == steps
         if final or state.examples_seen // interval > first // interval:
-            nll = _validate(model, validation, family, pad, autocast_dtype)
+            nll = validate(model, validation, family, pad, autocast_dtype)
             check = {"step": state.step - 1, "examples_seen": state.examples_seen, **nll}
             append_json(local / "validation.jsonl", check)
 
@@ -423,14 +423,19 @@ def _train_step(
     }
 
 
-def _validate(
+def validate(
     model: Any,
     examples: list[EncodedExample],
     family: FamilyConfig,
     pad: int,
     autocast_dtype: torch.dtype | None,
 ) -> dict[str, float]:
-    """Validation NLL per token for changed, copied and all target tokens (spec 5.5)."""
+    """Validation NLL per token for changed, copied and all target tokens (spec 5.5).
+
+    The examples are padded in microbatches of `family.microbatch`, in the order given.
+    The smoke test calls this function too, so it measures the memory and time of the
+    very batches that a run's validation checks use.
+    """
     device = torch.device(family.device)
     batches = [make_batch(part, pad, device) for part in split_step(examples, family.microbatch)]
     return validation_nll(model, batches, autocast_dtype=autocast_dtype)

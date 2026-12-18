@@ -1,8 +1,9 @@
 """The smoke test, run once per GPU before the learning-rate search (spec 8).
 
-It checks that the longest example trains without NaN or infinite values and that peak
-memory fits. It measures throughput, which sets the training budget E, proves stop and
-resume against storage, and estimates the KV cache for scoring (Eq. E1.3).
+It checks that the largest training microbatch trains without NaN or infinite values,
+and that peak memory fits, for training and for the real validation batches. It
+measures throughput, which sets the training budget E, proves stop and resume against
+storage, and estimates the KV cache for scoring (Eq. E1.3).
 
 The phases run one after the other and each frees its model before the next, so the
 peak memory of a phase is not added to by the one before it.
@@ -20,9 +21,9 @@ import numpy as np
 import torch
 from transformers import PreTrainedTokenizerFast
 
-from nep_train.batches import make_batch, split_step
+from nep_train.batches import EncodedExample, make_batch, split_step
 from nep_train.config import FamilyConfig
-from nep_train.loss import sft_step, validation_nll
+from nep_train.loss import sft_step
 from nep_train.measure import (
     kv_cache_bytes,
     lora_trainable_parameters,
@@ -33,9 +34,8 @@ from nep_train.measure import (
 from nep_train.model import precision_settings
 from nep_train.paths import FamilyPaths
 from nep_train.plan import RunSpec
-from nep_train.train import encode_row, make_optimizer, train_run
+from nep_train.train import encode_row, make_optimizer, train_run, validate
 
-VALIDATION_TIMING_ROWS = 32  # validation rows used to time one validation pass
 MEMORY_FRACTION = 0.9  # peak reserved memory may use at most this share of the GPU
 
 
@@ -52,12 +52,14 @@ def smoke_test(
 ) -> dict[str, Any]:
     """Runs the four checks of spec 8 and returns their results.
 
-    1. Longest example: one forward and backward pass on a fresh model, at the family's
-       precision, with learning rate 0 so the weights do not move. The loss and the
-       gradient norm must be finite.
+    1. The largest training microbatch: one optimizer step on a fresh model, at the
+       family's precision, with learning rate 0 so the weights do not move. The loss
+       and the gradient norm must be finite. Which microbatch is largest follows from
+       how a batch is padded; `_worst_microbatches` explains it.
     2. Throughput: `measure_steps` optimizer steps on random batches from both arms.
-       The first step is dropped as warm-up when there is more than one. One validation
-       pass over up to 32 rows is timed too. Then
+       The first step is dropped as warm-up when there is more than one. Then one
+       validation pass over each arm's full validation set, batched as `train_run`
+       batches it, gives the validation memory and time. Then
        examples_per_hour = 3600 / (train_s + validation_s * validation_anchors /
        validation_interval_examples), where both times are per example: a training
        example carries its share of the validation passes that the budget pays for.
@@ -77,7 +79,9 @@ def smoke_test(
         rows: Training rows of both arms, as dicts with "example_id", "arm",
             "prompt_text", "target_text", "changed_spans", "prompt_tokens" and
             "target_tokens".
-        validation_rows: Validation rows in the same form.
+        validation_rows: Validation rows in the same form. Within each arm they must be
+            in the order that `train_run` receives them, because validation batches are
+            consecutive rows.
         paths: The family's real paths. The smoke run lives in a "smoke" subfolder.
         measure_steps: Optimizer steps to time.
         scoring_tokens: max_input_tokens + max_new_tokens of the scoring inference config.
@@ -88,8 +92,9 @@ def smoke_test(
         stop_resume_ok, kv_cache_gb_per_sequence, lora_parameters and elapsed_hours.
 
     Raises:
-        AssertionError: If the longest example gives a non-finite loss, or peak reserved
-            memory is above 90% of the GPU's memory (CUDA only).
+        AssertionError: If an arm has no validation rows, the largest microbatch gives a
+            non-finite loss, or peak reserved memory is above 90% of the GPU's memory
+            (CUDA only).
     """
     started = time.perf_counter()
     device = torch.device(family.device)
@@ -97,34 +102,34 @@ def smoke_test(
     pad = tokenizer.pad_token_id
     assert pad is not None, "The tokenizer needs a pad token."
     assert len(rows) >= family.effective_batch, "Fewer rows than one effective batch."
+    validation_by_arm = {arm: [row for row in validation_rows if row["arm"] == arm] for arm in family.arms}
+    for arm, arm_rows in validation_by_arm.items():
+        assert arm_rows, f"The smoke test needs arm {arm} validation rows, but there are none."
     peak_reserved = 0.0
 
-    # 1. The longest example, one forward and backward pass at lr 0.
-    longest = max(rows, key=lambda row: row["prompt_tokens"] + row["target_tokens"])
+    # 1. The largest training microbatches, one optimizer step at lr 0.
     model = make_model(0)
     model.train()
     reset_peak_memory(device)
     optimizer = make_optimizer(model, family, lr=0.0)
     scaler = torch.amp.GradScaler(device.type, enabled=scaler_enabled)
-    # Training pads `microbatch` rows together, so the memory peak is one microbatch made
-    # of copies of the longest example. Microbatches run one after another.
-    microbatch = [make_batch([encode_row(tokenizer, longest)] * family.microbatch, pad, device)]
+    probe = [make_batch(part, pad, device) for part in _worst_microbatches(family, tokenizer, rows)]
     # sft_step raises FloatingPointError for a non-finite loss. A non-finite gradient is an
     # fp16 overflow that the scaler skips, so only the loss is checked there.
     result = sft_step(
         model,
         optimizer,
         scaler,
-        microbatch,
+        probe,
         max_grad_norm=family.optimizer.max_grad_norm,
         autocast_dtype=autocast_dtype,
     )
     longest_finite = math.isfinite(result["train_nll"]) and (
         scaler_enabled or math.isfinite(result["grad_norm"])
     )
-    assert longest_finite, f"The longest example gives a non-finite result: {result}"
+    assert longest_finite, f"The largest microbatch gives a non-finite result: {result}"
     peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
-    del model, optimizer, scaler, microbatch, result
+    del model, optimizer, scaler, probe, result
     _free(device)
 
     # 2. Throughput on a fresh model, with batches drawn from both arms.
@@ -157,24 +162,22 @@ def smoke_test(
     train_seconds = float(np.mean([s / family.effective_batch for s in measured]))
 
     peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
-    # Validation memory: one microbatch of copies of the longest validation row.
-    longest_validation = max(validation_rows, key=lambda row: row["prompt_tokens"] + row["target_tokens"])
-    worst = [make_batch([encode_row(tokenizer, longest_validation)] * family.microbatch, pad, device)]
-    reset_peak_memory(device)
-    validation_nll(model, worst, autocast_dtype=autocast_dtype)
-    peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
-    # Timing rows: sampled from all validation rows (both arms), not the first in file order.
-    count = min(VALIDATION_TIMING_ROWS, len(validation_rows))
-    picked = np.random.default_rng(family.validation_seed).choice(len(validation_rows), size=count, replace=False)
-    validation = [encode_row(tokenizer, validation_rows[i]) for i in picked]
-    batches = [make_batch(part, pad, device) for part in split_step(validation, family.microbatch)]
-    [seconds] = time_call(
-        lambda: validation_nll(model, batches, autocast_dtype=autocast_dtype),
-        device=device,
-        warmup=0,
-        repeats=1,
-    )
-    validation_seconds = seconds / len(validation)
+    # Validation: one pass over each arm's full validation set, in `train_run`'s batches.
+    # Every check of a run uses exactly these fixed batches, so their peak memory is the
+    # real one, and their time is the real time of a check.
+    validation_seconds_total = 0.0
+    for arm_rows in validation_by_arm.values():
+        validation = [encode_row(tokenizer, row) for row in arm_rows]
+        reset_peak_memory(device)
+        [seconds] = time_call(
+            lambda: validate(model, validation, family, pad, autocast_dtype),
+            device=device,
+            warmup=0,
+            repeats=1,
+        )
+        peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
+        validation_seconds_total += seconds
+    validation_seconds = validation_seconds_total / sum(len(arm_rows) for arm_rows in validation_by_arm.values())
 
     # 4. Facts of the model that need no run (listed before the model is freed).
     lora_parameters = lora_trainable_parameters(model, rank=family.lora.rank, targets=family.lora.targets)
@@ -185,7 +188,7 @@ def smoke_test(
     kv_cache_gb = kv_cache_bytes(
         model.get_base_model().config, batch=1, length=scoring_tokens, bytes_per_value=2
     ) / 1e9
-    del model, optimizer, scaler, microbatches, batches
+    del model, optimizer, scaler, microbatches, validation
     _free(device)
 
     # 3. Stop and resume against storage, in smoke folders of their own.
@@ -211,6 +214,35 @@ def smoke_test(
         "lora_parameters": lora_parameters,
         "elapsed_hours": (time.perf_counter() - started) / 3600,
     }
+
+
+def _worst_microbatches(
+    family: FamilyConfig, tokenizer: PreTrainedTokenizerFast, rows: list[dict[str, Any]]
+) -> list[list[EncodedExample]]:
+    """The two training microbatches that bound the memory of any microbatch.
+
+    A microbatch is padded to its longest row. Its logits are kept from the first
+    position that predicts a target token in any row (`first_target_position`), so each
+    row keeps width - shortest prompt + 1 positions, at vocabulary x 4 bytes each.
+
+    - The first is the longest row (prompt plus target tokens) padded with
+      `microbatch` - 1 copies of the row with the shortest prompt. It has the largest
+      width, and keeps the most positions that any microbatch can keep.
+    - The second is the row with the longest target, with the same companions. With a
+      microbatch of 1 there are no companions, and this row keeps the most positions
+      (target + 1), which the longest row need not. With a larger microbatch it is never
+      larger than the first.
+
+    Rows come from both arms. The microbatches run one after another, as in training.
+    """
+    longest = max(rows, key=lambda row: row["prompt_tokens"] + row["target_tokens"])
+    shortest_prompt = min(rows, key=lambda row: row["prompt_tokens"])
+    longest_target = max(rows, key=lambda row: row["target_tokens"])
+    companions = [encode_row(tokenizer, shortest_prompt)] * (family.microbatch - 1)
+    return [
+        [encode_row(tokenizer, longest), *companions],
+        [encode_row(tokenizer, longest_target), *companions],
+    ]
 
 
 def _stop_and_resume(

@@ -14,6 +14,7 @@ from nep_train.measure import kv_cache_bytes, lora_trainable_parameters, time_ca
 from nep_train.model import load_tokenizer, make_model_factory, precision_settings  # noqa: E402
 from nep_train.paths import FamilyPaths  # noqa: E402
 from nep_train.smoke import smoke_test  # noqa: E402
+from nep_train.train import encode_row  # noqa: E402
 from train_fixtures import TINY_REVISION, tiny_model_dir, tiny_tokenizer  # noqa: E402
 
 pytestmark = pytest.mark.torch
@@ -167,7 +168,7 @@ def test_smoke_test_on_tiny_model(model_dir: Path, tmp_path: Path) -> None:
 def test_smoke_test_reruns_afresh(model_dir: Path, tmp_path: Path) -> None:
     family = _family(model_dir)
     rows = _rows(12, "A", "t-") + _rows(12, "B", "t-")
-    validation_rows = _rows(3, "A", "v-")
+    validation_rows = _rows(3, "A", "v-") + _rows(3, "B", "v-")
     paths = FamilyPaths(tmp_path / "storage", tmp_path / "local", family.family)
     args = (family, make_model_factory(family), load_tokenizer(family), rows, validation_rows, paths)
     smoke_test(*args, measure_steps=1, scoring_tokens=10)
@@ -186,46 +187,76 @@ def test_make_optimizer_covers_only_trainable_parameters(model_dir: Path) -> Non
     assert optimizer.param_groups[0]["lr"] == 0.5
 
 
-def test_memory_probes_use_a_full_microbatch_of_the_longest_rows(
-    model_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def _with_texts(row: dict[str, Any], prompt: str, extra_target_lines: int = 0) -> dict[str, Any]:
+    """The row with another prompt and, optionally, more copied target lines; token counts recomputed."""
+    tokenizer = tiny_tokenizer()
+    lines = row["target_text"].split("\n")
+    target = "\n".join(lines[:-1] + [f"w = {j}" for j in range(extra_target_lines)] + lines[-1:])
+    return {
+        **row,
+        "prompt_text": prompt,
+        "target_text": target,
+        "prompt_tokens": len(tokenizer(prompt)["input_ids"]),
+        "target_tokens": len(tokenizer(target)["input_ids"]),
+    }
+
+
+def _real_ids(batch: dict[str, Any]) -> list[list[int]]:
+    """The token ids of each row of a batch, without the right padding."""
+    return [ids[mask.bool()].tolist() for ids, mask in zip(batch["input_ids"], batch["attention_mask"], strict=True)]
+
+
+@pytest.mark.parametrize("microbatch", [1, 2])
+def test_memory_probes_use_the_worst_microbatch_and_each_full_validation_set(
+    model_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, microbatch: int
 ) -> None:
     import nep_train.smoke as smoke_module
 
-    family = _family(model_dir)
+    family = _family(model_dir, microbatch=microbatch)
+    tokenizer = load_tokenizer(family)
     rows = _rows(12, "A", "t-") + _rows(12, "B", "t-")
-    validation_rows = _rows(3, "A", "v-") + _rows(3, "B", "v-")
-    longest_train = max(rows, key=lambda r: r["prompt_tokens"] + r["target_tokens"])
-    longest_val = max(validation_rows, key=lambda r: r["prompt_tokens"] + r["target_tokens"])
-    sft_shapes: list[tuple[int, ...]] = []
-    val_shapes: list[tuple[int, ...]] = []
-    real_sft, real_val = smoke_module.sft_step, smoke_module.validation_nll
+    # The widest row has a long prompt, another row the shortest prompt, a third the longest target.
+    rows[3] = _with_texts(rows[3], "File 3.\n```python\n" + "z = 0\n" * 30 + "```\nNext:\n```python\n")
+    rows[17] = _with_texts(rows[17], "Go.\n```python\n")
+    rows[20] = _with_texts(rows[20], rows[20]["prompt_text"], extra_target_lines=8)
+    longest = max(rows, key=lambda r: r["prompt_tokens"] + r["target_tokens"])
+    shortest_prompt = min(rows, key=lambda r: r["prompt_tokens"])
+    most_target = max(rows, key=lambda r: r["target_tokens"])
+    assert (longest, shortest_prompt, most_target) == (rows[3], rows[17], rows[20])
+    # Reversed, so the probe must keep the order it is given within each arm, as train_run does.
+    validation_rows = list(reversed(_rows(3, "A", "v-") + _rows(3, "B", "v-")))
+
+    sft_batches: list[list[list[list[int]]]] = []
+    validated: list[list[list[int]]] = []
+    real_sft, real_validate = smoke_module.sft_step, smoke_module.validate
 
     def spy_sft(model: Any, opt: Any, scaler: Any, microbatches: list[Any], **kw: Any) -> Any:
-        sft_shapes.append(tuple(mb["input_ids"].shape[0] for mb in microbatches))
+        sft_batches.append([_real_ids(mb) for mb in microbatches])
         return real_sft(model, opt, scaler, microbatches, **kw)
 
-    def spy_val(model: Any, batches: list[Any], **kw: Any) -> Any:
-        val_shapes.append(tuple(b["input_ids"].shape[0] for b in batches))
-        return real_val(model, batches, **kw)
+    def spy_validate(model: Any, examples: list[Any], *args: Any) -> Any:
+        validated.append([example.input_ids for example in examples])
+        return real_validate(model, examples, *args)
 
     monkeypatch.setattr(smoke_module, "sft_step", spy_sft)
-    monkeypatch.setattr(smoke_module, "validation_nll", spy_val)
-    seen_ids: list[str] = []
-    real_encode = smoke_module.encode_row
-    monkeypatch.setattr(
-        smoke_module, "encode_row", lambda tok, row: (seen_ids.append(row["example_id"]), real_encode(tok, row))[1]
-    )
+    monkeypatch.setattr(smoke_module, "validate", spy_validate)
     paths = FamilyPaths(tmp_path / "storage", tmp_path / "local", family.family)
     smoke_test(
-        family, make_model_factory(family), load_tokenizer(family), rows, validation_rows, paths,
+        family, make_model_factory(family), tokenizer, rows, validation_rows, paths,
         measure_steps=2, scoring_tokens=10,
     )
-    assert sft_shapes[0] == (family.microbatch,)  # phase 1: one microbatch of copies
-    assert val_shapes[0] == (family.microbatch,)
-    assert seen_ids[0] == longest_train["example_id"]
-    assert seen_ids.count(longest_val["example_id"]) >= 1
-    timed = [i for i in seen_ids if i.startswith("v-")]
-    assert {i[2] for i in timed} == {"A", "B"}  # validation timing rows come from both arms
+
+    def ids(row: dict[str, Any]) -> list[int]:
+        return encode_row(tokenizer, row).input_ids
+
+    # Training probe: the longest row padded with (microbatch - 1) copies of the shortest prompt,
+    # then the longest target with the same companions.
+    companions = [ids(shortest_prompt)] * (family.microbatch - 1)
+    assert sft_batches[0] == [[ids(longest), *companions], [ids(most_target), *companions]]
+    # Validation probe: each arm's full validation set, once, in the given row order.
+    assert validated == [
+        [ids(row) for row in validation_rows if row["arm"] == arm] for arm in family.arms
+    ]
 
 
 def test_smoke_test_needs_arm_a_validation_rows(model_dir: Path, tmp_path: Path) -> None:
