@@ -109,7 +109,9 @@ def sft_step(
         scaler lowered its scale during this step, else 0.0).
 
     Raises:
-        FloatingPointError: If a microbatch NLL is not finite.
+        FloatingPointError: If a microbatch NLL is not finite, or if the gradient norm is
+            not finite while the scaler is disabled. With an enabled scaler (fp16), a
+            non-finite gradient is instead an overflow that the scaler skips.
     """
     total = sum(int(mb["loss_mask"][:, 1:].sum()) for mb in microbatches)
     assert total > 0, "The step has no target tokens."
@@ -126,6 +128,10 @@ def sft_step(
     scaler.unscale_(optimizer)
     trainable = [p for p in model.parameters() if p.requires_grad]
     grad_norm = torch.nn.utils.clip_grad_norm_(trainable, max_grad_norm)
+    if not scaler.is_enabled() and not torch.isfinite(grad_norm):
+        # Without a scaler nothing skips this step: the update would write NaN into the
+        # weights, and a later checkpoint would keep them. So stop before the update.
+        raise FloatingPointError(f"The gradient norm is not finite: {float(grad_norm)}")
     scale_before = scaler.get_scale() if scaler.is_enabled() else 1.0
     scaler.step(optimizer)
     scaler.update()

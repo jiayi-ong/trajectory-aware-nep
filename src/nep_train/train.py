@@ -29,7 +29,7 @@ import torch
 from transformers import PreTrainedTokenizerFast
 
 from nep_eval.generators.adapter import adapter_sha256
-from nep_train.artifacts import append_json, copy_run, fingerprint, latest_checkpoint, write_json
+from nep_train.artifacts import append_json, copy_run, fingerprint, latest_checkpoint, load_json, write_json
 from nep_train.batches import EncodedExample, encode_example, make_batch, split_step
 from nep_train.checkpoint import (
     TrainState,
@@ -106,7 +106,7 @@ def train_run(
     environment: dict[str, Any],
     *,
     stop_after_steps: int | None = None,
-    clock: Callable[[], float] = time.monotonic,
+    clock: Callable[[], float] = time.perf_counter,
 ) -> str:
     """Trains one run to its budget, resuming from storage when the run has a folder there.
 
@@ -125,8 +125,10 @@ def train_run(
        copied to storage.
 
     Validation runs after every step where examples_seen // validation_interval_examples
-    increased, and after the final step. These steps depend only on examples_seen, so a
-    continued run validates at the same steps as a run trained from scratch.
+    increased, and after the final step. A continued run validates at the same steps as
+    a run trained from scratch only if the trial's budget is a multiple of
+    `validation_interval_examples`; otherwise the trial's final check would be one that
+    a run from scratch never makes. The continuation asserts this.
 
     A checkpoint is saved, then copied to storage, when `checkpoint_interval_min` has
     passed on `clock` since the last one, at `stop_after_steps`, and at the final step.
@@ -145,7 +147,9 @@ def train_run(
         environment: This session's entry for `environment.json`.
         stop_after_steps: If set, the run saves, copies and returns "stopped" once this
             many steps are complete. It counts from the start of the run, not of the call.
-        clock: Seconds, for the checkpoint interval, step times and elapsed time.
+        clock: Seconds, for the checkpoint interval, step times and elapsed time. The
+            default, `time.perf_counter`, has sub-millisecond resolution on every
+            platform; `time.monotonic` ticks every 15.6 ms on Windows before Python 3.13.
 
     Returns:
         "finished" or "stopped".
@@ -176,7 +180,7 @@ def train_run(
     assert not overlap, f"Validation rows overlap training rows: {sorted(overlap)[:5]}"
 
     if spec.continues_from is not None and not storage.exists():
-        _continue_trial(paths.runs_dir / spec.continues_from, storage, family, spec)
+        _continue_trial(paths.runs_dir / spec.continues_from, storage, identity, family, spec)
 
     device = torch.device(family.device)
     autocast_dtype, scaler_enabled = precision_settings(family.precision)
@@ -193,7 +197,7 @@ def train_run(
     scaler = torch.amp.GradScaler(device.type, enabled=scaler_enabled)
 
     if storage.exists():
-        state = _resume(storage, local, identity, family.precision, spec, model, optimizer, scaler)
+        state = _resume(storage, local, order, identity, family, spec, model, optimizer, scaler)
     else:
         state = _start_new_run(local, order, identity, family, spec)
     append_segment(local, environment)
@@ -244,16 +248,32 @@ def train_run(
     return "finished"
 
 
-def _continue_trial(trial: Path, storage: Path, family: FamilyConfig, spec: RunSpec) -> None:
+def _continue_trial(
+    trial: Path, storage: Path, identity: str, family: FamilyConfig, spec: RunSpec
+) -> None:
     """Starts a main run's storage folder as a copy of its finished search trial (spec 5.6).
+
+    Two checks come before anything is copied, so a refused continuation leaves no main
+    run folder: the trial must have this run's identity, and its budget must be a
+    multiple of `validation_interval_examples`, so that the continued run validates at
+    the same steps as a run trained from scratch.
 
     The copy leaves out `final/` and `finished.json`, which belong to the trial, and its
     `config.json` is replaced by this run's own. The copy is built in a `.partial`
     folder and renamed only when complete. So an interrupted copy never looks like a run
     folder; in particular it cannot leave the trial's `finished.json` in the main run's
     folder, which would make the main run look finished. The trial folder is only read.
+
+    Raises:
+        RunIdentityError: If the trial was made by a different configuration.
     """
     assert (trial / "finished.json").exists(), f"The trial to continue has not finished: {trial}"
+    check_identity(trial, identity, family.precision)
+    trial_examples = load_json(trial / "finished.json")["examples_seen"]
+    assert trial_examples % family.validation_interval_examples == 0, (
+        f"The trial's {trial_examples} examples are not a multiple of validation_interval_examples "
+        f"({family.validation_interval_examples}), so its last check is one a run from scratch never makes."
+    )
     partial = storage.with_name(storage.name + ".partial")
     if partial.exists():
         shutil.rmtree(partial)
@@ -269,8 +289,9 @@ def _start_new_run(
 ) -> TrainState:
     """Writes a new run folder (config, order, identity) and returns step-0 counters.
 
-    A local folder with no storage copy comes from a session that died before its first
-    checkpoint was copied. Its logs belong to work that is now redone, so it is deleted.
+    Any existing local folder is deleted first. It comes from a session that died before
+    its first checkpoint was complete on storage, so its logs belong to work that is now
+    redone.
     """
     if local.exists():
         shutil.rmtree(local)
@@ -283,8 +304,9 @@ def _start_new_run(
 def _resume(
     storage: Path,
     local: Path,
+    order: dict[str, Any],
     identity: str,
-    precision: str,
+    family: FamilyConfig,
     spec: RunSpec,
     model: Any,
     optimizer: torch.optim.Optimizer,
@@ -294,8 +316,12 @@ def _resume(
 
     Storage is the source of truth, so the local folder is deleted and copied again.
     Log lines after the checkpoint are dropped, because those steps are trained again.
-    Without a complete checkpoint the run starts over from step 0 with the fresh model
-    and empty logs.
+
+    Without a complete checkpoint, the first copy to storage died part-way, and storage
+    may hold any subset of the run files. The run then starts over as a new run, with
+    the fresh model, rewritten config, order and identity, and empty logs. The identity
+    is checked first if it was saved, so a mismatch is still refused. The environment
+    segments of the sessions that left no checkpoint are dropped with the old files.
 
     Raises:
         RunIdentityError: If the saved identity or precision differs.
@@ -303,15 +329,17 @@ def _resume(
     if local.exists():
         shutil.rmtree(local)
     copy_run(storage, local)
-    check_identity(local, identity, precision)
     checkpoint = latest_checkpoint(local)
     if checkpoint is None:
-        state = _fresh_state(spec)
-    else:
-        state = load_checkpoint(checkpoint, model, optimizer, scaler)
-        # The one allowed change on resume (spec 7): a continued search trial takes the
-        # main run's budget. The budget is not part of the run identity.
-        state.budget_examples = spec.budget_examples
+        if (local / "identity.json").exists():
+            check_identity(local, identity, family.precision)
+        return _start_new_run(local, order, identity, family, spec)
+
+    check_identity(local, identity, family.precision)
+    state = load_checkpoint(checkpoint, model, optimizer, scaler)
+    # The one allowed change on resume (spec 7): a continued search trial takes the
+    # main run's budget. The budget is not part of the run identity.
+    state.budget_examples = spec.budget_examples
     # Log steps count from 0, so a checkpoint after N steps keeps the lines of steps 0..N-1.
     for name in ("metrics.jsonl", "validation.jsonl"):
         if (local / name).exists():

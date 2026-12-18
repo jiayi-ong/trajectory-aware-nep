@@ -18,7 +18,7 @@ from safetensors.torch import load_file  # noqa: E402
 
 import nep_train.train as train_module  # noqa: E402
 from nep_eval.generators.adapter import adapter_sha256  # noqa: E402
-from nep_train.artifacts import append_json, load_json, write_json  # noqa: E402
+from nep_train.artifacts import append_json, is_complete_checkpoint, load_json, write_json  # noqa: E402
 from nep_train.checkpoint import RunIdentityError  # noqa: E402
 from nep_train.config import FamilyConfig, load_family  # noqa: E402
 from nep_train.loss import sft_step as real_sft_step  # noqa: E402
@@ -168,6 +168,27 @@ def _hashes(folder: Path) -> dict[str, str]:
 
 def _checkpoints(folder: Path) -> list[str]:
     return sorted(p.name for p in folder.glob("checkpoint-*"))
+
+
+@pytest.fixture(scope="module")
+def reference(tmp_path_factory: pytest.TempPathFactory, setup: _Setup) -> dict[str, torch.Tensor]:
+    """The final adapter of RUN trained in one call, with no interruption."""
+    paths = _paths(tmp_path_factory.mktemp("reference"))
+    assert _call(setup, paths, RUN) == "finished"
+    return _adapter(paths, RUN.run_id)
+
+
+def _assert_complete_run_folder(run: Path, setup: _Setup) -> None:
+    """Checks the spec 7 run folder of RUN after it finished, with fresh logs."""
+    for name in ("config.json", "environment.json", "order.json", "identity.json", "finished.json"):
+        assert (run / name).is_file(), name
+    assert (run / "final" / "adapter_sha256.txt").is_file()
+    assert load_json(run / "config.json")["spec"]["run_id"] == RUN.run_id
+    assert load_json(run / "order.json") == data_order(sorted(setup.rows), RUN.seed, 2)
+    assert _checkpoints(run) == ["checkpoint-6"]
+    assert is_complete_checkpoint(run / "checkpoint-6")
+    assert [m["step"] for m in _read_jsonl(run / "metrics.jsonl")] == [0, 1, 2, 3, 4, 5]
+    assert [v["step"] for v in _read_jsonl(run / "validation.jsonl")] == [1, 3, 5]
 
 
 def test_data_order_passes_and_determinism() -> None:
@@ -338,3 +359,76 @@ def test_disconnect_resumes_from_interval_checkpoint(
     _assert_same_adapter(_adapter(reference, RUN.run_id), _adapter(paths, RUN.run_id))
     steps = [m["step"] for m in _read_jsonl(paths.runs_dir / RUN.run_id / "metrics.jsonl")]
     assert steps == [0, 1, 2, 3, 4, 5]
+
+
+def test_storage_without_identity_starts_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setup: _Setup, reference: dict[str, torch.Tensor]
+) -> None:
+    paths = _paths(tmp_path)
+    run = paths.runs_dir / RUN.run_id
+    # The first copy to storage died after environment.json and before identity.json.
+    write_json(run / "environment.json", [{"platform": "a session that died"}])
+    calls = _count_steps(monkeypatch)
+    assert _call(setup, paths, RUN) == "finished"
+    assert len(calls) == 6
+    _assert_complete_run_folder(run, setup)
+    _assert_same_adapter(reference, _adapter(paths, RUN.run_id))
+
+
+def test_storage_with_identity_but_no_checkpoint_starts_over(
+    tmp_path: Path, setup: _Setup, reference: dict[str, torch.Tensor]
+) -> None:
+    paths = _paths(tmp_path)
+    assert _call(setup, paths, RUN, stop_after_steps=1) == "stopped"
+    run = paths.runs_dir / RUN.run_id
+    # The first copy died after identity.json and the logs, before config, order and the
+    # checkpoint's complete.json arrived. The stale metrics line of step 0 stays behind.
+    for name in ("config.json", "order.json", "checkpoint-1/complete.json"):
+        (run / name).unlink()
+    with pytest.raises(RunIdentityError, match="identity"):
+        _call(setup, paths, RUN, commit="commit-2")  # a mismatch is still refused
+    assert _call(setup, paths, RUN) == "finished"
+    _assert_complete_run_folder(run, setup)
+    _assert_same_adapter(reference, _adapter(paths, RUN.run_id))
+
+
+def test_continuation_with_a_different_identity_is_refused(tmp_path: Path, setup: _Setup) -> None:
+    paths = _paths(tmp_path)
+    trial = RunSpec("qwen-A-s0-lr1e-03", "qwen", "A", 0, LR, 8)
+    main = RunSpec("qwen-A-s0", "qwen", "A", 0, LR, 16, continues_from=trial.run_id)
+    assert _call(setup, paths, trial) == "finished"
+    with pytest.raises(RunIdentityError, match="identity"):
+        _call(setup, paths, main, commit="commit-2")
+    assert not (paths.runs_dir / main.run_id).exists()
+    assert not (paths.runs_dir / f"{main.run_id}.partial").exists()
+
+
+def test_continuation_needs_a_trial_that_ends_on_a_validation_step(tmp_path: Path, setup: _Setup) -> None:
+    paths = _paths(tmp_path)
+    # 4 examples is not a multiple of the validation interval (8), so the trial's last check
+    # would be one that a run trained from scratch never makes.
+    trial = RunSpec("qwen-A-s0-lr1e-03", "qwen", "A", 0, LR, 4)
+    main = RunSpec("qwen-A-s0", "qwen", "A", 0, LR, 16, continues_from=trial.run_id)
+    assert _call(setup, paths, trial) == "finished"
+    with pytest.raises(AssertionError, match="validation_interval_examples"):
+        _call(setup, paths, main)
+    assert not (paths.runs_dir / main.run_id).exists()
+
+
+def test_resume_follows_storage_when_local_is_ahead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setup: _Setup, reference: dict[str, torch.Tensor]
+) -> None:
+    paths = _paths(tmp_path)
+    assert _call(setup, paths, RUN, stop_after_steps=3) == "stopped"
+    assert _call(setup, paths, RUN, stop_after_steps=4) == "stopped"
+    local = paths.local_runs_dir / RUN.run_id
+    assert is_complete_checkpoint(local / "checkpoint-4")
+    # The local disk kept checkpoint-4 (as a GCP disk can), but storage never received it.
+    shutil.rmtree(paths.runs_dir / RUN.run_id / "checkpoint-4")
+
+    calls = _count_steps(monkeypatch)
+    assert _call(setup, paths, RUN) == "finished"
+    assert len(calls) == 3  # steps 3, 4 and 5: training continued from storage's checkpoint-3
+    assert _checkpoints(local) == ["checkpoint-3", "checkpoint-6"]  # the local-only one is gone
+    assert [m["step"] for m in _read_jsonl(paths.runs_dir / RUN.run_id / "metrics.jsonl")] == list(range(6))
+    _assert_same_adapter(reference, _adapter(paths, RUN.run_id))

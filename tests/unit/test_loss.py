@@ -138,6 +138,38 @@ def test_validation_without_any_changed_token_fails(tmp_path: Path) -> None:
         validation_nll(model, [_batch([3])], autocast_dtype=None)
 
 
+def _trainable(model) -> list[torch.Tensor]:  # noqa: ANN001
+    return [p for p in model.parameters() if p.requires_grad]
+
+
+def _infinite_gradient(model) -> None:  # noqa: ANN001
+    """Makes one LoRA weight's gradient infinite, as an overflow in the backward pass would."""
+    _trainable(model)[0].register_hook(lambda grad: torch.full_like(grad, float("inf")))
+
+
+def test_non_finite_gradient_without_scaler_raises(tmp_path: Path) -> None:
+    model = _lora_model(tmp_path)
+    model.train()
+    _infinite_gradient(model)
+    optimizer = torch.optim.SGD(_trainable(model), lr=0.1)
+    before = [p.detach().clone() for p in _trainable(model)]
+    with pytest.raises(FloatingPointError, match="gradient"):
+        sft_step(model, optimizer, _scaler(), [_batch([0, 1])], max_grad_norm=1.0, autocast_dtype=None)
+    assert all(torch.equal(b, p) for b, p in zip(before, _trainable(model), strict=True))
+
+
+def test_non_finite_gradient_with_scaler_skips_the_step(tmp_path: Path) -> None:
+    model = _lora_model(tmp_path)
+    model.train()
+    _infinite_gradient(model)
+    optimizer = torch.optim.SGD(_trainable(model), lr=0.1)
+    before = [p.detach().clone() for p in _trainable(model)]
+    scaler = torch.amp.GradScaler("cpu", enabled=True)  # the fp16 path: the scaler skips the step
+    result = sft_step(model, optimizer, scaler, [_batch([0, 1])], max_grad_norm=1.0, autocast_dtype=None)
+    assert result["skipped"] == 1.0
+    assert all(torch.equal(b, p) for b, p in zip(before, _trainable(model), strict=True))
+
+
 def test_non_finite_loss_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     model = _lora_model(tmp_path)
     optimizer = torch.optim.SGD([p for p in model.parameters() if p.requires_grad], lr=0.1)
