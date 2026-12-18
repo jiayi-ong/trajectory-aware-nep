@@ -297,33 +297,65 @@ exit 0
 """
 
 
-def run_job(tmp_path: Path, extra: dict[str, str] | None = None, job_id: str | None = None):
-    """Run run_job.sh as `train qwen` with stubbed runner and shutdown. Returns (result, state)."""
+SHUTDOWN_STUB = r"""#!/usr/bin/env bash
+echo called >> "$RUN_DIR/shutdown_calls"
+"""
+
+
+def run_job(
+    tmp_path: Path,
+    extra: dict[str, str] | None = None,
+    job_id: str | None = None,
+    args: tuple[str, ...] = ("train", "qwen"),
+    drop: tuple[str, ...] = (),
+    old_status: str | None = None,
+):
+    """Run run_job.sh with a stubbed runner and shutdown. Returns (result, state).
+
+    NEP_SHUTDOWN_CMD is always set to a stub: on Windows a bare `shutdown -h now`
+    would hibernate the test machine.
+    """
     storage = tmp_path / "storage"
     (storage / "logs").mkdir(parents=True, exist_ok=True)
     (storage / "qwen").mkdir(exist_ok=True)
     runner = tmp_path / "runner.sh"
     runner.write_bytes(RUNNER_STUB.encode())
     runner.chmod(0o755)
+    shutdown = tmp_path / "shutdown.sh"
+    shutdown.write_bytes(SHUTDOWN_STUB.encode())
+    shutdown.chmod(0o755)
     if job_id is not None:
-        (storage / "logs" / "job_status.json").write_text(f'{{"job_id": "{job_id}"}}')
+        old_status = f'{{"job_id": "{job_id}"}}'
+    if old_status is not None:
+        (storage / "logs" / "job_status.json").write_text(old_status)
     env = {
         **os.environ,
         "NEP_STORAGE_ROOT": storage.as_posix(), "NEP_REPO": tmp_path.as_posix(),
         "NEP_MAX_EXECUTIONS": "5", "NEP_EXECUTE_CMD": runner.as_posix(),
-        "NEP_SHUTDOWN_CMD": f"touch {(tmp_path / 'shutdown_called').as_posix()}",
+        "NEP_SHUTDOWN_CMD": shutdown.as_posix(),
         "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
         "RUN_DIR": tmp_path.as_posix(),
         "COMPLETE_FILE": (storage / "qwen" / "runs_complete.json").as_posix(),
         **(extra or {}),
     }
+    for name in drop:
+        env.pop(name, None)
+    assert env.get("NEP_SHUTDOWN_CMD"), "tests must never run the real shutdown"
     result = subprocess.run(
-        [bash_path(), str(GCP_DIR / "run_job.sh"), "train", "qwen"],
+        [bash_path(), str(GCP_DIR / "run_job.sh"), *args],
         cwd=REPO, env=env, capture_output=True, text=True,
     )
     status_path = storage / "logs" / "job_status.json"
-    state = json.loads(status_path.read_text()) if status_path.exists() else {}
+    try:
+        state = json.loads(status_path.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        state = {}
     return result, state
+
+
+def shutdown_count(tmp_path: Path) -> int:
+    path = tmp_path / "shutdown_calls"
+    return len(path.read_text().splitlines()) if path.exists() else 0
 
 
 def call_count(tmp_path: Path) -> int:
@@ -336,7 +368,7 @@ def test_run_job_reruns_until_complete(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert call_count(tmp_path) == 3
     assert state["state"] == "complete" and state["executions"] == 3
-    assert (tmp_path / "shutdown_called").exists()
+    assert shutdown_count(tmp_path) == 1
 
 
 def test_run_job_stops_at_first_failure(tmp_path: Path) -> None:
@@ -345,7 +377,7 @@ def test_run_job_stops_at_first_failure(tmp_path: Path) -> None:
     assert call_count(tmp_path) == 2
     assert state["state"] == "failed" and state["reason"] == "notebook_error"
     assert state["last_notebook"].endswith("-2.ipynb")
-    assert (tmp_path / "shutdown_called").exists()
+    assert shutdown_count(tmp_path) == 1
 
 
 def test_run_job_stops_without_progress(tmp_path: Path) -> None:
@@ -353,7 +385,8 @@ def test_run_job_stops_without_progress(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert call_count(tmp_path) == 3
     assert state["state"] == "failed" and state["reason"] == "no_progress"
-    assert (tmp_path / "shutdown_called").exists()
+    assert state["executions"] == 3
+    assert shutdown_count(tmp_path) == 1
 
 
 def test_run_job_keeps_job_id(tmp_path: Path) -> None:
@@ -369,3 +402,36 @@ def test_run_job_skips_when_already_complete(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert call_count(tmp_path) == 0
     assert state["state"] == "complete"
+
+
+def test_run_job_usage_error_still_shuts_down(tmp_path: Path) -> None:
+    result, _ = run_job(tmp_path, args=("bogus", "qwen"))
+    assert result.returncode == 2
+    assert shutdown_count(tmp_path) == 1
+
+
+def test_run_job_missing_storage_root_still_shuts_down(tmp_path: Path) -> None:
+    result, _ = run_job(tmp_path, drop=("NEP_STORAGE_ROOT",))
+    assert result.returncode == 2
+    assert call_count(tmp_path) == 0
+    assert shutdown_count(tmp_path) == 1
+
+
+def test_run_job_corrupt_old_status_still_finishes(tmp_path: Path) -> None:
+    result, state = run_job(tmp_path, {"COMPLETE_ON": "1"}, old_status="{not json")
+    assert result.returncode == 0, result.stderr
+    assert state["state"] == "complete" and state["job_id"] == ""
+    assert shutdown_count(tmp_path) == 1
+
+
+def test_run_job_rejects_non_integer_max_executions(tmp_path: Path) -> None:
+    result, _ = run_job(tmp_path, {"NEP_MAX_EXECUTIONS": "three"})
+    assert result.returncode == 2
+    assert call_count(tmp_path) == 0
+    assert shutdown_count(tmp_path) == 1
+
+
+def test_run_job_failed_status_write_still_shuts_down(tmp_path: Path) -> None:
+    result, _ = run_job(tmp_path, {"NEP_PYTHON_BIN": "false"})  # every status write fails
+    assert result.returncode != 0
+    assert shutdown_count(tmp_path) == 1
