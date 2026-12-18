@@ -167,6 +167,12 @@ def build_example_table(
         (rows, exclusions). Exclusions have example_id, trajectory_id,
         developer_id, split and reason.
     """
+    if min_follow_up < 1:
+        raise ValueError(f"min_follow_up must be at least 1, got {min_follow_up}")
+    if "B" in arms and min_follow_up < settings.label_window_k:
+        raise ValueError(
+            f"arm B needs y_1..y_k observed: min_follow_up ({min_follow_up}) "
+            f"is below label_window_k ({settings.label_window_k})")
     status_columns = [f"status_h{h}" for h in FOLLOW_UP_HORIZONS if h <= min_follow_up]
     selected = anchors[anchors["split"] == split].sort_values(["trajectory_id", "dpos"], kind="stable")
     rows: list[dict] = []

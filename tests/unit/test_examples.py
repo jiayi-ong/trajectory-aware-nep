@@ -4,11 +4,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from nep_eval.anchors import make_example_id, visible_steps
 from nep_eval.data import FileState, Step, Trajectory, load_trajectories
 from nep_eval.parsing import parse_fenced_v1
 from nep_eval.prompts import get_prompt
+from nep_train.labels import changed_spans, durable_label
 from nep_train.examples import (
     ExampleSettings,
     anchor_examples,
@@ -123,3 +125,52 @@ def test_draw_ids_deterministic_and_sorted() -> None:
     first = draw_ids(ids, 5, seed=1)
     assert first == draw_ids(list(reversed(ids)), 5, seed=1)
     assert first == sorted(first) and len(set(first)) == 5
+
+
+def _check_arms(contents: list[str]) -> tuple[dict, dict, str]:
+    t = make_trajectory("tb", contents)
+    rows, reason = anchor_examples(t, 0, SETTINGS, len, ("A", "B"))
+    assert reason is None
+    a_row, b_row = rows
+    assert (a_row["arm"], b_row["arm"]) == ("A", "B")
+    x, y1 = contents[0], contents[1]
+    label = durable_label(x, contents[1:3], 2)
+    assert b_row["target_text"] == label.text + "\n" + b_row["fence"]
+    assert (b_row["n_blocks"], b_row["n_kept"]) == (label.n_blocks, label.n_kept)
+    assert b_row["changed_spans"] == [list(s) for s in changed_spans(x, label.text)]
+    assert a_row["target_text"] == y1 + "\n" + a_row["fence"]
+    assert a_row["n_kept"] == a_row["n_blocks"]
+    assert a_row["label_equals_next"] is True
+    assert a_row["changed_spans"] == [list(s) for s in changed_spans(x, y1)]
+    return a_row, b_row, label.text
+
+
+def test_arm_b_drops_transient_block() -> None:
+    _, b_row, label_text = _check_arms(["a\nb\n", "a\nX\nb\n", "a\nb\n"])
+    assert label_text == "a\nb\n"
+    assert b_row["n_blocks"] == 1 and b_row["n_kept"] == 0
+    assert b_row["label_equals_next"] is False
+    assert b_row["label_equals_current"] is True
+
+
+def test_arm_b_equals_arm_a_when_all_blocks_retained() -> None:
+    a_row, b_row, _ = _check_arms(["a\nb\n", "a\nX\nb\n", "a\nX\nb\n"])
+    assert b_row["target_text"] == a_row["target_text"]
+    assert b_row["n_kept"] == b_row["n_blocks"] == 1
+    assert b_row["label_equals_next"] is True
+    assert b_row["label_equals_current"] is False
+
+
+def test_min_follow_up_below_one_raises() -> None:
+    t = make_trajectory("tv", ["a\n", "a\nb\n", "a\nb\n"])
+    with pytest.raises(ValueError, match="at least 1"):
+        build_example_table({"tv": t}, anchors_for([t]), "test", SETTINGS, len, ("A",), 0)
+
+
+def test_min_follow_up_below_window_raises_for_arm_b_only() -> None:
+    t = make_trajectory("tv", ["a\n", "a\nb\n", "a\nb\n"])
+    anchors = anchors_for([t])
+    with pytest.raises(ValueError, match="label_window_k"):
+        build_example_table({"tv": t}, anchors, "test", SETTINGS, len, ("A", "B"), 1)
+    rows, _ = build_example_table({"tv": t}, anchors, "test", SETTINGS, len, ("A",), 1)
+    assert len(rows) == 2
