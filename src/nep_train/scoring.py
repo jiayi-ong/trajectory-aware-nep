@@ -24,7 +24,7 @@ from nep_eval.data import Trajectory
 from nep_eval.generators.adapter import adapter_sha256
 from nep_eval.inference.session import RunLockedError, check_lock
 from nep_train.config import FamilyConfig
-from nep_train.examples import ExampleSettings, build_example_table, draw_ids
+from nep_train.examples import FOLLOW_UP_HORIZONS, ExampleSettings, build_example_table, draw_ids
 from nep_train.paths import FamilyPaths
 from nep_train.plan import main_id
 
@@ -46,7 +46,7 @@ class ScoringSettings:
     Attributes:
         primary_trajectory_metric: Metric name in the scoring metrics config. Deferred.
         primary_end_state_metric: Metric name in the scoring metrics config. Deferred.
-        min_follow_up: Later states a test anchor must have observed. Deferred.
+        min_follow_up: Later states a test anchor must have observed: 1, 2, 4 or 8. Deferred.
         subset_rule: "uniform" or "per_developer", used only if a subset is needed. Deferred.
         hours_budget: Hours that scoring every model may take.
         spare: Share added to the projected time.
@@ -92,9 +92,9 @@ def require_settings(settings: ScoringSettings, settings_path: Path, repo: Path)
 
     Raises:
         ValueError: If a deferred setting is None (all such settings are named); if the
-            trajectory metric is conditional; if `subset_rule` or `on_overflow` is not
-            a known choice; or if the settings file is not tracked by git, or differs
-            from its committed version.
+            trajectory metric is conditional; if `min_follow_up`, `subset_rule` or
+            `on_overflow` is not a known choice; or if the settings file is not tracked
+            by git, or differs from its committed version.
     """
     unset = [name for name in DEFERRED_SETTINGS if getattr(settings, name) is None]
     if unset:
@@ -105,6 +105,10 @@ def require_settings(settings: ScoringSettings, settings_path: Path, repo: Path)
             f"primary_trajectory_metric {metric!r} is a conditional metric ({', '.join(CONDITIONAL_METRICS)}): "
             "it rewards a model that edits less, which arm B is taught (spec 5.10)."
         )
+    if settings.min_follow_up not in FOLLOW_UP_HORIZONS:
+        raise ValueError(
+            f"min_follow_up must be one of {FOLLOW_UP_HORIZONS}, the horizons with a status column "
+            f"in anchors.parquet; got {settings.min_follow_up!r}")
     if settings.subset_rule not in SUBSET_RULES:
         raise ValueError(f"subset_rule must be one of {SUBSET_RULES}, got {settings.subset_rule!r}")
     if settings.on_overflow not in OVERFLOW_ACTIONS:
@@ -171,7 +175,7 @@ def wait_for_stale_lock(
         sleep(poll_s)
 
 
-def test_example_ids(
+def scoring_example_ids(
     trajectories: dict[str, Trajectory],
     anchors: pd.DataFrame,
     settings: ExampleSettings,

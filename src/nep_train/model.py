@@ -36,22 +36,56 @@ def precision_settings(precision: str) -> tuple[torch.dtype | None, bool]:
 
 
 def load_tokenizer(family: FamilyConfig) -> PreTrainedTokenizerFast:
-    """Loads the family's pinned tokenizer. A missing pad token is set to the EOS token.
-
-    Padding positions are masked out of the loss and the attention, so which token fills
-    them does not change training.
+    """Loads the family's pinned tokenizer, with `load_tokenizer_from`.
 
     Args:
         family: The family config.
 
     Returns:
-        A fast tokenizer.
+        A fast tokenizer with a pad token.
     """
-    tokenizer = AutoTokenizer.from_pretrained(family.tokenizer_id, revision=family.tokenizer_revision)
+    return load_tokenizer_from(family.tokenizer_id, family.tokenizer_revision)
+
+
+def load_tokenizer_from(name_or_path: str, revision: str | None) -> PreTrainedTokenizerFast:
+    """Loads a fast tokenizer. A missing pad token is set to the EOS token.
+
+    Padding positions are masked out of the loss and the attention, so which token fills
+    them does not change training. `00_prepare_data` calls this directly for a local
+    tokenizer folder in tests, which has no revision.
+
+    Args:
+        name_or_path: A Hugging Face model ID or a local folder.
+        revision: The commit to load, or None for a local folder.
+
+    Returns:
+        A fast tokenizer with a pad token.
+    """
+    tokenizer = AutoTokenizer.from_pretrained(name_or_path, revision=revision)
     assert tokenizer.is_fast, "The training code needs a fast tokenizer (offset mappings)."
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     return tokenizer
+
+
+def token_counter(tokenizer: PreTrainedTokenizerFast) -> Callable[[str], int]:
+    """Returns a function that counts the tokens of a text exactly as inference does.
+
+    The count leaves out special tokens, as `HFCausalGenerator.count_tokens` does: the
+    generator feeds the prompt without them. So the fit rule and the prompt builder
+    measure the same lengths in training and in scoring.
+
+    Args:
+        tokenizer: The family's tokenizer.
+
+    Returns:
+        A function from a text to its number of tokens.
+    """
+
+    def count_tokens(text: str) -> int:
+        return len(tokenizer(text, add_special_tokens=False)["input_ids"])
+
+    return count_tokens
 
 
 def make_model_factory(family: FamilyConfig) -> Callable[[int], torch.nn.Module]:

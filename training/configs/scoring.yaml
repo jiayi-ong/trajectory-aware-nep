@@ -14,7 +14,8 @@ primary_trajectory_metric: null
 # Proposed: edit_f1 (edit micro-F1 at h = 1).
 primary_end_state_metric: null
 # Set and commit before 03, by the team, from the trajectory metric: the later states
-# that metric reads must be observed (for example 4 for stable_f1_k4).
+# that metric reads must be observed (for example 4 for stable_f1_k4). One of 1, 2, 4
+# or 8: anchors.parquet has a follow-up status for those horizons only.
 min_follow_up: null
 # Set and commit before 03, by the team. "uniform" or "per_developer"; used only if the
 # projected scoring time does not fit hours_budget and on_overflow is "subset".

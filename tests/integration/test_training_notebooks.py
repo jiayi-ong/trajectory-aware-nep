@@ -7,6 +7,7 @@ for the fixtures it needs, so each test also runs alone.
 """
 
 import json
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -46,6 +47,25 @@ class Prepared:
     config_path: Path
     examples_dir: Path
     model_dir: Path
+    inference_path: Path  # the scoring inference config that 00, 02 and 03 all read
+
+
+def _tiny_inference(root: Path, model_dir: Path) -> Path:
+    """Writes the scoring inference config of every notebook in this module; returns its path.
+
+    It keeps qwen's prompt and input budget, with the tiny local model on CPU in float32.
+    Its output budget is 128 tokens: the test anchors' targets have 45 to 70 tokens under
+    the tiny tokenizer, and a smaller budget would leave no test anchor to score. 00
+    builds the table with it too, so the example settings agree in 02 and 03.
+    """
+    inference = yaml.safe_load((REPO / "training/configs/inference_qwen.yaml").read_text(encoding="utf-8"))
+    inference["model"].update(model_id=model_dir.as_posix(), revision=TINY_REVISION,
+                              tokenizer_id=model_dir.as_posix(), tokenizer_revision=TINY_REVISION,
+                              precision="float32")
+    inference.update(condition_id="qwen-base", max_new_tokens=128, devices=["cpu"])
+    inference_path = root / "inference_tiny.yaml"
+    inference_path.write_text(yaml.safe_dump(inference, sort_keys=False), encoding="utf-8")
+    return inference_path
 
 
 @pytest.fixture(scope="module")
@@ -54,20 +74,24 @@ def prepared(tmp_path_factory: pytest.TempPathFactory) -> Prepared:
     storage = root / "storage"
     write_training_export(storage / "data" / "ci")
     tokenizer_dir = tiny_model_dir(root)
+    inference_path = _tiny_inference(root, tokenizer_dir)
 
     text = (REPO / "training/configs/qwen.yaml").read_text(encoding="utf-8")
-    text = text.replace('export_dir: "data/de-v2.0-dedb4b9b020f"', 'export_dir: "data/ci"')
-    text = text.replace("validation_anchors: 500", "validation_anchors: 2")
+    for old, new in (('export_dir: "data/de-v2.0-dedb4b9b020f"', 'export_dir: "data/ci"'),
+                     ("validation_anchors: 500", "validation_anchors: 2"),
+                     ('scoring_inference_config: "training/configs/inference_qwen.yaml"',
+                      f'scoring_inference_config: "{inference_path.as_posix()}"')):  # absolute, so REPO / it is itself
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
     config_path = root / "family.yaml"
     config_path.write_text(text, encoding="utf-8")
-    assert 'export_dir: "data/ci"' in text and "validation_anchors: 2" in text
 
     execute_notebook(NOTEBOOKS / "00_prepare_data.ipynb", {
         STORAGE_LINE: f"STORAGE_ROOT = Path({storage.as_posix()!r})",
         CONFIG_LINE: f"FAMILY_CONFIG = Path({config_path.as_posix()!r})",
         TOKENIZER_LINE: f"TOKENIZER_PATH = {tokenizer_dir.as_posix()!r}",
     })
-    return Prepared(storage, config_path, storage / "qwen" / "examples", tokenizer_dir)
+    return Prepared(storage, config_path, storage / "qwen" / "examples", tokenizer_dir, inference_path)
 
 
 def test_prepare_notebook_writes_the_example_table(prepared: Prepared) -> None:
@@ -92,6 +116,8 @@ def test_prepare_notebook_writes_the_example_table(prepared: Prepared) -> None:
     assert provenance["rows"]["train"] == {"A": 12, "B": 12}
     assert provenance["exclusions"]["train"] == {"follow_up": 6}
     assert len(provenance["table_sha256"]) == 64
+    assert provenance["example_settings"] == {"prompt": "basic_diffs_v1", "context_cap": 3, "max_input_tokens": 4096,
+                                              "max_new_tokens": 128, "label_window_k": 2}
     assert (prepared.examples_dir / "exclusions.parquet").exists()
 
 
@@ -115,29 +141,18 @@ class Trained:
     storage: Path
     replacements: dict[str, str]  # the settings of 02_train in this module
     config_path: Path
+    inference_path: Path
     complete_after_stop: bool  # whether runs_complete.json existed after the first execution
 
 
-def _tiny_configs(root: Path, model_dir: Path) -> Path:
-    """Writes a tiny family config and its scoring inference config; returns the family config.
+def _tiny_configs(root: Path, model_dir: Path, inference_path: Path) -> Path:
+    """Writes a tiny family config that reads `inference_path`; returns its path.
 
     The family config is qwen.yaml with the tiny local model on CPU in float32, small
     batches and a large GPU budget, so E is set by the pass cap (2 x 12 anchors = 24),
     not by the CPU throughput. The search trials (8 examples) are a multiple of the
     validation interval (8), as a continued run requires.
-
-    The inference config keeps qwen's prompt and input budget. Its output budget is 128
-    tokens: the test anchors' targets have 45 to 70 tokens under the tiny tokenizer, and
-    a smaller budget would leave no test anchor to score.
     """
-    inference = yaml.safe_load((REPO / "training/configs/inference_qwen.yaml").read_text(encoding="utf-8"))
-    inference["model"].update(model_id=model_dir.as_posix(), revision=TINY_REVISION,
-                              tokenizer_id=model_dir.as_posix(), tokenizer_revision=TINY_REVISION,
-                              precision="float32")
-    inference.update(condition_id="qwen-base", max_new_tokens=128, devices=["cpu"])
-    inference_path = root / "inference_tiny.yaml"
-    inference_path.write_text(yaml.safe_dump(inference, sort_keys=False), encoding="utf-8")
-
     family = yaml.safe_load((REPO / "training/configs/qwen.yaml").read_text(encoding="utf-8"))
     family.update(
         model_id=model_dir.as_posix(), revision=TINY_REVISION,
@@ -165,7 +180,7 @@ def _train_replacements(storage: Path, local: Path, config_path: Path) -> dict[s
 @pytest.fixture(scope="module")
 def trained(prepared: Prepared, tmp_path_factory: pytest.TempPathFactory) -> Trained:
     root = tmp_path_factory.mktemp("trained")
-    config_path = _tiny_configs(root, prepared.model_dir)
+    config_path = _tiny_configs(root, prepared.model_dir, prepared.inference_path)
     replacements = _train_replacements(prepared.storage, root / "local", config_path)
 
     with pytest.raises(CellExecutionError, match="stopped after CI_STOP_AFTER_STEPS"):
@@ -174,7 +189,7 @@ def trained(prepared: Prepared, tmp_path_factory: pytest.TempPathFactory) -> Tra
     complete_after_stop = (prepared.storage / "qwen" / "runs_complete.json").exists()
 
     execute_notebook(NOTEBOOKS / "02_train.ipynb", replacements)
-    return Trained(prepared.storage, replacements, config_path, complete_after_stop)
+    return Trained(prepared.storage, replacements, config_path, prepared.inference_path, complete_after_stop)
 
 
 def _lines(path: Path) -> list[dict]:
@@ -230,12 +245,73 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
         assert _lines(main / "metrics.jsonl")[:2] == _lines(trial / "metrics.jsonl")
         assert _lines(main / "validation.jsonl")[0] == _lines(trial / "validation.jsonl")[0]
 
+    complete = json.loads((family_dir / "runs_complete.json").read_text(encoding="utf-8"))
+    assert complete["runs"] == [f"qwen-{arm}-s{seed}" for seed in SEEDS for arm in ARMS]
+    assert (complete["unfinished"], complete["budget_exhausted"]) == ([], False)
+    assert (complete["E"], complete["table_sha256"]) == (24, table_sha256)
+
     # A third execution after completion only reads back: no decision or completion file changes.
     written = [*sorted(decisions.glob("*.json")), family_dir / "runs_complete.json"]
     before = {path: path.read_bytes() for path in written}
     execute_notebook(NOTEBOOKS / "02_train.ipynb", trained.replacements)
     assert {path: path.read_bytes() for path in written} == before
     assert sorted(decisions.glob("*.json")) == written[:-1]
+
+
+def test_train_notebook_with_the_budget_exhausted_lists_the_unfinished_runs(trained: Trained, tmp_path: Path) -> None:
+    # A copy of the trained storage in which the last main run did not finish before the budget ran out.
+    storage = tmp_path / "storage"
+    shutil.copytree(trained.storage, storage, ignore=shutil.ignore_patterns("scoring", "scoring_complete.json"))
+    family_dir = storage / "qwen"
+    trained_complete = json.loads((family_dir / "runs_complete.json").read_text(encoding="utf-8"))
+    (family_dir / "runs_complete.json").unlink()
+    (family_dir / "runs" / "qwen-B-s2" / "finished.json").unlink()
+
+    execute_notebook(NOTEBOOKS / "02_train.ipynb", {
+        **trained.replacements,
+        STORAGE_LINE: f"STORAGE_ROOT = Path({storage.as_posix()!r})",
+        LOCAL_LINE: f"LOCAL_ROOT = Path({(tmp_path / 'local').as_posix()!r})",
+        "TRAINING_STOPPED = False": "TRAINING_STOPPED = True",
+    })
+
+    complete = json.loads((family_dir / "runs_complete.json").read_text(encoding="utf-8"))
+    assert complete == {
+        "runs": ["qwen-A-s0", "qwen-B-s0", "qwen-A-s1", "qwen-B-s1", "qwen-A-s2"],
+        "unfinished": ["qwen-B-s2"],
+        "budget_exhausted": True,
+        "E": 24,
+        "commit": trained_complete["commit"],
+        "table_sha256": trained_complete["table_sha256"],
+    }
+    assert not (family_dir / "runs" / "qwen-B-s2" / "finished.json").exists()  # nothing more was trained
+    assert not (tmp_path / "local").exists()
+
+
+def test_train_and_score_notebooks_refuse_other_example_settings(trained: Trained, tmp_path: Path) -> None:
+    # The scoring inference config now has another output budget than the table was built with.
+    inference = yaml.safe_load(trained.inference_path.read_text(encoding="utf-8"))
+    inference["max_new_tokens"] = 100
+    inference_path = tmp_path / "inference_other.yaml"
+    inference_path.write_text(yaml.safe_dump(inference, sort_keys=False), encoding="utf-8")
+    family = yaml.safe_load(trained.config_path.read_text(encoding="utf-8"))
+    family["scoring_inference_config"] = inference_path.as_posix()
+    config_path = tmp_path / "family_other.yaml"
+    config_path.write_text(yaml.safe_dump(family, sort_keys=False), encoding="utf-8")
+    config_line = f"FAMILY_CONFIG = Path({config_path.as_posix()!r})"
+
+    # Both notebooks stop before they write anything.
+    with pytest.raises(CellExecutionError, match="training and scoring must use one prompt"):
+        execute_notebook(NOTEBOOKS / "02_train.ipynb", {
+            **trained.replacements, CONFIG_LINE: config_line,
+            LOCAL_LINE: f"LOCAL_ROOT = Path({(tmp_path / 'local').as_posix()!r})"})
+    repo = _settings_repo(tmp_path)
+    with pytest.raises(CellExecutionError, match="scoring must use the training prompt"):
+        execute_notebook(NOTEBOOKS / "03_score.ipynb", {
+            STORAGE_LINE: f"STORAGE_ROOT = Path({trained.storage.as_posix()!r})",
+            CONFIG_LINE: config_line,
+            SETTINGS_PATH_LINE: f"SCORING_SETTINGS_PATH = Path({(repo / 'scoring.yaml').as_posix()!r})",
+            SETTINGS_REPO_LINE: f"SCORING_SETTINGS_REPO = Path({repo.as_posix()!r})",
+        })
 
 
 def _settings_repo(root: Path) -> Path:
@@ -283,6 +359,7 @@ def test_score_notebook_end_to_end(trained: Trained, tmp_path: Path) -> None:
                                                      capture_output=True, text=True, check=True).stdout.strip()
 
     names = ["base"] + [f"{arm}-s{seed}" for seed in SEEDS for arm in ARMS]
+    generated = {}  # model name -> {example ID: generated token ids}
     for name in names:
         run_dir = scoring / "runs" / f"qwen-{name}"
         [scored] = list((scoring / "scored" / f"qwen-{name}").glob("*/scoring_metadata.json"))
@@ -291,12 +368,18 @@ def test_score_notebook_end_to_end(trained: Trained, tmp_path: Path) -> None:
         assert run_config["condition_id"] == f"qwen-{name}"
         records = [r for path in (run_dir / "observations").glob("*.jsonl") for r in _lines(path)]
         assert {r["status"] for r in records} == {"completed"}  # every example went through the generator
+        generated[name] = {r["example_id"]: r["generated_token_ids"] for r in records}
         if name == "base":
             assert run_config["model"]["adapter_sha256"] is None
         else:
             final = family_dir / "runs" / f"qwen-{name}" / "final"
             assert run_config["model"]["adapter_sha256"] == (final / "adapter_sha256.txt").read_text(encoding="utf-8")
             assert Path(run_config["model"]["adapter_path"]) == final / "adapter"
+    # Every trained adapter loads and changes the model: its greedy outputs differ from the base
+    # model's on at least one of the same examples. A no-op adapter would give the base outputs.
+    for name in names[1:]:
+        assert generated[name].keys() == generated["base"].keys() == set(test_ids)
+        assert generated[name] != generated["base"], f"{name} generates exactly what the base model does"
     complete = json.loads((family_dir / "scoring_complete.json").read_text(encoding="utf-8"))
     assert complete["models"] == names
 

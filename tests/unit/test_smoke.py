@@ -11,7 +11,13 @@ from typing import Any  # noqa: E402
 
 from nep_train.config import FamilyConfig, load_family  # noqa: E402
 from nep_train.measure import kv_cache_bytes, lora_trainable_parameters, time_call  # noqa: E402
-from nep_train.model import load_tokenizer, make_model_factory, precision_settings  # noqa: E402
+from nep_train.model import (  # noqa: E402
+    load_tokenizer,
+    load_tokenizer_from,
+    make_model_factory,
+    precision_settings,
+    token_counter,
+)
 from nep_train.paths import FamilyPaths  # noqa: E402
 from nep_train.smoke import smoke_test  # noqa: E402
 from nep_train.train import encode_row  # noqa: E402
@@ -83,6 +89,30 @@ def test_load_tokenizer_is_fast_and_has_a_pad_token(model_dir: Path) -> None:
     tokenizer = load_tokenizer(_family(model_dir))
     assert tokenizer.is_fast
     assert tokenizer.pad_token_id is not None
+
+
+def test_load_tokenizer_from_a_folder_sets_a_missing_pad_token_to_eos(tmp_path: Path) -> None:
+    from transformers import PreTrainedTokenizerFast
+
+    no_pad = PreTrainedTokenizerFast(tokenizer_object=tiny_tokenizer().backend_tokenizer, eos_token="<pad>")
+    assert no_pad.pad_token is None
+    no_pad.save_pretrained(tmp_path / "tokenizer")
+    tokenizer = load_tokenizer_from(str(tmp_path / "tokenizer"), None)
+    assert tokenizer.is_fast and tokenizer.pad_token == tokenizer.eos_token == "<pad>"
+
+
+def test_token_counter_leaves_out_special_tokens() -> None:
+    from tokenizers import processors
+
+    tokenizer = tiny_tokenizer()
+    pad = tokenizer.pad_token_id
+    # A tokenizer that adds a special token in front of every text, as many real ones add BOS.
+    tokenizer.backend_tokenizer.post_processor = processors.TemplateProcessing(
+        single="<pad> $A", special_tokens=[("<pad>", pad)]
+    )
+    text = "x = 1\ny = 2\n"
+    assert len(tokenizer(text)["input_ids"]) == len(tokenizer(text, add_special_tokens=False)["input_ids"]) + 1
+    assert token_counter(tokenizer)(text) == len(tokenizer(text, add_special_tokens=False)["input_ids"])
 
 
 def _lora_a(model: Any) -> dict[str, torch.Tensor]:

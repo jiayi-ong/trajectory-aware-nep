@@ -99,7 +99,8 @@ def test_is_conditional_keeps_the_allowed_trajectory_metrics() -> None:
     assert is_conditional("lead_lines") and is_conditional("rollback_at_h")
 
 
-@pytest.mark.parametrize("change", [{"subset_rule": "proportional"}, {"on_overflow": "wait"}])
+@pytest.mark.parametrize(
+    "change", [{"subset_rule": "proportional"}, {"on_overflow": "wait"}, {"min_follow_up": 3}, {"min_follow_up": 0}])
 def test_require_settings_refuses_unknown_choice(tmp_path: Path, change: dict) -> None:
     with pytest.raises(ValueError, match=next(iter(change))):
         require_settings(_settings(**change), tmp_path / "scoring.yaml", tmp_path)
