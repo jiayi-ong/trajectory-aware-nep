@@ -173,3 +173,67 @@ def test_smoke_test_reruns_afresh(model_dir: Path, tmp_path: Path) -> None:
     smoke_test(*args, measure_steps=1, scoring_tokens=10)
     again = smoke_test(*args, measure_steps=1, scoring_tokens=10)
     assert again["stop_resume_ok"] is True
+
+
+def test_make_optimizer_covers_only_trainable_parameters(model_dir: Path) -> None:
+    from nep_train.train import make_optimizer
+
+    family = _family(model_dir)
+    model = make_model_factory(family)(0)
+    optimizer = make_optimizer(model, family, 0.5)
+    params = [p for group in optimizer.param_groups for p in group["params"]]
+    assert {id(p) for p in params} == {id(p) for p in model.parameters() if p.requires_grad}
+    assert optimizer.param_groups[0]["lr"] == 0.5
+
+
+def test_memory_probes_use_a_full_microbatch_of_the_longest_rows(
+    model_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import nep_train.smoke as smoke_module
+
+    family = _family(model_dir)
+    rows = _rows(12, "A", "t-") + _rows(12, "B", "t-")
+    validation_rows = _rows(3, "A", "v-") + _rows(3, "B", "v-")
+    longest_train = max(rows, key=lambda r: r["prompt_tokens"] + r["target_tokens"])
+    longest_val = max(validation_rows, key=lambda r: r["prompt_tokens"] + r["target_tokens"])
+    sft_shapes: list[tuple[int, ...]] = []
+    val_shapes: list[tuple[int, ...]] = []
+    real_sft, real_val = smoke_module.sft_step, smoke_module.validation_nll
+
+    def spy_sft(model: Any, opt: Any, scaler: Any, microbatches: list[Any], **kw: Any) -> Any:
+        sft_shapes.append(tuple(mb["input_ids"].shape[0] for mb in microbatches))
+        return real_sft(model, opt, scaler, microbatches, **kw)
+
+    def spy_val(model: Any, batches: list[Any], **kw: Any) -> Any:
+        val_shapes.append(tuple(b["input_ids"].shape[0] for b in batches))
+        return real_val(model, batches, **kw)
+
+    monkeypatch.setattr(smoke_module, "sft_step", spy_sft)
+    monkeypatch.setattr(smoke_module, "validation_nll", spy_val)
+    seen_ids: list[str] = []
+    real_encode = smoke_module.encode_row
+    monkeypatch.setattr(
+        smoke_module, "encode_row", lambda tok, row: (seen_ids.append(row["example_id"]), real_encode(tok, row))[1]
+    )
+    paths = FamilyPaths(tmp_path / "storage", tmp_path / "local", family.family)
+    smoke_test(
+        family, make_model_factory(family), load_tokenizer(family), rows, validation_rows, paths,
+        measure_steps=2, scoring_tokens=10,
+    )
+    assert sft_shapes[0] == (family.microbatch,)  # phase 1: one microbatch of copies
+    assert val_shapes[0] == (family.microbatch,)
+    assert seen_ids[0] == longest_train["example_id"]
+    assert seen_ids.count(longest_val["example_id"]) >= 1
+    timed = [i for i in seen_ids if i.startswith("v-")]
+    assert {i[2] for i in timed} == {"A", "B"}  # validation timing rows come from both arms
+
+
+def test_smoke_test_needs_arm_a_validation_rows(model_dir: Path, tmp_path: Path) -> None:
+    family = _family(model_dir)
+    rows = _rows(12, "A", "t-") + _rows(12, "B", "t-")
+    paths = FamilyPaths(tmp_path / "storage", tmp_path / "local", family.family)
+    with pytest.raises(AssertionError, match="arm A validation rows"):
+        smoke_test(
+            family, make_model_factory(family), load_tokenizer(family), rows, _rows(3, "B", "v-"), paths,
+            measure_steps=1, scoring_tokens=10,
+        )

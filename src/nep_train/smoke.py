@@ -20,7 +20,7 @@ import numpy as np
 import torch
 from transformers import PreTrainedTokenizerFast
 
-from nep_train.batches import EncodedExample, encode_example, make_batch, split_step
+from nep_train.batches import make_batch, split_step
 from nep_train.config import FamilyConfig
 from nep_train.loss import sft_step, validation_nll
 from nep_train.measure import (
@@ -33,7 +33,7 @@ from nep_train.measure import (
 from nep_train.model import precision_settings
 from nep_train.paths import FamilyPaths
 from nep_train.plan import RunSpec
-from nep_train.train import train_run
+from nep_train.train import encode_row, make_optimizer, train_run
 
 VALIDATION_TIMING_ROWS = 32  # validation rows used to time one validation pass
 MEMORY_FRACTION = 0.9  # peak reserved memory may use at most this share of the GPU
@@ -104,9 +104,11 @@ def smoke_test(
     model = make_model(0)
     model.train()
     reset_peak_memory(device)
-    optimizer = _optimizer(model, family, lr=0.0)
+    optimizer = make_optimizer(model, family, lr=0.0)
     scaler = torch.amp.GradScaler(device.type, enabled=scaler_enabled)
-    microbatch = [make_batch([_encode(tokenizer, longest)], pad, device)]
+    # Training pads `microbatch` rows together, so the memory peak is one microbatch made
+    # of copies of the longest example. Microbatches run one after another.
+    microbatch = [make_batch([encode_row(tokenizer, longest)] * family.microbatch, pad, device)]
     # sft_step raises FloatingPointError for a non-finite loss. A non-finite gradient is an
     # fp16 overflow that the scaler skips, so only the loss is checked there.
     result = sft_step(
@@ -122,20 +124,20 @@ def smoke_test(
     )
     assert longest_finite, f"The longest example gives a non-finite result: {result}"
     peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
-    del model, optimizer, scaler, microbatch
+    del model, optimizer, scaler, microbatch, result
     _free(device)
 
     # 2. Throughput on a fresh model, with batches drawn from both arms.
     model = make_model(0)
     model.train()
     reset_peak_memory(device)
-    optimizer = _optimizer(model, family, lr=family.search.lr_grid[0])
+    optimizer = make_optimizer(model, family, lr=family.search.lr_grid[0])
     scaler = torch.amp.GradScaler(device.type, enabled=scaler_enabled)
     rng = np.random.default_rng(family.validation_seed)
     step_seconds = []
     for _ in range(measure_steps):
         chosen = rng.choice(len(rows), size=family.effective_batch, replace=False)
-        examples = [_encode(tokenizer, rows[i]) for i in chosen]
+        examples = [encode_row(tokenizer, rows[i]) for i in chosen]
         microbatches = [make_batch(part, pad, device) for part in split_step(examples, family.microbatch)]
         [seconds] = time_call(
             lambda: sft_step(
@@ -154,7 +156,17 @@ def smoke_test(
     measured = step_seconds[1:] if measure_steps > 1 else step_seconds
     train_seconds = float(np.mean([s / family.effective_batch for s in measured]))
 
-    validation = [_encode(tokenizer, row) for row in validation_rows[:VALIDATION_TIMING_ROWS]]
+    peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
+    # Validation memory: one microbatch of copies of the longest validation row.
+    longest_validation = max(validation_rows, key=lambda row: row["prompt_tokens"] + row["target_tokens"])
+    worst = [make_batch([encode_row(tokenizer, longest_validation)] * family.microbatch, pad, device)]
+    reset_peak_memory(device)
+    validation_nll(model, worst, autocast_dtype=autocast_dtype)
+    peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
+    # Timing rows: sampled from all validation rows (both arms), not the first in file order.
+    count = min(VALIDATION_TIMING_ROWS, len(validation_rows))
+    picked = np.random.default_rng(family.validation_seed).choice(len(validation_rows), size=count, replace=False)
+    validation = [encode_row(tokenizer, validation_rows[i]) for i in picked]
     batches = [make_batch(part, pad, device) for part in split_step(validation, family.microbatch)]
     [seconds] = time_call(
         lambda: validation_nll(model, batches, autocast_dtype=autocast_dtype),
@@ -163,7 +175,6 @@ def smoke_test(
         repeats=1,
     )
     validation_seconds = seconds / len(validation)
-    peak_reserved = max(peak_reserved, peak_memory_gb(device)["reserved_gb"])
 
     # 4. Facts of the model that need no run (listed before the model is freed).
     lora_parameters = lora_trainable_parameters(model, rank=family.lora.rank, targets=family.lora.targets)
@@ -232,6 +243,7 @@ def _stop_and_resume(
     )
     train_rows = {row["example_id"]: row for row in rows if row["arm"] == "A"}
     arm_validation = [row for row in validation_rows if row["arm"] == "A"][: family.microbatch]
+    assert arm_validation, "The stop and resume run needs arm A validation rows, but there are none."
     def run(stop_after: int | None) -> str:
         return train_run(
             spec,
@@ -253,23 +265,6 @@ def _stop_and_resume(
     logged = [json.loads(line) for line in lines]
     ok = first == "stopped" and second == "finished" and [line["step"] for line in logged] == [0, 1, 2]
     return ok, max(line["peak_reserved_gb"] for line in logged)
-
-
-def _optimizer(model: torch.nn.Module, family: FamilyConfig, lr: float) -> torch.optim.Optimizer:
-    """AdamW over the trainable parameters, with the family's settings and the given lr."""
-    return torch.optim.AdamW(
-        [p for p in model.parameters() if p.requires_grad],
-        lr=lr,
-        betas=tuple(family.optimizer.betas),
-        eps=family.optimizer.eps,
-        weight_decay=family.optimizer.weight_decay,
-    )
-
-
-def _encode(tokenizer: PreTrainedTokenizerFast, row: dict[str, Any]) -> EncodedExample:
-    """Encodes one example row. Its changed spans arrive as [start, end] pairs."""
-    spans = [(int(start), int(end)) for start, end in row["changed_spans"]]
-    return encode_example(tokenizer, row["prompt_text"], row["target_text"], spans)
 
 
 def _free(device: torch.device) -> None:

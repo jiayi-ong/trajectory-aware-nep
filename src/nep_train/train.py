@@ -187,13 +187,7 @@ def train_run(
     model = make_model(spec.seed)
     assert next(model.parameters()).device == device, "make_model must return the model on family.device."
     model.train()  # from_pretrained returns eval mode, which also turns gradient checkpointing off
-    optimizer = torch.optim.AdamW(
-        [p for p in model.parameters() if p.requires_grad],
-        lr=spec.lr,
-        betas=tuple(family.optimizer.betas),
-        eps=family.optimizer.eps,
-        weight_decay=family.optimizer.weight_decay,
-    )
+    optimizer = make_optimizer(model, family, spec.lr)
     scaler = torch.amp.GradScaler(device.type, enabled=scaler_enabled)
 
     if storage.exists():
@@ -204,8 +198,8 @@ def train_run(
     assert state.step <= steps, f"The checkpoint is past this run's budget ({state.step} > {steps} steps)."
     assert stop_after_steps is None or stop_after_steps > state.step, "stop_after_steps is already reached."
 
-    encoded = {example_id: _encode(tokenizer, row) for example_id, row in rows.items()}
-    validation = [_encode(tokenizer, row) for row in validation_rows]
+    encoded = {example_id: encode_row(tokenizer, row) for example_id, row in rows.items()}
+    validation = [encode_row(tokenizer, row) for row in validation_rows]
     pad = tokenizer.pad_token_id
     assert pad is not None, "The tokenizer needs a pad token."
     interval = family.validation_interval_examples
@@ -357,7 +351,18 @@ def _fresh_state(spec: RunSpec) -> TrainState:
     )
 
 
-def _encode(tokenizer: PreTrainedTokenizerFast, row: dict[str, Any]) -> EncodedExample:
+def make_optimizer(model: Any, family: FamilyConfig, lr: float) -> torch.optim.AdamW:
+    """AdamW over the trainable parameters, with the family's settings and the given lr."""
+    return torch.optim.AdamW(
+        [p for p in model.parameters() if p.requires_grad],
+        lr=lr,
+        betas=tuple(family.optimizer.betas),
+        eps=family.optimizer.eps,
+        weight_decay=family.optimizer.weight_decay,
+    )
+
+
+def encode_row(tokenizer: PreTrainedTokenizerFast, row: dict[str, Any]) -> EncodedExample:
     """Encodes one example row. Its changed spans arrive as [start, end] pairs."""
     spans = [(int(start), int(end)) for start, end in row["changed_spans"]]
     return encode_example(tokenizer, row["prompt_text"], row["target_text"], spans)
