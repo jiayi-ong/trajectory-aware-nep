@@ -1,0 +1,34 @@
+# Scoring inference config for the base model of family qwen (spec 5.2).
+# Later tasks copy it and add adapter_path, adapter_sha256 and example_ids_path.
+# Paths are relative to the notebook setting DATASET_ROOT, as in evaluation/configs/inference/example.yaml.
+
+condition_id: qwen-base
+dataset_path: trajectories.jsonl
+manifest_path: manifest.yaml
+split: test
+split_policy: developer_disjoint
+prompt: basic_diffs_v1
+context_cap: 3
+max_input_tokens: 4096
+max_new_tokens: 1024
+num_candidates: 1
+generation_seed: 0
+model:
+  backend: hf_causal
+  model_id: "Qwen/Qwen2.5-Coder-1.5B"
+  revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
+  tokenizer_id: "Qwen/Qwen2.5-Coder-1.5B"
+  tokenizer_revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
+  precision: bfloat16
+  quantization: none
+decoding:
+  strategy: greedy
+
+batch_size: 4
+devices: ["cuda:0"]
+max_attempts: 2
+expected_exceptions:
+  - torch.cuda.OutOfMemoryError
+progress_interval_s: 60
+chunk_records: 200
+lock_timeout_min: 30

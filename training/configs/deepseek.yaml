@@ -1,0 +1,52 @@
+# Model-card facts (spec 5.2), read from config.json at the pinned revision and from the model card:
+# - context length: max_position_embeddings 16384 (config.json)
+# - license: other, deepseek-license (model_info card_data)
+# - grouped-query attention: no, 16 attention heads and 16 key/value heads (config.json)
+family: deepseek
+model_id: "deepseek-ai/deepseek-coder-1.3b-base"
+revision: "c919139c3a9b4070729c8b2cca4847ab29ca8d94"
+tokenizer_id: "deepseek-ai/deepseek-coder-1.3b-base"
+tokenizer_revision: "c919139c3a9b4070729c8b2cca4847ab29ca8d94"
+precision: float16
+device: "cuda:0"
+export_dir: "deepseek"                 # relative to the storage root
+scoring_inference_config: "training/configs/inference_deepseek.yaml"
+
+label_window_k: 2
+arms: [A, B]
+seeds: [0, 1, 2]
+effective_batch: 16
+microbatch: 4                    # placeholder; reset after the smoke test
+
+validation_anchors: 500
+validation_seed: 0
+validation_interval_examples: 1000
+
+checkpoint_interval_min: 20.0
+max_skipped_steps: 50
+plateau_rel: 0.01
+plateau_checks: 3
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.0
+  targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+optimizer:
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  warmup_steps: 30
+
+search:
+  lr_grid: [1.0e-5, 3.0e-5, 1.0e-4]
+  lr_extra: 3.0e-4
+  examples: 2000
+  tie_decimals: 4
+
+budget:
+  gpu_hours: 32.0
+  margin_hours: 2.5
+  pass_cap: 2
