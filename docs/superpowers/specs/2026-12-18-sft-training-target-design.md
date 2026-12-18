@@ -439,7 +439,7 @@ entropy-rl is a separate repository, so the code is copied in and adapted, with 
 
 | File | Runs on | What it does |
 |---|---|---|
-| `gcp.env` | both | The settings, sourced by the scripts:<br>- the zones to try, per GPU;<br>- the machine type and accelerator per GPU;<br>- the image family;<br>- the disk size;<br>- the run-time limit;<br>- the most executions of one job's notebook;<br>- the budget amount and thresholds;<br>- the paths on the machine.<br>It holds no project or billing identifiers: `gcp.sh` reads those from the active `gcloud` configuration. |
+| `gcp.env` | both | The settings, sourced by `gcp.sh`; `startup.sh` carries the same values inline, kept equal by a test:<br>- the zones to try, per GPU;<br>- the machine type and accelerator per GPU;<br>- the image family;<br>- the disk size;<br>- the run-time limit;<br>- the most executions of one job's notebook;<br>- the budget amount and thresholds;<br>- the paths on the machine.<br>It holds no project or billing identifiers: `gcp.sh` reads those from the active `gcloud` configuration. |
 | `gcp.sh` | the user's machine (Git Bash; Linux and macOS also work) | One command per step (below). Every command prints the `gcloud` commands it runs. With `GCP_DRY_RUN=1` it only prints them. |
 | `startup.sh` | the virtual machine, as root, at every boot | Installs the code and environment, then starts the job (below). |
 | `run_job.sh` | the virtual machine, inside `tmux` | Runs one notebook again and again until its completion file exists. It stops at the first failure, writes `job_status.json`, then shuts the machine down. |
