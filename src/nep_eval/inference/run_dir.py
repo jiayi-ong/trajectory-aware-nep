@@ -68,7 +68,8 @@ def create_run_dir(
         config: The inference config, saved as run_config.yaml.
         fingerprint: The fingerprint from fingerprint_for.
         inputs: The fingerprint inputs from fingerprint_for.
-        schedule: The full schedule.
+        schedule: The schedule to run, saved as schedule.jsonl. With an example
+            list, this is the filtered schedule.
         metadata: Extra run_metadata.json fields, such as the operator and
             the creation time. They must not use the keys run_id,
             fingerprint or inputs.
@@ -102,7 +103,8 @@ def verify_run_dir(run_dir: Path, fingerprint: str, inputs: dict, schedule: list
         run_dir: The existing run folder.
         fingerprint: The fingerprint from fingerprint_for, for the current config.
         inputs: The fingerprint inputs from fingerprint_for.
-        schedule: The full schedule, rebuilt from the current config.
+        schedule: The schedule to run, rebuilt from the current config. With an
+            example list, this is the filtered schedule.
 
     Raises:
         IntegrityError: On a fingerprint mismatch (the message names the

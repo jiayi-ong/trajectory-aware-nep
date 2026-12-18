@@ -112,7 +112,7 @@ def budget_examples(
 
 
 def plateaued(changed_nll_history: list[float], rel: float, checks: int) -> bool:
-    """Say whether validation has stopped improving (spec 5.9, plateau flag).
+    """Say whether validation has stopped improving (spec 5.8, plateau flag).
 
     True when there are more than ``checks`` values and the best of the last
     ``checks`` is not at least ``rel`` (relative) better than the best before

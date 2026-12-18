@@ -1,6 +1,6 @@
 """File helpers for run folders: JSON files, checkpoint markers, verified copies, RNG state.
 
-Ported from entropy-guided-grpo `src/integration/artifacts.py` and the `rng_state` and
+Ported from entropy-rl `src/integration/artifacts.py` and the `rng_state` and
 `restore_rng` functions of `src/rl_pipeline/trainer.py`. This module must not import
 torch at module level.
 """
@@ -18,7 +18,7 @@ from typing import Any
 def json_default(value: object) -> object:
     """Converts dataclasses and paths to JSON values and rejects anything else.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     if is_dataclass(value) and not isinstance(value, type):
         return asdict(value)
@@ -30,7 +30,7 @@ def json_default(value: object) -> object:
 def fingerprint(value: object) -> str:
     """Returns the SHA-256 of the value written as stable (sorted-key) JSON.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     data = json.dumps(value, default=json_default, sort_keys=True, allow_nan=False)
     return hashlib.sha256(data.encode()).hexdigest()
@@ -39,7 +39,7 @@ def fingerprint(value: object) -> str:
 def write_json(path: Path, value: object) -> None:
     """Writes one whole JSON file through a `.tmp` file, so readers never see half a file.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -53,7 +53,7 @@ def write_json(path: Path, value: object) -> None:
 def append_json(path: Path, value: object) -> None:
     """Appends one JSON line to a file and flushes it.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as stream:
@@ -62,7 +62,7 @@ def append_json(path: Path, value: object) -> None:
 
 
 def load_json(path: Path) -> Any:
-    """Reads a JSON file. Ported from entropy-guided-grpo `integration/artifacts.py`."""
+    """Reads a JSON file. Ported from entropy-rl `integration/artifacts.py`."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -89,7 +89,7 @@ def load_decision(path: Path, table_sha256: str) -> Any:
 def file_hash(path: Path) -> str:
     """Returns the SHA-256 of a file, read in chunks.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -99,7 +99,7 @@ def mark_checkpoint(path: Path) -> None:
     """Writes `complete.json` (a checksum for every file) into a checkpoint folder.
 
     Call this last, after every other file is written.
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     files = {
         str(item.relative_to(path)): file_hash(item)
@@ -112,7 +112,7 @@ def mark_checkpoint(path: Path) -> None:
 def is_complete_checkpoint(path: Path) -> bool:
     """Checks that `complete.json` exists and every listed file matches its checksum.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`.
+    Ported from entropy-rl `integration/artifacts.py`.
     """
     marker = path / "complete.json"
     if not marker.exists():
@@ -143,7 +143,7 @@ def sorted_checkpoints(root: Path) -> list[Path]:
 def latest_checkpoint(root: Path) -> Path | None:
     """Returns the newest checkpoint that passes the checksum check, or None.
 
-    Ported from entropy-guided-grpo `integration/artifacts.py`. Sorts by integer step.
+    Ported from entropy-rl `integration/artifacts.py`. Sorts by integer step.
     """
     for path in reversed(sorted_checkpoints(root)):
         if is_complete_checkpoint(path):
@@ -154,7 +154,7 @@ def latest_checkpoint(root: Path) -> Path | None:
 def copy_run(source: Path, destination: Path) -> None:
     """Copies a run folder to the storage root with verified, replace-on-success copies.
 
-    This is the backup branch of `publish_run` in entropy-guided-grpo
+    This is the backup branch of `publish_run` in entropy-rl
     `integration/artifacts.py`. Changes from the original: the Hub branch is gone, and
     after copying, checkpoint folders that are absent from the source and older than its
     newest complete checkpoint are deleted from the destination (nothing is deleted if the
@@ -208,7 +208,7 @@ def copy_run(source: Path, destination: Path) -> None:
 def rng_state() -> dict[str, Any]:
     """Captures the Python, numpy, torch and CUDA random states.
 
-    Ported from entropy-guided-grpo `rl_pipeline/trainer.py`.
+    Ported from entropy-rl `rl_pipeline/trainer.py`.
     """
     import numpy as np
     import torch
@@ -224,7 +224,7 @@ def rng_state() -> dict[str, Any]:
 def restore_rng(state: dict[str, Any]) -> None:
     """Restores the random states captured by `rng_state`.
 
-    Ported from entropy-guided-grpo `rl_pipeline/trainer.py`.
+    Ported from entropy-rl `rl_pipeline/trainer.py`.
     """
     import numpy as np
     import torch
