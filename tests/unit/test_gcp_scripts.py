@@ -4,6 +4,7 @@ The scripts run under bash through subprocess. No test calls the cloud:
 every `gcloud` call goes to a stub script, or is only printed (GCP_DRY_RUN=1).
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -283,3 +284,88 @@ def test_pull_dry_run_tolerates_tar_exit_one(stub: dict[str, str]) -> None:
     out = run_gcp(["pull", "t4", "data/.gcp/pulled"], dry_run_env(stub)).stdout
     assert "'--exclude=checkpoint-*'" in out
     assert "chmod 644 /tmp/nep-pull.tgz; [ $rc -le 1 ]" in out
+
+
+# Stub notebook runner. It counts its calls in $RUN_DIR/count. On call $COMPLETE_ON it
+# creates $COMPLETE_FILE; on call $FAIL_ON it exits 1.
+RUNNER_STUB = r"""#!/usr/bin/env bash
+n=$(( $(cat "$RUN_DIR/count" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "$RUN_DIR/count"
+[ "$n" = "${COMPLETE_ON:-}" ] && touch "$COMPLETE_FILE"
+[ "$n" = "${FAIL_ON:-}" ] && exit 1
+exit 0
+"""
+
+
+def run_job(tmp_path: Path, extra: dict[str, str] | None = None, job_id: str | None = None):
+    """Run run_job.sh as `train qwen` with stubbed runner and shutdown. Returns (result, state)."""
+    storage = tmp_path / "storage"
+    (storage / "logs").mkdir(parents=True, exist_ok=True)
+    (storage / "qwen").mkdir(exist_ok=True)
+    runner = tmp_path / "runner.sh"
+    runner.write_bytes(RUNNER_STUB.encode())
+    runner.chmod(0o755)
+    if job_id is not None:
+        (storage / "logs" / "job_status.json").write_text(f'{{"job_id": "{job_id}"}}')
+    env = {
+        **os.environ,
+        "NEP_STORAGE_ROOT": storage.as_posix(), "NEP_REPO": tmp_path.as_posix(),
+        "NEP_MAX_EXECUTIONS": "5", "NEP_EXECUTE_CMD": runner.as_posix(),
+        "NEP_SHUTDOWN_CMD": f"touch {(tmp_path / 'shutdown_called').as_posix()}",
+        "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
+        "RUN_DIR": tmp_path.as_posix(),
+        "COMPLETE_FILE": (storage / "qwen" / "runs_complete.json").as_posix(),
+        **(extra or {}),
+    }
+    result = subprocess.run(
+        [bash_path(), str(GCP_DIR / "run_job.sh"), "train", "qwen"],
+        cwd=REPO, env=env, capture_output=True, text=True,
+    )
+    status_path = storage / "logs" / "job_status.json"
+    state = json.loads(status_path.read_text()) if status_path.exists() else {}
+    return result, state
+
+
+def call_count(tmp_path: Path) -> int:
+    path = tmp_path / "count"
+    return int(path.read_text()) if path.exists() else 0
+
+
+def test_run_job_reruns_until_complete(tmp_path: Path) -> None:
+    result, state = run_job(tmp_path, {"COMPLETE_ON": "3"})
+    assert result.returncode == 0, result.stderr
+    assert call_count(tmp_path) == 3
+    assert state["state"] == "complete" and state["executions"] == 3
+    assert (tmp_path / "shutdown_called").exists()
+
+
+def test_run_job_stops_at_first_failure(tmp_path: Path) -> None:
+    result, state = run_job(tmp_path, {"FAIL_ON": "2"})
+    assert result.returncode == 1
+    assert call_count(tmp_path) == 2
+    assert state["state"] == "failed" and state["reason"] == "notebook_error"
+    assert state["last_notebook"].endswith("-2.ipynb")
+    assert (tmp_path / "shutdown_called").exists()
+
+
+def test_run_job_stops_without_progress(tmp_path: Path) -> None:
+    result, state = run_job(tmp_path, {"NEP_MAX_EXECUTIONS": "3"})
+    assert result.returncode == 1
+    assert call_count(tmp_path) == 3
+    assert state["state"] == "failed" and state["reason"] == "no_progress"
+    assert (tmp_path / "shutdown_called").exists()
+
+
+def test_run_job_keeps_job_id(tmp_path: Path) -> None:
+    _, state = run_job(tmp_path, {"COMPLETE_ON": "1"}, job_id="J1")
+    assert state["job_id"] == "J1" and state["state"] == "complete"
+
+
+def test_run_job_skips_when_already_complete(tmp_path: Path) -> None:
+    complete = tmp_path / "storage" / "qwen" / "runs_complete.json"
+    complete.parent.mkdir(parents=True, exist_ok=True)
+    complete.write_text("{}")
+    result, state = run_job(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert call_count(tmp_path) == 0
+    assert state["state"] == "complete"
