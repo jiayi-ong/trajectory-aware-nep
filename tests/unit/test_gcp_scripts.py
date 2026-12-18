@@ -734,10 +734,13 @@ def msys_path(path: Path) -> str:
 
 
 def run_main(tmp_path: Path, git_fails: bool, tmux_new_body: str = 'echo x >> "$RUN_DIR/tmux_new"',
-             stopped: str | None = None) -> subprocess.CompletedProcess:
+             stopped: str | None = None, session_alive: bool = False,
+             as_text: bool = False) -> subprocess.CompletedProcess:
     """Run main of startup.sh with PATH stubs.
 
     Every shutdown variable points at a stub: on Windows a real `shutdown -h` hibernates the machine.
+    session_alive makes `tmux has-session` succeed (a job is still running). as_text hands bash the
+    script text with `bash -c` instead of the file.
     """
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -745,9 +748,11 @@ def run_main(tmp_path: Path, git_fails: bool, tmux_new_body: str = 'echo x >> "$
         "nvidia-smi": "exit 0",
         "apt-get": "exit 100",
         "curl": "exit 1",
-        "git": ('[ "$1" = "-C" ] && [ "$3" = "checkout" ] && exit 128\nexit 0' if git_fails else "exit 0"),
+        "git": 'echo "$*" >> "$RUN_DIR/git_calls"\n'
+               + ('[ "$1" = "-C" ] && [ "$3" = "checkout" ] && exit 128\nexit 0' if git_fails else "exit 0"),
         "uv": 'echo uv >> "$RUN_DIR/uv_calls"',
-        "tmux": f'case "$1" in has-session) exit 1;; new-session) {tmux_new_body}; exit 0;; esac',
+        "tmux": (f'case "$1" in has-session) exit {0 if session_alive else 1};; '
+                 f'new-session) {tmux_new_body}; exit 0;; esac'),
         "later": 'echo x >> "$RUN_DIR/later_calls"',
         "cancel": 'echo x >> "$RUN_DIR/cancel_calls"',
         "now": 'echo x >> "$RUN_DIR/now_calls"',
@@ -780,8 +785,9 @@ def run_main(tmp_path: Path, git_fails: bool, tmux_new_body: str = 'echo x >> "$
     for name in ("NEP_SHUTDOWN_CMD", "NEP_SHUTDOWN_LATER_CMD", "NEP_SHUTDOWN_CANCEL_CMD"):
         assert env[name].startswith(bin_dir.as_posix()), "tests must never run a real shutdown"
     # Git Bash puts /mingw64/bin ahead of PATH, so the stubs are put first from inside bash.
-    return subprocess.run([bash_path(), "-c", 'PATH="$STUB_BIN:$PATH"; exec bash "$0"',
-                           str(GCP_DIR / "startup.sh")], cwd=REPO, env=env, capture_output=True, text=True)
+    run = 'exec bash -c "$(cat "$0")"' if as_text else 'exec bash "$0"'
+    return subprocess.run([bash_path(), "-c", f'PATH="$STUB_BIN:$PATH"; {run}', (GCP_DIR / "startup.sh").as_posix()],
+                          cwd=REPO, env=env, capture_output=True, text=True, timeout=120)
 
 
 def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
@@ -809,6 +815,22 @@ def test_main_rejects_a_bad_training_stopped(tmp_path: Path, stopped: str) -> No
     assert result.returncode != 0
     assert not (tmp_path / "tmux_new").exists()
     assert (tmp_path / "later_calls").read_text().count("x") == 1
+
+
+def test_main_leaves_a_live_job_alone(tmp_path: Path) -> None:
+    """While the tmux session "job" exists, main touches no code, starts nothing and schedules nothing."""
+    result = run_main(tmp_path, git_fails=False, session_alive=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for name in ("git_calls", "uv_calls", "tmux_new", "later_calls", "cancel_calls", "now_calls"):
+        assert not (tmp_path / name).exists(), name
+    assert "a job is still running" in result.stdout
+
+
+def test_main_runs_when_given_as_script_text(tmp_path: Path) -> None:
+    """A runner that passes the script text to `bash -c` must still run main, never skip it silently."""
+    result = run_main(tmp_path, git_fails=False, as_text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "tmux_new").read_text().count("x") == 1
 
 
 def test_budget_dry_run_flags(stub: dict[str, str]) -> None:

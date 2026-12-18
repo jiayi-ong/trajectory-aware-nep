@@ -22,8 +22,10 @@
 #   NEP_FLOCK_CMD             default "flock"
 set -euo pipefail
 
-# Inline defaults, used before the first push-code when there is no repository yet.
-# They must equal gcp.env (a test checks this). A value already set wins.
+# The settings of gcp.env that the machine needs. This script does not source gcp.env
+# (it runs before the pushed code is checked out), so these inline values are the ones
+# always used. They must equal gcp.env, where the paths are named VM_* (a test checks
+# this). A value already set in the environment wins; the tests rely on that.
 NEP_REPO_DIR="${NEP_REPO_DIR:-/opt/nep/repo}"
 NEP_BUNDLE="${NEP_BUNDLE:-/opt/nep/repo.bundle}"
 NEP_STORAGE_ROOT="${NEP_STORAGE_ROOT:-/opt/nep/storage}"
@@ -46,13 +48,14 @@ JOB_STARTED=0         # 1 once tmux has started the job; the job's own run_job.s
 SHUTDOWN_SCHEDULED=0  # 1 once this script has scheduled or run a shutdown itself
 
 # Print the value of one instance metadata key, or nothing when the key is absent.
-# Why files: tests cannot reach the metadata server.
+# Why files: tests cannot reach the metadata server. Why --max-time: this runs before
+# any shutdown is scheduled, so a request that hangs would leave the GPU billing.
 meta() {
   local key="$1"
   if [ -n "${NEP_METADATA_DIR:-}" ]; then
     if [ -f "$NEP_METADATA_DIR/$key" ]; then cat "$NEP_METADATA_DIR/$key"; fi
   else
-    curl -sf -H "Metadata-Flavor: Google" \
+    curl -sf --max-time 10 -H "Metadata-Flavor: Google" \
       "http://metadata.google.internal/computeMetadata/v1/instance/attributes/$key" || true
   fi
 }
@@ -102,25 +105,30 @@ job_session_alive() {
   $TMUX_CMD has-session -t job 2>/dev/null
 }
 
-# Wait up to 10 minutes (40 x 15 s) for the GPU driver. If it never comes, shut down
-# now: a machine without a GPU only costs money.
+# Wait up to 10 minutes for the GPU driver, checking every 15 s. If it never comes, shut
+# down now: a machine without a GPU only costs money. Each nvidia-smi call gets 60 s,
+# because a hung call would otherwise stop the boot before any shutdown is scheduled.
+# SECONDS counts real elapsed time, so slow calls count against the 10 minutes too.
 wait_for_gpu() {
-  local i
-  for i in $(seq 1 40); do
-    if nvidia-smi > /dev/null 2>&1; then return 0; fi
+  SECONDS=0
+  until timeout 60 nvidia-smi > /dev/null 2>&1; do
+    if [ "$SECONDS" -ge 600 ]; then
+      echo "$(date -u +%FT%TZ) no GPU after 10 minutes; shutting down"
+      SHUTDOWN_SCHEDULED=1
+      $SHUTDOWN_CMD || true
+      exit 1
+    fi
     sleep 15
   done
-  echo "$(date -u +%FT%TZ) no GPU after 10 minutes; shutting down"
-  SHUTDOWN_SCHEDULED=1
-  $SHUTDOWN_CMD || true
-  exit 1
 }
 
 # Install tmux (apt) and the pinned uv, each only when missing, so reboots are fast.
+# The lock timeout makes apt wait up to 5 minutes when another apt run (such as an
+# automatic update at boot) holds the lock, instead of failing at once.
 install_tools() {
   if ! command -v tmux > /dev/null 2>&1; then
-    apt-get update -y
-    apt-get install -y tmux
+    apt-get -o DPkg::Lock::Timeout=300 update -y
+    apt-get -o DPkg::Lock::Timeout=300 install -y tmux
   fi
   if [ ! -x "$UV_BIN" ]; then
     curl -LsSf "https://astral.sh/uv/$NEP_UV_VERSION/install.sh" \
@@ -180,6 +188,7 @@ validate_job() {
   local job family stopped
   job="$(meta nep-job)"
   family="$(meta nep-family)"
+  # The lists train|score and qwen|deepseek are also in gcp.sh (cmd_run) and run_job.sh (train|score).
   case "$job" in train|score) ;; *) echo "bad nep-job: '$job'"; return 1 ;; esac
   case "$family" in qwen|deepseek) ;; *) echo "bad nep-family: '$family'"; return 1 ;; esac
   stopped="$(meta nep-training-stopped)"
@@ -241,6 +250,8 @@ main() {
   esac
 }
 
-if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+# Run main unless this file is sourced (the tests source it). Without a source file, as
+# with `bash -c "<script text>"`, BASH_SOURCE is empty and main must still run.
+if [[ "${BASH_SOURCE[0]:-$0}" == "$0" ]]; then
   main
 fi
