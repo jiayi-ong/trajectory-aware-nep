@@ -132,6 +132,19 @@ def test_save_load_round_trip_restores_weights_and_rng(tmp_path: Path) -> None:
     assert (random.random(), np.random.rand(), torch.rand(1).item()) == expected_draws
 
 
+def test_load_checkpoint_refuses_adapter_weights_the_model_lacks(tmp_path: Path) -> None:
+    from safetensors.torch import load_file, save_file
+
+    model, optimizer, scaler = _setup(tmp_path)
+    path = save_checkpoint(tmp_path / "run", model, optimizer, scaler, _state(1))
+    weights = load_file(str(path / "adapter" / "adapter_model.safetensors"))
+    # The tiny model has 2 layers, so a layer-9 weight has no place in it. PEFT itself only warns.
+    weights["base_model.model.model.layers.9.self_attn.q_proj.lora_A.weight"] = torch.zeros(4, 32)
+    save_file(weights, str(path / "adapter" / "adapter_model.safetensors"))
+    with pytest.raises(AssertionError, match="layers.9"):
+        load_checkpoint(path, model, optimizer, scaler)
+
+
 def test_precision_mismatch_named(tmp_path: Path) -> None:
     write_identity(tmp_path, "abc", "bfloat16")
     with pytest.raises(RunIdentityError, match="precision"):

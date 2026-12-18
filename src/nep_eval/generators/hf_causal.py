@@ -94,9 +94,17 @@ class HFCausalGenerator:
                 device_map={"": str(self.device)},
             )
         if model.adapter_path is not None:
-            # Merged so generation runs at base-model speed and the model is a plain causal LM.
             from peft import PeftModel  # imported only here: peft is needed only with an adapter
-            self.model = PeftModel.from_pretrained(self.model, model.adapter_path).merge_and_unload()
+            adapted = PeftModel.from_pretrained(self.model, model.adapter_path)
+            # PEFT only warns when the adapter's keys do not match the model. LoRA B starts
+            # at zero, so a B that is still all zero was not loaded (or never trained), and
+            # the model would silently stay the base model.
+            unloaded = [name for name, weight in adapted.named_parameters() if "lora_B" in name and not weight.any()]
+            if unloaded:
+                raise ValueError(f"adapter {model.adapter_path} leaves {len(unloaded)} LoRA B weights all zero, "
+                                 f"so it does not change the model: {unloaded[:3]}")
+            # Merged so generation runs at base-model speed and the model is a plain causal LM.
+            self.model = adapted.merge_and_unload()
         self.model.eval()
 
     def count_tokens(self, text: str) -> int:

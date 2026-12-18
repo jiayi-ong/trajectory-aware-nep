@@ -108,13 +108,21 @@ def load_checkpoint(path: Path, model: Any, optimizer: Any, scaler: Any) -> Trai
 
     Returns:
         The saved training counters.
+
+    Raises:
+        AssertionError: If the saved adapter holds a weight that the model has no place for.
     """
     import torch
     from peft import set_peft_model_state_dict
     from safetensors.torch import load_file
 
     weights = load_file(str(path / "adapter" / "adapter_model.safetensors"))
-    set_peft_model_state_dict(model, weights)
+    loaded = set_peft_model_state_dict(model, weights)
+    # PEFT loads without strict key checks and at most warns. A saved weight with no place
+    # in the model would leave part of the adapter at its fresh initialisation.
+    assert not loaded.unexpected_keys, (
+        f"The checkpoint holds adapter weights that the model lacks: {loaded.unexpected_keys[:5]}"
+    )
     optimizer.load_state_dict(torch.load(path / "optimizer.pt"))
     scaler.load_state_dict(torch.load(path / "scaler.pt"))
     # rng.pt holds Python and numpy states, which are not tensors, so the safe loader

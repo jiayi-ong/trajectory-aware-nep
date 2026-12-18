@@ -161,14 +161,22 @@ def build_example_table(
         settings: Prompt and length budgets.
         count_tokens: Token counter for a text.
         arms: Arms to build.
-        min_follow_up: Required observed follow-up, in steps.
+        min_follow_up: Required observed follow-up, in steps. It must be one of
+            (1, 2, 4, 8), the only horizons with a status column.
 
     Returns:
         (rows, exclusions). Exclusions have example_id, trajectory_id,
         developer_id, split and reason.
+
+    Raises:
+        ValueError: If `min_follow_up` is not one of (1, 2, 4, 8), or arm B is built
+            with `min_follow_up` below `label_window_k`.
     """
-    if min_follow_up < 1:
-        raise ValueError(f"min_follow_up must be at least 1, got {min_follow_up}")
+    if min_follow_up not in FOLLOW_UP_HORIZONS:
+        # Any other value would silently check only the horizons below it: a looser rule than asked for.
+        raise ValueError(
+            f"min_follow_up must be one of {FOLLOW_UP_HORIZONS}, the horizons with a status column "
+            f"in anchors.parquet; got {min_follow_up}")
     if "B" in arms and min_follow_up < settings.label_window_k:
         raise ValueError(
             f"arm B needs y_1..y_k observed: min_follow_up ({min_follow_up}) "

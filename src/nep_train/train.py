@@ -111,9 +111,12 @@ def train_run(
     """Trains one run to its budget, resuming from storage when the run has a folder there.
 
     In order:
-    1. A run whose storage folder holds `finished.json` returns "finished" at once,
-       because the notebook re-runs every cell after a disconnect.
-    2. The data order and the run identity are computed from the inputs.
+    1. The data order and the run identity are computed from the inputs. This builds
+       no model, so it is cheap.
+    2. A run whose storage folder holds `finished.json` returns "finished" at once,
+       because the notebook re-runs every cell after a disconnect. Its saved identity
+       is checked first, so a finished run made from another table, config or commit
+       is refused rather than reused.
     3. A main run that continues a search trial, and has no storage folder yet, starts
        as a copy of the trial's folder (spec 5.6).
     4. The model, optimizer and gradient scaler are built fresh.
@@ -155,7 +158,8 @@ def train_run(
         "finished" or "stopped".
 
     Raises:
-        RunIdentityError: If the storage folder was made by a different configuration.
+        RunIdentityError: If the storage folder, finished or not, was made by a
+            different configuration.
         RuntimeError: If more than `max_skipped_steps` steps were skipped by fp16 overflow.
         FloatingPointError: If a training loss is not finite.
     """
@@ -164,15 +168,16 @@ def train_run(
     # A resume deletes the local folder before copying storage into it. If both were the
     # same folder, that would delete the only copy of the run.
     assert local.resolve() != storage.resolve(), "The local and storage run folders must differ."
-    if (storage / "finished.json").exists():
-        return "finished"
-    session_start = clock()
-
-    batch = family.effective_batch
     order = data_order(sorted(rows), spec.seed, family.budget.pass_cap)
     identity = run_identity(
         identity_config(family, spec.arm, spec.seed, spec.lr), table_sha256, fingerprint(order), commit
     )
+    if (storage / "finished.json").exists():
+        check_identity(storage, identity, family.precision)
+        return "finished"
+    session_start = clock()
+
+    batch = family.effective_batch
     steps = spec.budget_examples // batch
     assert spec.budget_examples % batch == 0, "The budget must be a whole number of optimizer steps."
     assert 0 < steps * batch <= len(order["anchor_ids"]), "The budget exceeds the positions in the order."

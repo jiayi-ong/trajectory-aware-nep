@@ -312,15 +312,23 @@ def test_skipped_step_threshold_stops(monkeypatch: pytest.MonkeyPatch, tmp_path:
     assert not (paths.runs_dir / RUN.run_id / "finished.json").exists()
 
 
+def _no_model(seed: int) -> Any:
+    raise AssertionError("make_model must not be called for a finished run")
+
+
 def test_finished_run_returns_without_building_a_model(tmp_path: Path, setup: _Setup) -> None:
     paths = _paths(tmp_path)
-    write_json(paths.runs_dir / RUN.run_id / "finished.json", {"steps": 6})
-
-    def no_model(seed: int) -> Any:
-        raise AssertionError("make_model must not be called for a finished run")
-
-    assert _call(setup, paths, RUN, make_model=no_model) == "finished"
+    assert _call(setup, paths, RUN) == "finished"
+    shutil.rmtree(paths.local_runs_dir)
+    assert _call(setup, paths, RUN, make_model=_no_model) == "finished"
     assert not paths.local_runs_dir.exists()
+
+
+def test_finished_run_from_another_commit_is_refused(tmp_path: Path, setup: _Setup) -> None:
+    paths = _paths(tmp_path)
+    assert _call(setup, paths, RUN, commit="commit-1") == "finished"
+    with pytest.raises(RunIdentityError, match="identity"):
+        _call(setup, paths, RUN, commit="commit-2", make_model=_no_model)
 
 
 def test_identity_mismatch_on_resume_is_refused(tmp_path: Path, setup: _Setup) -> None:

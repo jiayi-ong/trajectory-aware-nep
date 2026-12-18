@@ -115,3 +115,44 @@ def test_generator_refuses_checksum_mismatch(tmp_path: Path) -> None:
         quantization="none", adapter_path=str(tmp_path / "adapter"), adapter_sha256="0" * 64)
     with pytest.raises(ValueError, match="adapter checksum mismatch"):
         HFCausalGenerator(model, "cpu")
+
+
+@pytest.mark.torch
+def test_generator_loads_an_adapter_that_changes_the_model_and_refuses_one_left_at_zero(tmp_path: Path) -> None:
+    torch = pytest.importorskip("torch")
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM
+
+    from nep_eval.generators.hf_causal import HFCausalGenerator
+    from train_fixtures import TINY_REVISION, tiny_model_dir
+
+    model_dir = tiny_model_dir(tmp_path)
+
+    def save_adapter(folder: Path, lora_b: float) -> Path:
+        """Saves a LoRA adapter whose B weights all equal `lora_b`; 0 is the untrained state."""
+        peft_model = get_peft_model(
+            AutoModelForCausalLM.from_pretrained(model_dir, torch_dtype=torch.float32),
+            LoraConfig(r=2, lora_alpha=4, target_modules=["q_proj", "v_proj"]))
+        with torch.no_grad():
+            for name, weight in peft_model.named_parameters():
+                if "lora_B" in name:
+                    weight.fill_(lora_b)
+        peft_model.save_pretrained(folder)
+        return folder
+
+    def config(adapter: Path | None) -> ModelConfig:
+        return ModelConfig(
+            backend="hf_causal", model_id=str(model_dir), revision=TINY_REVISION, tokenizer_id=str(model_dir),
+            tokenizer_revision=TINY_REVISION, precision="float32", quantization="none",
+            adapter_path=None if adapter is None else str(adapter),
+            adapter_sha256=None if adapter is None else adapter_sha256(adapter))
+
+    # LoRA B starts at zero, so an adapter whose B is all zeros leaves the base model unchanged.
+    with pytest.raises(ValueError, match="all zero"):
+        HFCausalGenerator(config(save_adapter(tmp_path / "untrained", 0.0)), "cpu")
+
+    trained = HFCausalGenerator(config(save_adapter(tmp_path / "trained", 0.1)), "cpu")
+    base = HFCausalGenerator(config(None), "cpu")
+    ids = torch.tensor([[1, 2, 3, 4, 5]])
+    with torch.no_grad():
+        assert not torch.allclose(trained.model(ids).logits, base.model(ids).logits)

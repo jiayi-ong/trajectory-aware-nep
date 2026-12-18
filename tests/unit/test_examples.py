@@ -161,10 +161,12 @@ def test_arm_b_equals_arm_a_when_all_blocks_retained() -> None:
     assert b_row["label_equals_current"] is False
 
 
-def test_min_follow_up_below_one_raises() -> None:
+@pytest.mark.parametrize("min_follow_up", [0, 3, 5, 16])
+def test_min_follow_up_outside_the_observed_horizons_raises(min_follow_up: int) -> None:
+    # Only h in (1, 2, 4, 8) has a status column, so 3 would silently mean 2.
     t = make_trajectory("tv", ["a\n", "a\nb\n", "a\nb\n"])
-    with pytest.raises(ValueError, match="at least 1"):
-        build_example_table({"tv": t}, anchors_for([t]), "test", SETTINGS, len, ("A",), 0)
+    with pytest.raises(ValueError, match=r"one of \(1, 2, 4, 8\)"):
+        build_example_table({"tv": t}, anchors_for([t]), "test", SETTINGS, len, ("A",), min_follow_up)
 
 
 def test_min_follow_up_below_window_raises_for_arm_b_only() -> None:
