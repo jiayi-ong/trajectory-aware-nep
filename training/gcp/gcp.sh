@@ -267,7 +267,7 @@ cmd_push_data() {
   zone="$(require_zone "$NAME")"
   run_cmd compute scp data/.gcp/push.tgz "$NAME:/tmp/nep-push.tgz" --zone "$zone"
   run_cmd compute ssh "$NAME" --zone "$zone" \
-    --command "sudo mkdir -p $NEP_STORAGE_ROOT/$dest && sudo tar -xzf /tmp/nep-push.tgz -C $NEP_STORAGE_ROOT/$dest"
+    --command "sudo mkdir -p $NEP_STORAGE_ROOT/$dest && sudo tar -xzf /tmp/nep-push.tgz --no-same-owner -C $NEP_STORAGE_ROOT/$dest"
 }
 
 # Start a train or score job: write the job to the metadata, then run the boot
@@ -278,6 +278,8 @@ cmd_run() {
   select_gpu "${1:-}"
   local job="${2:-}" family="${3:-}" extra="${4:-}" stopped=0
   case "$job" in train|score) ;; *) usage ;; esac
+  # Only the two families of the experiment, and each must have its config.
+  case "$family" in qwen|deepseek) ;; *) echo "family must be qwen or deepseek: $family" >&2; exit 2 ;; esac
   if [ ! -f "training/configs/$family.yaml" ]; then
     echo "no config training/configs/$family.yaml" >&2
     exit 2
@@ -306,7 +308,9 @@ cmd_run() {
 }
 
 # Show the machine status and, if it runs, how the job is doing, in one ssh.
-# Paths inside the storage root are those written by run_job.sh.
+# job_status.json and the run_job-*.log files are written by run_job.sh into
+# the logs folder of the storage root. The remote command has no inner quotes,
+# so it passes unchanged through the ssh client on Windows.
 cmd_status() {
   select_gpu "${1:-}"
   local zone status
@@ -317,11 +321,11 @@ cmd_status() {
     return 0
   fi
   local remote="cd $NEP_STORAGE_ROOT"
-  remote+='; cat job_status.json; echo'
-  remote+='; tail -n 20 "$(ls -t logs/run_job-*.log | head -n 1)"'
+  remote+='; cat logs/job_status.json; echo'
+  remote+='; tail -n 20 $(ls -t logs/run_job-*.log | head -n 1)'
   remote+='; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv'
-  remote+='; echo "finished runs: $(ls -d */runs/*/finished.json 2>/dev/null | wc -l)"'
-  remote+='; echo "scored folders: $(ls -d */scoring/scored/*/* 2>/dev/null | wc -l)"'
+  remote+='; echo finished runs: $(ls -d */runs/*/finished.json 2>/dev/null | wc -l)'
+  remote+='; echo scored folders: $(ls -d */scoring/scored/*/* 2>/dev/null | wc -l)'
   run_cmd compute ssh "$NAME" --zone "$zone" --command "$remote"
 }
 
@@ -340,15 +344,18 @@ cmd_pull() {
   fi
   local exclude=""
   case "$with_checkpoints" in
-    "") exclude="--exclude=checkpoint-*" ;;
+    "") exclude="'--exclude=checkpoint-*'" ;;  # quoted, so the remote shell does not expand it
     --with-checkpoints) ;;
     *) usage ;;
   esac
   ensure_running "$NAME"
   zone="$(require_zone "$NAME")"
   mkdir -p data/.gcp
-  run_cmd compute ssh "$NAME" --zone "$zone" \
-    --command "sudo tar -czf /tmp/nep-pull.tgz -C $NEP_STORAGE_ROOT $exclude . && sudo chmod 644 /tmp/nep-pull.tgz"
+  # tar exits 1 when a file changed while it was read, as happens during a live
+  # job. That is acceptable, so 0 and 1 count as success, and chmod always runs.
+  local remote="sudo tar -czf /tmp/nep-pull.tgz -C $NEP_STORAGE_ROOT $exclude ."
+  remote+='; rc=$?; sudo chmod 644 /tmp/nep-pull.tgz; [ $rc -le 1 ]'
+  run_cmd compute ssh "$NAME" --zone "$zone" --command "$remote"
   run_cmd compute scp "$NAME:/tmp/nep-pull.tgz" data/.gcp/pull.tgz --zone "$zone"
   run_local mkdir -p "$folder"
   run_local tar -xzf data/.gcp/pull.tgz -C "$folder"

@@ -25,6 +25,9 @@ case "$*" in
     [ -f "$STUB_DIR/list_fails" ] && exit 1
     [ -f "$STUB_DIR/list" ] && cat "$STUB_DIR/list"
     exit 0 ;;
+  *"instances describe"*)
+    [ -f "$STUB_DIR/describe" ] && cat "$STUB_DIR/describe"
+    exit 0 ;;
   *"images describe-from-family"*)
     echo "stub-image-1"
     exit 0 ;;
@@ -260,3 +263,23 @@ def test_push_data_refuses_parent_path(stub: dict[str, str]) -> None:
     result = run_gcp(["push-data", "t4", "training", "../x"], stub)
     assert result.returncode == 2
     assert stub_log(stub) == ""
+
+
+def test_run_refuses_a_family_outside_the_experiment(stub: dict[str, str]) -> None:
+    # training/configs/scoring.yaml exists, but "scoring" is not a model family.
+    result = run_gcp(["run", "t4", "train", "scoring"], stub)
+    assert result.returncode == 2
+    assert stub_log(stub) == ""
+
+
+def test_status_dry_run_reads_the_logs_folder(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "list").write_text("zone-a\n")
+    Path(stub["STUB_DIR"], "describe").write_text("RUNNING\n")
+    out = run_gcp(["status", "t4"], stub).stdout
+    assert "logs/job_status.json" in out and "logs/run_job-" in out
+
+
+def test_pull_dry_run_tolerates_tar_exit_one(stub: dict[str, str]) -> None:
+    out = run_gcp(["pull", "t4", "data/.gcp/pulled"], dry_run_env(stub)).stdout
+    assert "'--exclude=checkpoint-*'" in out
+    assert "chmod 644 /tmp/nep-pull.tgz; [ $rc -le 1 ]" in out
