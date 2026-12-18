@@ -113,6 +113,7 @@ def test_label_check_notebook_shows_shares(prepared: Prepared) -> None:
 @dataclass(frozen=True)
 class Trained:
     storage: Path
+    replacements: dict[str, str]  # the settings of 02_train in this module
     config_path: Path
     complete_after_stop: bool  # whether runs_complete.json existed after the first execution
 
@@ -173,7 +174,7 @@ def trained(prepared: Prepared, tmp_path_factory: pytest.TempPathFactory) -> Tra
     complete_after_stop = (prepared.storage / "qwen" / "runs_complete.json").exists()
 
     execute_notebook(NOTEBOOKS / "02_train.ipynb", replacements)
-    return Trained(prepared.storage, config_path, complete_after_stop)
+    return Trained(prepared.storage, replacements, config_path, complete_after_stop)
 
 
 def _lines(path: Path) -> list[dict]:
@@ -192,8 +193,10 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
     assert len(json.loads((first_trial / "environment.json").read_text(encoding="utf-8"))) == 2
 
     decisions = family_dir / "decisions"
+    table_sha256 = json.loads((family_dir / "examples" / "provenance.json").read_text(encoding="utf-8"))["table_sha256"]
     smoke = json.loads((decisions / "smoke.json").read_text(encoding="utf-8"))
     assert smoke["stop_resume_ok"] and smoke["measure_steps"] == 2
+    assert smoke["table_sha256"] == table_sha256
     winners = {}
     for arm in ARMS:
         decision = json.loads((decisions / f"search_{arm}.json").read_text(encoding="utf-8"))
@@ -206,6 +209,7 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
         winners[arm] = decision["winner"]
     budget = json.loads((decisions / "budget.json").read_text(encoding="utf-8"))
     assert budget["E"] == 24  # the pass cap: 2 passes x 12 train anchors
+    assert budget["table_sha256"] == table_sha256
     assert (budget["n_runs"], budget["n_anchors"], budget["minimum"]) == (6, 12, 8)
     trial_seconds = sum(json.loads((folder / "finished.json").read_text(encoding="utf-8"))["elapsed_seconds"]
                         for folder in runs.glob("qwen-*-s0-lr*"))
@@ -225,6 +229,13 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
         assert spec["continues_from"] == trial.name and spec["lr"] == winners[arm]
         assert _lines(main / "metrics.jsonl")[:2] == _lines(trial / "metrics.jsonl")
         assert _lines(main / "validation.jsonl")[0] == _lines(trial / "validation.jsonl")[0]
+
+    # A third execution after completion only reads back: no decision or completion file changes.
+    written = [*sorted(decisions.glob("*.json")), family_dir / "runs_complete.json"]
+    before = {path: path.read_bytes() for path in written}
+    execute_notebook(NOTEBOOKS / "02_train.ipynb", trained.replacements)
+    assert {path: path.read_bytes() for path in written} == before
+    assert sorted(decisions.glob("*.json")) == written[:-1]
 
 
 def _settings_repo(root: Path) -> Path:
@@ -262,6 +273,11 @@ def test_score_notebook_end_to_end(trained: Trained, tmp_path: Path) -> None:
     assert test_ids == ["e4:0", "e4:1", "e4:2"]  # the test anchors observed at h = 2
     plan = json.loads((scoring / "scoring_plan.json").read_text(encoding="utf-8"))
     assert plan["fits"] and plan["n_models"] == 7 and plan["n_scored_examples"] == 3
+    assert plan["timing_seed"] == 0 and plan["timing_failed_records"] == 0
+    assert len(plan["timing_example_ids"]) == 2 and set(plan["timing_example_ids"]) <= set(test_ids)
+    timing_config = yaml.safe_load((scoring / "runs" / "qwen-timing" / "run_config.yaml").read_text(encoding="utf-8"))
+    assert timing_config["condition_id"] == "qwen-timing"
+    assert timing_config["model"]["adapter_sha256"] is None
     assert json.loads((scoring / "scored_examples.json").read_text(encoding="utf-8")) == test_ids
     assert plan["settings_commit"] == subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
                                                      capture_output=True, text=True, check=True).stdout.strip()

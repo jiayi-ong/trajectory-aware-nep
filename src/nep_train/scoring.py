@@ -8,9 +8,12 @@ not fit, either the notebook stops (on_overflow "stop") or one subset of the tes
 examples is drawn before any model is scored, the same for all models ("subset").
 """
 
+import json
 import subprocess
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +22,7 @@ import pandas as pd
 from nep_eval.config import InferenceConfig, apply_overrides
 from nep_eval.data import Trajectory
 from nep_eval.generators.adapter import adapter_sha256
+from nep_eval.inference.session import RunLockedError, check_lock
 from nep_train.config import FamilyConfig
 from nep_train.examples import ExampleSettings, build_example_table, draw_ids
 from nep_train.paths import FamilyPaths
@@ -31,6 +35,8 @@ DEFERRED_SETTINGS = ("primary_trajectory_metric", "primary_end_state_metric", "m
 CONDITIONAL_METRICS = ("durability", "survival", "rollback_at_h", "line_burden", "lead")
 SUBSET_RULES = ("uniform", "per_developer")
 OVERFLOW_ACTIONS = ("stop", "subset")
+# A session ID that no inference session has, so check_lock judges every LOCK by its age.
+WAITING_SESSION = "03_score-waiting"
 
 
 @dataclass(frozen=True)
@@ -94,8 +100,7 @@ def require_settings(settings: ScoringSettings, settings_path: Path, repo: Path)
     if unset:
         raise ValueError(f"Set these scoring settings in {settings_path} and commit them before scoring: {unset}")
     metric = settings.primary_trajectory_metric
-    # A name such as "durability_h4" is a variant of the conditional metric "durability".
-    if any(metric == key or metric.startswith(key + "_") for key in CONDITIONAL_METRICS):
+    if is_conditional(metric):
         raise ValueError(
             f"primary_trajectory_metric {metric!r} is a conditional metric ({', '.join(CONDITIONAL_METRICS)}): "
             "it rewards a model that edits less, which arm B is taught (spec 5.10)."
@@ -119,6 +124,51 @@ def require_settings(settings: ScoringSettings, settings_path: Path, repo: Path)
     if head.returncode != 0:
         raise ValueError(f"git rev-parse HEAD failed in {repo}: {head.stderr.strip()}")
     return head.stdout.strip()
+
+
+def is_conditional(metric: str) -> bool:
+    """Says whether a metric name or registry key is a conditional metric (spec 5.10).
+
+    A name that starts with a conditional key and "_", such as "durability_h4" or
+    "lead_lines", counts as a variant of that metric.
+    """
+    return any(metric == key or metric.startswith(key + "_") for key in CONDITIONAL_METRICS)
+
+
+def wait_for_stale_lock(
+    run_dir: Path,
+    timeout_min: float,
+    *,
+    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    sleep: Callable[[float], None] = time.sleep,
+    poll_s: float = 60.0,
+) -> None:
+    """Waits until no live session holds the run's LOCK, so inference.ipynb can start.
+
+    A session that died leaves its LOCK behind, and inference.ipynb refuses to start
+    while its heartbeat is younger than `timeout_min` (`check_lock`). An unattended
+    re-run therefore waits here instead of failing. The rule is `check_lock`'s own,
+    so the notebook's check passes once this returns. No LOCK, or no run folder,
+    returns at once.
+
+    Args:
+        run_dir: The inference run folder.
+        timeout_min: The run config's `lock_timeout_min`.
+        now: The current UTC time.
+        sleep: Waits the given seconds.
+        poll_s: Seconds between checks.
+    """
+    while True:
+        try:
+            check_lock(run_dir, WAITING_SESSION, now(), timeout_min)
+            return
+        except RunLockedError:
+            pass
+        lock = json.loads((run_dir / "LOCK").read_text(encoding="utf-8"))
+        age_min = (now() - datetime.fromisoformat(lock["heartbeat_utc"])).total_seconds() / 60
+        print(f"{run_dir.name}: LOCK of session {lock['session_id']} is {age_min:.1f} minutes old; "
+              f"waiting {timeout_min - age_min:.1f} more minutes until it is stale")
+        sleep(poll_s)
 
 
 def test_example_ids(
@@ -192,7 +242,10 @@ def projected_hours(seconds_per_example: float, n_examples: int, n_models: int, 
 
 
 def draw_subset(example_ids: list[str], developer_of: dict[str, str], n: int, rule: str, seed: int) -> list[str]:
-    """Draws the scoring subset once, reproducibly from `seed` (spec 5.10).
+    """Draws a subset of the test examples, reproducibly from `seed` (spec 5.10).
+
+    03_score uses it for the timing sample (always "uniform") and, if scoring every
+    example does not fit, for the one scoring subset.
 
     - "uniform": a simple random sample of n examples (`draw_ids`).
     - "per_developer": the developers are shuffled, and so are each developer's

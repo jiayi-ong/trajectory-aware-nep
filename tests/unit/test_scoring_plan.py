@@ -4,6 +4,7 @@ import dataclasses
 import json
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import nbformat
@@ -12,6 +13,8 @@ from nbclient.exceptions import CellExecutionError
 
 from nep_eval.config import InferenceConfig, load_config
 from nep_eval.generators.adapter import adapter_sha256
+from nep_eval.inference.session import write_lock
+from nep_train.artifacts import load_decision, write_json
 from nep_train.config import load_family
 from nep_train.paths import FamilyPaths
 from nep_train.run_notebook import execute
@@ -19,10 +22,12 @@ from nep_train.scoring import (
     ScoredModel,
     ScoringSettings,
     draw_subset,
+    is_conditional,
     model_config,
     projected_hours,
     require_settings,
     scoring_models,
+    wait_for_stale_lock,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -82,10 +87,16 @@ def test_require_settings_refuses_unset_and_uncommitted(tmp_path: Path) -> None:
         require_settings(_settings(), path, repo)
 
 
-@pytest.mark.parametrize("metric", ["durability", "survival", "rollback_at_h", "line_burden", "lead", "durability_h4"])
+@pytest.mark.parametrize(
+    "metric", ["durability", "survival", "rollback_at_h", "line_burden", "lead", "durability_h4", "lead_lines"])
 def test_require_settings_refuses_conditional_metric(tmp_path: Path, metric: str) -> None:
     with pytest.raises(ValueError, match="conditional"):
         require_settings(_settings(primary_trajectory_metric=metric), tmp_path / "scoring.yaml", tmp_path)
+
+
+def test_is_conditional_keeps_the_allowed_trajectory_metrics() -> None:
+    assert not any(is_conditional(m) for m in ("stable_f1", "stable_f1_k4", "future_at_w", "edit_f1", "line_jaccard"))
+    assert is_conditional("lead_lines") and is_conditional("rollback_at_h")
 
 
 @pytest.mark.parametrize("change", [{"subset_rule": "proportional"}, {"on_overflow": "wait"}])
@@ -230,3 +241,54 @@ def test_run_notebook_command_exits_1_on_a_cell_error(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "boom" in result.stderr
     assert nbformat.read(out, as_version=4).cells[0].outputs[0]["ename"] == "RuntimeError"
+
+
+T0 = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+
+
+class FakeClock:
+    """A clock that moves only when `sleep` is called."""
+
+    def __init__(self, start: datetime) -> None:
+        self.time = start
+        self.sleeps: list[float] = []
+
+    def now(self) -> datetime:
+        return self.time
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.time += timedelta(seconds=seconds)
+
+
+def test_wait_for_stale_lock_waits_until_the_heartbeat_is_older_than_the_timeout(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_lock(tmp_path, "dead-session", T0)
+    clock = FakeClock(T0 + timedelta(minutes=27.5))
+
+    wait_for_stale_lock(tmp_path, 30, now=clock.now, sleep=clock.sleep)
+
+    assert clock.sleeps == [60.0, 60.0, 60.0]  # at 27.5, 28.5 and 29.5 minutes; free at 30.5
+    printed = capsys.readouterr().out.splitlines()
+    assert len(printed) == 3 and "dead-session" in printed[0] and "waiting 2.5 more minutes" in printed[0]
+
+
+def test_wait_for_stale_lock_returns_at_once_without_a_live_lock(tmp_path: Path) -> None:
+    clock = FakeClock(T0)
+    wait_for_stale_lock(tmp_path / "no_run_yet", 30, now=clock.now, sleep=clock.sleep)
+    wait_for_stale_lock(tmp_path, 30, now=clock.now, sleep=clock.sleep)  # a run folder without LOCK
+    write_lock(tmp_path, "dead-session", T0 - timedelta(minutes=31))
+    wait_for_stale_lock(tmp_path, 30, now=clock.now, sleep=clock.sleep)  # a stale LOCK
+    assert clock.sleeps == []
+
+
+def test_load_decision_refuses_a_file_of_another_table(tmp_path: Path) -> None:
+    path = tmp_path / "smoke.json"
+    write_json(path, {"examples_per_hour": 9000.0, "table_sha256": "a" * 64})
+    assert load_decision(path, "a" * 64)["examples_per_hour"] == 9000.0
+    with pytest.raises(ValueError, match="belongs to another table.*must be deleted"):
+        load_decision(path, "b" * 64)
+    write_json(path, {"examples_per_hour": 9000.0})  # written before tables were recorded
+    with pytest.raises(ValueError, match="belongs to another table"):
+        load_decision(path, "a" * 64)

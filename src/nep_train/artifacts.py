@@ -66,6 +66,26 @@ def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_decision(path: Path, table_sha256: str) -> Any:
+    """Reads a decision file of 02_train and checks it was made on this example table.
+
+    `smoke.json` and `budget.json` record the `table_sha256` they were measured on. A
+    file left by another table, such as the GPU test run on the pilot export, would
+    otherwise set this table's budget.
+
+    Raises:
+        ValueError: If the recorded table differs from `table_sha256`.
+    """
+    decision = load_json(path)
+    if decision.get("table_sha256") != table_sha256:
+        raise ValueError(
+            f"{path} was made on the example table {decision.get('table_sha256')}, not on the current table "
+            f"{table_sha256}. It belongs to another table (for example the GPU test run on the pilot export) "
+            "and must be deleted, together with the runs made on that table, before this notebook runs again."
+        )
+    return decision
+
+
 def file_hash(path: Path) -> str:
     """Returns the SHA-256 of a file, read in chunks.
 

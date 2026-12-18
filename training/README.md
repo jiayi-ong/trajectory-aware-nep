@@ -30,7 +30,7 @@ Do these steps in order, for each family. Every notebook reads `NEP_STORAGE_ROOT
 5. **`02_train`** (GPU). Runs, in order: the smoke test, the learning-rate search, the search decision, the budget E, then the six main runs (seed 0, 1, 2; both arms of a seed together). It writes `<family>/runs_complete.json` at the end.
 6. **Commit the decisions.** Copy `<family>/decisions/` from the storage root to `training/decisions/<family>/` and commit it: `smoke.json`, `search_A.json`, `search_B.json` and `budget.json`.
 7. **Set and commit `training/configs/scoring.yaml`.** The four deferred settings (`primary_trajectory_metric`, `primary_end_state_metric`, `min_follow_up`, `subset_rule`) are `null` until the team decides them. `03` refuses to start while any is unset or the file is not committed. The trajectory metric may not be a conditional metric (durability, survival, rollback, line burden, lead).
-8. **`03_score`** (GPU). Times the base model, checks that scoring fits `hours_budget`, then scores every model not yet scored. It writes `<family>/scoring_complete.json` at the end.
+8. **`03_score`** (GPU). It starts only once `runs_complete.json` exists. It times the base model, checks that scoring fits `hours_budget`, then scores every model not yet scored. It writes `<family>/scoring_complete.json` at the end.
 
 The code commit is part of every run's identity. So run all of `02` for one family on one commit: a seed-0 main run refuses to continue a search trial made on another commit.
 
@@ -43,7 +43,9 @@ Every training and scoring step skips the work that is already finished. After a
 
 Two values are fixed once written and never recomputed: the budget E in `decisions/budget.json`, and the scoring plan in `scoring/scoring_plan.json`. To change either on purpose, delete the file and accept that earlier work no longer matches.
 
-The inference notebook keeps a soft lock on each run (`LOCK`, `lock_timeout_min` 30 in the inference configs). If a session dies during inference and `03` is run again within 30 minutes, it stops with `RunLockedError`. Wait, or delete that run's `LOCK` file if the old session is surely dead.
+The inference notebook keeps a soft lock on each run (`LOCK`, `lock_timeout_min` 30 in the inference configs). If a session dies during inference and `03` runs again within 30 minutes, `03` waits until that `LOCK` is stale, printing the time left, and then resumes the run.
+
+`02` refuses a `smoke.json` or `budget.json` made on another example table, for example by the GPU test run on the pilot export. Delete such files, with the runs made on that table, before training on the new table.
 
 ## 3. Where files live
 
