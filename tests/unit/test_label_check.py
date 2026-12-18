@@ -4,8 +4,9 @@ import math
 
 import pandas as pd
 
+from nep_eval.data import FileState, Step, Trajectory
 from nep_eval.diffs import extract_blocks
-from nep_train.label_check import block_outcome, label_shares, stop_rule
+from nep_train.label_check import block_outcome, label_shares, oracle_scores, stop_rule
 
 ANCHOR = "a\nb\nc\n"
 
@@ -52,3 +53,27 @@ def test_stop_rule_thresholds() -> None:
     assert stop_rule({"differs": 0.5, "unchanged_file": 0.26}) == ["mostly_abstention"]
     assert stop_rule({"differs": 0.10, "unchanged_file": 0.25}) == []
     assert stop_rule({"differs": 0.0, "unchanged_file": 1.0}) == ["no_contrast", "mostly_abstention"]
+
+
+def test_oracle_scores_separate_y1_from_the_durable_label() -> None:
+    # y_1 makes two edits; the replace (b -> B) is undone later and the insert (d) lasts.
+    states = ["a\nb\nc\n", "a\nB\nc\nd\n", "a\nb\nc\nd\n", "a\nb\nc\nd\n", "a\nb\nc\nd\n"]
+    steps = [Step(i, [FileState("f.py", text, None)], {}) for i, text in enumerate(states)]
+    trajectories = {"t": Trajectory("t", "d1", "w1", "train", "python", {}, steps)}
+    fence = "```"
+    label_b = states[2]  # the durable label: only the insert is kept
+    rows = pd.DataFrame({
+        "example_id": ["t:0", "t:0"], "trajectory_id": ["t", "t"], "developer_id": ["d1", "d1"],
+        "arm": ["A", "B"], "fence": [fence, fence],
+        "target_text": [states[1] + "\n" + fence, label_b + "\n" + fence],
+    })
+    table = oracle_scores(trajectories, rows, {"t:0"}, 3)
+    assert list(table.columns) == ["y_1 (arm A)", "B label"]
+    assert list(table.index) == ["edit F1 (h=1)", "stable F1 (k=2)", "stable F1 (k=3)", "stable F1 (k=4)", "Future@W"]
+    assert table.loc["edit F1 (h=1)", "y_1 (arm A)"] == 1.0
+    assert (table["y_1 (arm A)"] != table["B label"]).any()
+
+
+def test_oracle_scores_is_empty_without_h4_anchors() -> None:
+    rows = pd.DataFrame({"example_id": ["t:0"], "arm": ["B"]})
+    assert oracle_scores({}, rows, set(), 3).empty

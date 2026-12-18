@@ -46,10 +46,10 @@ def prepared(tmp_path_factory: pytest.TempPathFactory) -> Prepared:
 
     text = (REPO / "training/configs/qwen.yaml").read_text(encoding="utf-8")
     text = text.replace('export_dir: "data/de-v2.0-dedb4b9b020f"', 'export_dir: "data/ci"')
-    text = text.replace("validation_anchors: 500", "validation_anchors: 3")
+    text = text.replace("validation_anchors: 500", "validation_anchors: 2")
     config_path = root / "family.yaml"
     config_path.write_text(text, encoding="utf-8")
-    assert 'export_dir: "data/ci"' in text and "validation_anchors: 3" in text
+    assert 'export_dir: "data/ci"' in text and "validation_anchors: 2" in text
 
     execute_notebook(NOTEBOOKS / "00_prepare_data.ipynb", {
         STORAGE_LINE: f"STORAGE_ROOT = Path({storage.as_posix()!r})",
@@ -67,7 +67,9 @@ def test_prepare_notebook_writes_the_example_table(prepared: Prepared) -> None:
         assert by_arm["A"] == by_arm["B"]
 
     validation_ids = json.loads((prepared.examples_dir / "validation_ids.json").read_text(encoding="utf-8"))
-    assert len(validation_ids) == 3
+    assert len(validation_ids) == 2  # drawn from 3 eligible anchors
+    validation_rows = rows[rows["split"] == "validation"]
+    assert validation_rows.groupby("example_id")["arm"].apply(lambda arms: sorted(arms)).tolist() == [["A", "B"]] * 2
     assert sorted(set(rows[rows["split"] == "validation"]["example_id"])) == validation_ids
 
     assert set(rows["split"]) == {"train", "validation"}  # the test split is never read
@@ -92,3 +94,6 @@ def test_label_check_notebook_shows_shares(prepared: Prepared) -> None:
         output.get("text", "") for cell in executed.cells if cell.cell_type == "code" for output in cell.outputs)
     assert "differs" in printed and "unchanged_file" in printed and "blocks_dropped" in printed
     assert "Stop rule" in printed
+    # The export has train anchors observed at h=4, so the oracle table is printed, not the fallback message.
+    assert "no anchors observed at h=4" not in printed
+    assert "edit F1 (h=1)" in printed and "B label" in printed

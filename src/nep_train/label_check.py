@@ -6,8 +6,21 @@ the training population and decides go or no-go with a fixed stop rule.
 
 import pandas as pd
 
+from nep_eval.anchors import ScheduledItem
+from nep_eval.data import Trajectory
 from nep_eval.diffs import Block
+from nep_eval.metrics.registry import METRICS, evidence_table, resolve_params
 from nep_eval.retention import align_to_anchor, retained_counts
+from nep_eval.scoring.inputs import build_metric_inputs
+
+# (row name, metric key, parameter overrides). Other parameters keep the registry defaults.
+ORACLE_METRICS: list[tuple[str, str, dict[str, object]]] = [
+    ("edit F1 (h=1)", "edit_f1", {}),
+    ("stable F1 (k=2)", "stable_f1", {"k": 2}),
+    ("stable F1 (k=3)", "stable_f1", {"k": 3}),
+    ("stable F1 (k=4)", "stable_f1", {"k": 4}),
+    ("Future@W", "future_at_w", {}),
+]
 
 
 def _site_restored(block: Block, anchor: str, state: str) -> bool:
@@ -89,3 +102,50 @@ def stop_rule(
     if shares["unchanged_file"] > max_unchanged:
         violated.append("mostly_abstention")
     return violated
+
+
+def oracle_scores(
+    trajectories: dict[str, Trajectory], rows: pd.DataFrame, observed_h4_ids: set[str], context_cap: int,
+) -> pd.DataFrame:
+    """Scores y_1 and the arm B label as if they were predictions (spec 5.12).
+
+    Only arm B rows whose example ID is in observed_h4_ids are used. The B label
+    is the target text without its closing newline and fence.
+
+    Args:
+        trajectories: Trajectories by trajectory_id.
+        rows: Example rows with example_id, trajectory_id, developer_id, arm,
+            target_text and fence.
+        observed_h4_ids: Example IDs of anchors observed at h = 4.
+        context_cap: Context cap of the scoring config (only fills the schedule).
+
+    Returns:
+        One row per metric and one column per label ("y_1 (arm A)", "B label").
+        The table is empty when no anchor is observed at h = 4.
+    """
+    chosen = rows[(rows["arm"] == "B") & rows["example_id"].isin(observed_h4_ids)].sort_values("example_id")
+    if chosen.empty:
+        return pd.DataFrame()
+    schedule: list[ScheduledItem] = []
+    label_a: dict[str, str | None] = {}
+    label_b: dict[str, str | None] = {}
+    for row in chosen.itertuples():
+        t = trajectories[row.trajectory_id]
+        a = int(row.example_id.rsplit(":", 1)[1])
+        schedule.append(ScheduledItem(
+            example_id=row.example_id, candidate_index=0, trajectory_id=row.trajectory_id,
+            developer_id=row.developer_id, language=t.language, anchor_index=a,
+            requested_context_cap=context_cap, context_length=min(a + 1, context_cap),
+            horizon=1, available_follow_up=len(t.steps) - 1 - a))
+        label_a[row.example_id] = t.content(a + 1)  # y_1
+        label_b[row.example_id] = row.target_text.removesuffix("\n" + row.fence)  # target = label + newline + fence
+    scores: dict[str, dict[str, float | None]] = {}
+    for column, labels in (("y_1 (arm A)", label_a), ("B label", label_b)):
+        inputs = build_metric_inputs(schedule, labels, trajectories)
+        values: dict[str, float | None] = {}
+        for name, key, overrides in ORACLE_METRICS:
+            definition = METRICS[key]
+            params = resolve_params(definition, overrides)
+            values[name] = definition.pool(evidence_table(definition, inputs, params), params)[definition.primary].value
+        scores[column] = values
+    return pd.DataFrame(scores)
