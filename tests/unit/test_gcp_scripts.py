@@ -1,0 +1,154 @@
+"""Tests for the GCP machine scripts in training/gcp/.
+
+The scripts run under bash through subprocess. No test calls the cloud:
+every `gcloud` call goes to a stub script, or is only printed (GCP_DRY_RUN=1).
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+GCP_DIR = REPO / "training" / "gcp"
+
+# Stub gcloud. It logs every call, prints $STUB_DIR/list for `instances list`,
+# prints a fixed image name for `images describe-from-family`, and fails
+# `instances create` with the text of $STUB_DIR/create_err_<zone> if that file exists.
+STUB = r"""#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG"
+case "$*" in
+  *"instances list"*)
+    [ -f "$STUB_DIR/list" ] && cat "$STUB_DIR/list"
+    exit 0 ;;
+  *"images describe-from-family"*)
+    echo "stub-image-1"
+    exit 0 ;;
+  *"instances create"*)
+    zone=""
+    prev=""
+    for a in "$@"; do
+      [ "$prev" = "--zone" ] && zone="$a"
+      prev="$a"
+    done
+    if [ -f "$STUB_DIR/create_err_$zone" ]; then
+      cat "$STUB_DIR/create_err_$zone" >&2
+      exit 1
+    fi
+    exit 0 ;;
+esac
+exit 0
+"""
+
+
+def bash_path() -> str:
+    """Return a bash that is not WSL's: Git Bash on Windows, PATH bash elsewhere."""
+    if sys.platform == "win32":
+        git_bash = Path("C:/Program Files/Git/bin/bash.exe")
+        if git_bash.exists():
+            return str(git_bash)
+        pytest.skip("Git Bash not found")
+    found = shutil.which("bash")
+    if found is None:
+        pytest.skip("bash not found")
+    return found
+
+
+def run_gcp(args: list[str], env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    """Run gcp.sh from the repository root with extra environment variables."""
+    full_env = {**os.environ, **(env or {})}
+    return subprocess.run(
+        [bash_path(), str(GCP_DIR / "gcp.sh"), *args],
+        cwd=REPO, env=full_env, capture_output=True, text=True,
+    )
+
+
+@pytest.fixture
+def stub(tmp_path: Path) -> dict[str, str]:
+    """Write the stub gcloud and return the environment that points gcp.sh at it."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gcloud = bin_dir / "gcloud"
+    gcloud.write_bytes(STUB.encode())  # bytes, so Windows does not turn LF into CRLF
+    gcloud.chmod(0o755)
+    stub_dir = tmp_path / "stub"
+    stub_dir.mkdir()
+    return {
+        "GCLOUD": gcloud.as_posix(),
+        "STUB_LOG": (tmp_path / "log.txt").as_posix(),
+        "STUB_DIR": stub_dir.as_posix(),
+        "NEP_IMAGE_FAMILY": "pytorch-test-family",
+    }
+
+
+def stub_log(stub_env: dict[str, str]) -> str:
+    path = Path(stub_env["STUB_LOG"])
+    return path.read_text() if path.exists() else ""
+
+
+@pytest.mark.parametrize("name", ["gcp.sh", "startup.sh", "run_job.sh"])
+def test_scripts_parse(name: str) -> None:
+    path = GCP_DIR / name
+    if not path.exists():
+        pytest.skip(f"{name} is written in a later task")
+    result = subprocess.run([bash_path(), "-n", str(path)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_usage_on_unknown_command() -> None:
+    assert run_gcp(["frobnicate"]).returncode == 2
+
+
+def test_usage_on_unknown_gpu(stub: dict[str, str]) -> None:
+    assert run_gcp(["create", "a100"], stub).returncode == 2
+
+
+def test_create_dry_run_command(stub: dict[str, str]) -> None:
+    out = run_gcp(["create", "t4"], {**stub, "GCP_DRY_RUN": "1"}).stdout
+    for part in (
+        "--machine-type n1-standard-4", "--accelerator type=nvidia-tesla-t4,count=1",
+        "--maintenance-policy=TERMINATE", "--max-run-duration=36h",
+        "--instance-termination-action=STOP", "install-nvidia-driver=True", "startup-script=",
+    ):
+        assert part in out
+    assert "--provisioning-model=SPOT" not in out
+    assert "instances create" not in stub_log(stub)
+
+
+def test_l4_has_no_accelerator_flag(stub: dict[str, str]) -> None:
+    out = run_gcp(["create", "l4"], {**stub, "GCP_DRY_RUN": "1"}).stdout
+    assert "--machine-type g2-standard-4" in out
+    assert "--accelerator" not in out
+
+
+def test_create_refuses_with_empty_image_family(stub: dict[str, str]) -> None:
+    result = run_gcp(["create", "t4"], {**stub, "NEP_IMAGE_FAMILY": ""})
+    assert result.returncode == 1
+    assert "gcp.sh check" in result.stderr + result.stdout
+    assert stub_log(stub) == ""  # refused before any gcloud call
+
+
+def test_create_refuses_while_a_machine_runs(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "list").write_text("nep-l4\n")
+    result = run_gcp(["create", "t4"], stub)
+    assert result.returncode == 1
+    assert "instances create" not in stub_log(stub)
+
+
+def test_create_falls_back_on_stockout_only(stub: dict[str, str]) -> None:
+    zones = "zone-a zone-b"
+    env = {**stub, "NEP_ZONES_T4": zones}
+    Path(stub["STUB_DIR"], "create_err_zone-a").write_text("ZONE_RESOURCE_POOL_EXHAUSTED\n")
+    result = run_gcp(["create", "t4"], env)
+    assert result.returncode == 0, result.stderr
+    log = stub_log(stub)
+    assert "--zone zone-a" in log and "--zone zone-b" in log
+
+    Path(stub["STUB_LOG"]).unlink()
+    Path(stub["STUB_DIR"], "create_err_zone-a").write_text("PERMISSION_DENIED\n")
+    result = run_gcp(["create", "t4"], env)
+    assert result.returncode == 1
+    assert stub_log(stub).count("instances create") == 1
