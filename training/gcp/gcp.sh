@@ -21,7 +21,7 @@ usage:
   gcp.sh create|start|stop|delete <t4|l4>
   gcp.sh push-code <gpu>
   gcp.sh push-data <gpu> <src> <dest>
-  gcp.sh run <gpu> <train|score> <qwen|deepseek>
+  gcp.sh run <gpu> <train|score> <qwen|deepseek> [--stopped]   (--stopped: train only, GPU budget exhausted)
   gcp.sh status <gpu>
   gcp.sh pull <gpu> <folder> [--with-checkpoints]
 USAGE
@@ -211,7 +211,150 @@ cmd_delete() {
   run_cmd compute instances delete "$NAME" --zone "$zone"
 }
 
-# Commands added in later tasks.
+# Print a command that runs on this computer, then run it unless GCP_DRY_RUN=1.
+run_local() {
+  echo "+ $*"
+  if [ "$DRY_RUN" != "1" ]; then
+    "$@"
+  fi
+}
+
+# Send the committed code to the machine as a git bundle and record the commit
+# in the metadata, so the boot script knows which commit to check out. A dirty
+# tree is refused: the bundle holds commits only, so uncommitted edits would
+# silently not arrive, and the run's recorded commit would not match its code.
+cmd_push_code() {
+  select_gpu "${1:-}"
+  local dirty sha zone
+  dirty="$(git status --porcelain --untracked-files=no)"
+  if [ -n "$dirty" ]; then
+    echo "uncommitted changes to tracked files; commit them first:" >&2
+    echo "$dirty" >&2
+    exit 1
+  fi
+  sha="$(git rev-parse HEAD)"
+  mkdir -p data/.gcp
+  run_local git bundle create data/.gcp/repo.bundle HEAD
+  ensure_running "$NAME"
+  zone="$(require_zone "$NAME")"
+  run_cmd compute scp data/.gcp/repo.bundle "$NAME:/tmp/nep-repo.bundle" --zone "$zone"
+  run_cmd compute ssh "$NAME" --zone "$zone" \
+    --command "sudo mkdir -p /opt/nep && sudo mv /tmp/nep-repo.bundle /opt/nep/repo.bundle"
+  run_cmd compute instances add-metadata "$NAME" --zone "$zone" \
+    --metadata "nep-commit=$sha" --metadata-from-file startup-script=training/gcp/startup.sh
+}
+
+# Copy a local folder into the storage root on the machine. The destination is
+# checked first, so a bad path cannot write outside the storage root, and its
+# characters are limited because it is placed inside a remote shell command.
+cmd_push_data() {
+  select_gpu "${1:-}"
+  local src="${2:-}" dest="${3:-}" zone
+  if [ ! -d "$src" ]; then
+    echo "source folder not found: $src" >&2
+    exit 2
+  fi
+  case "/$dest/" in
+    //*|*/../*|*/./*|*//*) echo "dest must be a relative path without .. : $dest" >&2; exit 2 ;;
+  esac
+  if [ -z "$dest" ] || [[ "$dest" =~ [^A-Za-z0-9._/-] ]]; then
+    echo "dest must be a non-empty relative path of letters, digits, . _ - /: $dest" >&2
+    exit 2
+  fi
+  mkdir -p data/.gcp
+  run_local tar -czf data/.gcp/push.tgz -C "$src" .
+  ensure_running "$NAME"
+  zone="$(require_zone "$NAME")"
+  run_cmd compute scp data/.gcp/push.tgz "$NAME:/tmp/nep-push.tgz" --zone "$zone"
+  run_cmd compute ssh "$NAME" --zone "$zone" \
+    --command "sudo mkdir -p $NEP_STORAGE_ROOT/$dest && sudo tar -xzf /tmp/nep-push.tgz -C $NEP_STORAGE_ROOT/$dest"
+}
+
+# Start a train or score job: write the job to the metadata, then run the boot
+# script, which reads it. A stopped machine runs the boot script by starting;
+# a running one is told to run it again. nep-training-stopped is always
+# written (1 or 0), so a later run without --stopped clears an earlier one.
+cmd_run() {
+  select_gpu "${1:-}"
+  local job="${2:-}" family="${3:-}" extra="${4:-}" stopped=0
+  case "$job" in train|score) ;; *) usage ;; esac
+  if [ ! -f "training/configs/$family.yaml" ]; then
+    echo "no config training/configs/$family.yaml" >&2
+    exit 2
+  fi
+  case "$extra" in
+    "") ;;
+    --stopped)
+      if [ "$job" != "train" ]; then
+        echo "--stopped applies to a train job only" >&2
+        exit 2
+      fi
+      stopped=1 ;;
+    *) usage ;;
+  esac
+  local zone job_id status
+  zone="$(require_zone "$NAME")"
+  job_id="$(date -u +%Y%m%dT%H%M%SZ)"
+  run_cmd compute instances add-metadata "$NAME" --zone "$zone" \
+    --metadata "nep-job=$job,nep-family=$family,nep-job-id=$job_id,nep-training-stopped=$stopped"
+  status="$(vm_status "$NAME")"
+  if [ "$status" = "RUNNING" ]; then
+    run_cmd compute ssh "$NAME" --zone "$zone" --command "sudo google_metadata_script_runner startup"
+  else
+    run_cmd compute instances start "$NAME" --zone "$zone"
+  fi
+}
+
+# Show the machine status and, if it runs, how the job is doing, in one ssh.
+# Paths inside the storage root are those written by run_job.sh.
+cmd_status() {
+  select_gpu "${1:-}"
+  local zone status
+  zone="$(require_zone "$NAME")"
+  status="$(vm_status "$NAME")"
+  echo "$NAME: $status"
+  if [ "$status" != "RUNNING" ]; then
+    return 0
+  fi
+  local remote="cd $NEP_STORAGE_ROOT"
+  remote+='; cat job_status.json; echo'
+  remote+='; tail -n 20 "$(ls -t logs/run_job-*.log | head -n 1)"'
+  remote+='; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv'
+  remote+='; echo "finished runs: $(ls -d */runs/*/finished.json 2>/dev/null | wc -l)"'
+  remote+='; echo "scored folders: $(ls -d */scoring/scored/*/* 2>/dev/null | wc -l)"'
+  run_cmd compute ssh "$NAME" --zone "$zone" --command "$remote"
+}
+
+# Copy the storage root of the machine into a local folder that git ignores,
+# so no code text and no data can be committed by accident. Checkpoints are
+# large and skipped unless asked for.
+cmd_pull() {
+  select_gpu "${1:-}"
+  local folder="${2:-}" with_checkpoints="${3:-}" zone
+  if [ -z "$folder" ]; then
+    usage
+  fi
+  if ! git check-ignore -q "$folder"; then
+    echo "$folder is not ignored by git; pull into an ignored folder (such as data/...)" >&2
+    exit 1
+  fi
+  local exclude=""
+  case "$with_checkpoints" in
+    "") exclude="--exclude=checkpoint-*" ;;
+    --with-checkpoints) ;;
+    *) usage ;;
+  esac
+  ensure_running "$NAME"
+  zone="$(require_zone "$NAME")"
+  mkdir -p data/.gcp
+  run_cmd compute ssh "$NAME" --zone "$zone" \
+    --command "sudo tar -czf /tmp/nep-pull.tgz -C $NEP_STORAGE_ROOT $exclude . && sudo chmod 644 /tmp/nep-pull.tgz"
+  run_cmd compute scp "$NAME:/tmp/nep-pull.tgz" data/.gcp/pull.tgz --zone "$zone"
+  run_local mkdir -p "$folder"
+  run_local tar -xzf data/.gcp/pull.tgz -C "$folder"
+}
+
+# Not written yet.
 not_implemented() {
   echo "not implemented" >&2
   exit 2
@@ -226,7 +369,12 @@ main() {
     start) cmd_start "$@" ;;
     stop) cmd_stop "$@" ;;
     delete) cmd_delete "$@" ;;
-    budget|push-code|push-data|run|status|pull) not_implemented ;;
+    push-code) cmd_push_code "$@" ;;
+    push-data) cmd_push_data "$@" ;;
+    run) cmd_run "$@" ;;
+    status) cmd_status "$@" ;;
+    pull) cmd_pull "$@" ;;
+    budget) not_implemented ;;
     *) usage ;;
   esac
 }

@@ -174,3 +174,89 @@ def test_create_prints_its_command_before_running_it(stub: dict[str, str]) -> No
     Path(stub["STUB_DIR"], "create_err_zone-a").write_text("PERMISSION_DENIED\n")
     result = run_gcp(["create", "t4"], {**stub, "NEP_ZONES_T4": "zone-a"})
     assert "+ gcloud compute instances create nep-t4 --zone zone-a" in result.stdout
+
+
+def dry_run_env(stub: dict[str, str]) -> dict[str, str]:
+    """Stub environment for a dry run on a machine that the stub lists and reports as stopped."""
+    Path(stub["STUB_DIR"], "list").write_text("zone-a\n")
+    return {**stub, "GCP_DRY_RUN": "1"}
+
+
+def make_temp_repo(tmp_path: Path) -> Path:
+    """A temporary git repository holding gcp.sh and gcp.env, so the real working tree is not touched."""
+    repo = tmp_path / "repo"
+    (repo / "training" / "gcp").mkdir(parents=True)
+    for name in ("gcp.sh", "gcp.env"):
+        shutil.copy(GCP_DIR / name, repo / "training" / "gcp" / name)
+    (repo / "tracked.txt").write_text("one\n")
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "init", "-q"], cwd=repo, check=True)
+    subprocess.run([*git, "add", "."], cwd=repo, check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "x"], cwd=repo, check=True)
+    return repo
+
+
+def run_in_repo(repo: Path, args: list[str], env: dict[str, str]) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [bash_path(), str(repo / "training" / "gcp" / "gcp.sh"), *args],
+        cwd=repo, env={**os.environ, **env}, capture_output=True, text=True,
+    )
+
+
+def test_push_code_refuses_dirty_tree(tmp_path: Path, stub: dict[str, str]) -> None:
+    repo = make_temp_repo(tmp_path)
+    (repo / "tracked.txt").write_text("two\n")
+    result = run_in_repo(repo, ["push-code", "t4"], stub)
+    assert result.returncode == 1
+    assert stub_log(stub) == ""
+
+
+def test_push_code_dry_run_steps(tmp_path: Path, stub: dict[str, str]) -> None:
+    repo = make_temp_repo(tmp_path)
+    result = run_in_repo(repo, ["push-code", "t4"], dry_run_env(stub))
+    assert result.returncode == 0, result.stderr
+    for part in ("git bundle create data/.gcp/repo.bundle HEAD", ":/tmp/nep-repo.bundle",
+                 "/opt/nep/repo.bundle", "nep-commit=", "startup-script=training/gcp/startup.sh"):
+        assert part in result.stdout
+
+
+def test_pull_refuses_tracked_folder(stub: dict[str, str]) -> None:
+    result = run_gcp(["pull", "t4", "training/pulled"], stub)
+    assert result.returncode == 1
+    assert stub_log(stub) == ""
+
+
+def test_pull_dry_run_excludes_checkpoints(stub: dict[str, str]) -> None:
+    env = dry_run_env(stub)
+    assert "--exclude=checkpoint-*" in run_gcp(["pull", "t4", "data/.gcp/pulled"], env).stdout
+    assert "--exclude=checkpoint-*" not in run_gcp(
+        ["pull", "t4", "data/.gcp/pulled", "--with-checkpoints"], env).stdout
+
+
+def test_run_sets_job_metadata(stub: dict[str, str]) -> None:
+    out = run_gcp(["run", "t4", "train", "deepseek"], dry_run_env(stub)).stdout
+    assert "nep-job=train,nep-family=deepseek,nep-job-id=" in out
+
+
+def test_run_writes_training_stopped(stub: dict[str, str]) -> None:
+    env = dry_run_env(stub)
+    assert "nep-training-stopped=1" in run_gcp(["run", "t4", "train", "deepseek", "--stopped"], env).stdout
+    assert "nep-training-stopped=0" in run_gcp(["run", "t4", "train", "deepseek"], env).stdout
+
+
+def test_run_refuses_stopped_for_score(stub: dict[str, str]) -> None:
+    result = run_gcp(["run", "t4", "score", "deepseek", "--stopped"], stub)
+    assert result.returncode == 2
+    assert stub_log(stub) == ""
+
+
+def test_run_refuses_unknown_family(stub: dict[str, str]) -> None:
+    result = run_gcp(["run", "t4", "train", "nonesuch"], stub)
+    assert result.returncode == 2
+    assert stub_log(stub) == ""
+
+
+def test_push_data_refuses_parent_path(stub: dict[str, str]) -> None:
+    result = run_gcp(["push-data", "t4", "training", "../x"], stub)
+    assert result.returncode == 2
+    assert stub_log(stub) == ""

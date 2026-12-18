@@ -271,7 +271,7 @@ def test_train_notebook_with_the_budget_exhausted_lists_the_unfinished_runs(trai
         **trained.replacements,
         STORAGE_LINE: f"STORAGE_ROOT = Path({storage.as_posix()!r})",
         LOCAL_LINE: f"LOCAL_ROOT = Path({(tmp_path / 'local').as_posix()!r})",
-        "TRAINING_STOPPED = False": "TRAINING_STOPPED = True",
+        "TRAINING_STOPPED = os.environ.get(\"NEP_TRAINING_STOPPED\") == \"1\"": "TRAINING_STOPPED = True",
     })
 
     complete = json.loads((family_dir / "runs_complete.json").read_text(encoding="utf-8"))
