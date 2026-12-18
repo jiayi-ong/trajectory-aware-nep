@@ -17,6 +17,9 @@
 #   NEP_SHUTDOWN_CANCEL_CMD   default "shutdown -c"
 #   NEP_TMUX_CMD              default "tmux"
 #   NEP_PYTHON_BIN            python for the JSON, default python3
+#   NEP_UV_BIN                default /usr/local/bin/uv
+#   NEP_LOCK_FILE             default /opt/nep/startup.lock (two boot scripts must not overlap)
+#   NEP_FLOCK_CMD             default "flock"
 set -euo pipefail
 
 # Inline defaults, used before the first push-code when there is no repository yet.
@@ -36,6 +39,11 @@ SHUTDOWN_LATER_CMD="${NEP_SHUTDOWN_LATER_CMD:-shutdown -h +60}"
 SHUTDOWN_CANCEL_CMD="${NEP_SHUTDOWN_CANCEL_CMD:-shutdown -c}"
 TMUX_CMD="${NEP_TMUX_CMD:-tmux}"
 PYTHON_BIN="${NEP_PYTHON_BIN:-python3}"
+UV_BIN="${NEP_UV_BIN:-/usr/local/bin/uv}"
+LOCK_FILE="${NEP_LOCK_FILE:-/opt/nep/startup.lock}"
+FLOCK_CMD="${NEP_FLOCK_CMD:-flock}"
+JOB_STARTED=0         # 1 once tmux has started the job; the job's own run_job.sh then shuts down
+SHUTDOWN_SCHEDULED=0  # 1 once this script has scheduled or run a shutdown itself
 
 # Print the value of one instance metadata key, or nothing when the key is absent.
 # Why files: tests cannot reach the metadata server.
@@ -56,8 +64,10 @@ decide_action() {
   local job job_id status_file="$NEP_STORAGE_ROOT/logs/job_status.json"
   job="$(meta nep-job)"
   job_id="$(meta nep-job-id)"
-  if [ -z "$job" ] || [ ! -f "$NEP_BUNDLE" ]; then echo wait; return 0; fi
-  if [ ! -f "$status_file" ]; then echo start; return 0; fi
+  # Reasons go to stderr, which main sends to the boot log. stdout carries only the word.
+  if [ -z "$job" ]; then echo "reason: no nep-job in metadata" >&2; echo wait; return 0; fi
+  if [ ! -f "$NEP_BUNDLE" ]; then echo "reason: no code bundle at $NEP_BUNDLE" >&2; echo wait; return 0; fi
+  if [ ! -f "$status_file" ]; then echo "reason: no job_status.json, new job" >&2; echo start; return 0; fi
   "$PYTHON_BIN" -c '
 import json, sys
 path, wanted_id = sys.argv[1:]
@@ -66,16 +76,23 @@ try:
     old_id = status["job_id"]
     state = status.get("state", "")
 except Exception:
-    print("idle")
-    sys.exit(0)
+    old_id = None
 if not old_id:
+    # Unreadable, no job_id, or an empty job_id. Starting on a state nobody can read
+    # would pay for a GPU, so stay idle and tell the user how to recover.
+    print("reason: job_status.json is unreadable or has no job_id; to recover delete " + path +
+          " over ssh, then run gcp.sh run again", file=sys.stderr)
     print("idle")
 elif old_id != wanted_id:
+    print("reason: new job id", file=sys.stderr)
     print("start")
 elif state == "running":
+    print("reason: same job id, still running", file=sys.stderr)
     print("resume")
 else:
-    print("idle")  # complete, failed, or a state we do not know: do not spend
+    # complete, failed, or a state we do not know: do not spend
+    print("reason: this job id is already finished (state: " + str(state) + ")", file=sys.stderr)
+    print("idle")
 ' "$status_file" "$job_id"
 }
 
@@ -94,6 +111,7 @@ wait_for_gpu() {
     sleep 15
   done
   echo "$(date -u +%FT%TZ) no GPU after 10 minutes; shutting down"
+  SHUTDOWN_SCHEDULED=1
   $SHUTDOWN_CMD || true
   exit 1
 }
@@ -104,7 +122,7 @@ install_tools() {
     apt-get update -y
     apt-get install -y tmux
   fi
-  if [ ! -x /usr/local/bin/uv ]; then
+  if [ ! -x "$UV_BIN" ]; then
     curl -LsSf "https://astral.sh/uv/$NEP_UV_VERSION/install.sh" \
       | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
   fi
@@ -123,7 +141,7 @@ sync_code() {
   fi
   git -C "$NEP_REPO_DIR" checkout --force "$commit"
   # Word splitting of NEP_UV_EXTRAS is intended: it holds several arguments.
-  (cd "$NEP_REPO_DIR" && /usr/local/bin/uv sync --frozen --python "$NEP_PYTHON" $NEP_UV_EXTRAS)
+  (cd "$NEP_REPO_DIR" && "$UV_BIN" sync --frozen --python "$NEP_PYTHON" $NEP_UV_EXTRAS)
 }
 
 # Write logs/job_status.json for a new job. Atomic (temporary file, chmod 644, mv) and
@@ -149,37 +167,72 @@ start_job_in_tmux() {
   stopped="$(meta nep-training-stopped)"
   stopped="${stopped:-0}"
   $SHUTDOWN_CANCEL_CMD || true  # nothing scheduled may exit non-zero
+  # Only a successful new-session counts as started; set -e stops here otherwise.
   $TMUX_CMD new-session -d -s job "env NEP_STORAGE_ROOT=$NEP_STORAGE_ROOT NEP_LOCAL_ROOT=$NEP_LOCAL_ROOT NEP_FAMILY=$family NEP_PLATFORM=gcp NEP_TRAINING_STOPPED=$stopped NEP_MAX_EXECUTIONS=$NEP_MAX_EXECUTIONS HF_HOME=$NEP_HF_HOME NEP_REPO=$NEP_REPO_DIR bash $NEP_REPO_DIR/training/gcp/run_job.sh $job $family"
+  JOB_STARTED=1
+}
+
+# Fail unless the metadata names a known job and family. Why: both go into a shell
+# command string for tmux, so unchecked values could run anything.
+validate_job() {
+  local job family
+  job="$(meta nep-job)"
+  family="$(meta nep-family)"
+  case "$job" in train|score) ;; *) echo "bad nep-job: '$job'"; return 1 ;; esac
+  case "$family" in qwen|deepseek) ;; *) echo "bad nep-family: '$family'"; return 1 ;; esac
+}
+
+# Runs on every exit of main after the "job still running" check. If the job was not
+# started and no shutdown was scheduled, schedule one: a failed boot must not bill for 36 h.
+on_main_exit() {
+  local rc=$?
+  trap - EXIT  # guard against running twice
+  set +e
+  if [ "$JOB_STARTED" -eq 0 ] && [ "$SHUTDOWN_SCHEDULED" -eq 0 ]; then
+    echo "$(date -u +%FT%TZ) exit code $rc before the job started; shutting down in 60 minutes"
+    $SHUTDOWN_LATER_CMD || true
+  fi
+  exit "$rc"
 }
 
 main() {
   mkdir -p "$NEP_STORAGE_ROOT/logs"
   exec > >(tee -a "$NEP_STORAGE_ROOT/logs/boot-$(date -u +%Y%m%dT%H%M%SZ).log") 2>&1
 
+  # A second boot script (for example gcp.sh run during a slow first boot) waits here.
+  mkdir -p "$(dirname "$LOCK_FILE")"
+  exec 9> "$LOCK_FILE"
+  $FLOCK_CMD 9
+
   if job_session_alive; then
     echo "$(date -u +%FT%TZ) a job is still running; nothing to do"
     return 0
   fi
+  # From here on, any exit before the job starts schedules a shutdown (see on_main_exit).
+  trap on_main_exit EXIT
   wait_for_gpu
-  # If tools or code fail, still schedule a shutdown: a half-set-up machine must not idle for 36 h.
-  if ! { install_tools && if [ -f "$NEP_BUNDLE" ]; then sync_code; fi; }; then
-    echo "$(date -u +%FT%TZ) setup failed; shutting down in 60 minutes"
-    $SHUTDOWN_LATER_CMD || true
-    return 1
-  fi
+  # Plain statements, not `if ! { ...; }`: inside a condition bash ignores set -e in
+  # the called functions, and a failed step would be hidden.
+  install_tools
+  if [ -f "$NEP_BUNDLE" ]; then sync_code; fi
 
   local action
   action="$(decide_action)"
   echo "$(date -u +%FT%TZ) action: $action"
   case "$action" in
     wait|idle)
-      echo "reason: $action (no job pushed yet, or this job id is already finished or unreadable)"
+      SHUTDOWN_SCHEDULED=1
       $SHUTDOWN_LATER_CMD || true ;;
     start)
+      validate_job
       write_start_status
       start_job_in_tmux ;;
     resume)
+      validate_job
       start_job_in_tmux ;;
+    *)
+      echo "unexpected action: '$action'"
+      return 1 ;;
   esac
 }
 

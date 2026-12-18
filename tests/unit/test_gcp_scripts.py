@@ -494,12 +494,12 @@ def test_decide_resume_when_running(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("state", ["complete", "failed"])
-def test_decide_idle_after_final_state(tmp_path: Path, state: str) -> None:
+def test_decide_idle_after_complete(tmp_path: Path, state: str) -> None:
     meta = {"nep-job": "train", "nep-job-id": "J1"}
     assert decide(tmp_path, meta, f'{{"job_id": "J1", "state": "{state}"}}') == "idle"
 
 
-@pytest.mark.parametrize("status", ["{not json", '{"state": "running"}', "[]"])
+@pytest.mark.parametrize("status", ["{not json", '{"state": "running"}', "[]", '{"job_id": ""}'])
 def test_decide_idle_on_unreadable_status(tmp_path: Path, status: str) -> None:
     meta = {"nep-job": "train", "nep-job-id": "J1"}
     assert decide(tmp_path, meta, status) == "idle"
@@ -543,3 +543,61 @@ def test_startup_defaults_match_gcp_env() -> None:
         return result.stdout
 
     assert values("startup.sh") == values("gcp.env")
+
+
+def test_decide_idle_logs_how_to_recover(tmp_path: Path) -> None:
+    meta = {"nep-job": "train", "nep-job-id": "J1"}
+    result = run_startup(tmp_path, "decide_action", meta, "{not json")
+    assert result.stdout.strip() == "idle"
+    assert "delete" in result.stderr and "job_status.json" in result.stderr
+
+
+def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
+    """A failing git checkout must stop main, schedule one delayed shutdown, and start no job.
+
+    Every shutdown variable points at a stub: on Windows a real `shutdown -h` hibernates the machine.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    stubs = {
+        "nvidia-smi": "exit 0",
+        "apt-get": "exit 100",
+        "curl": "exit 1",
+        "git": '[ "$1" = "-C" ] && [ "$3" = "checkout" ] && exit 128\nexit 0',
+        "uv": 'echo uv >> "$RUN_DIR/uv_calls"',
+        "tmux": 'case "$1" in has-session) exit 1;; new-session) echo x >> "$RUN_DIR/tmux_new"; exit 0;; esac',
+        "later": 'echo x >> "$RUN_DIR/later_calls"',
+        "cancel": 'echo x >> "$RUN_DIR/cancel_calls"',
+        "now": 'echo x >> "$RUN_DIR/now_calls"',
+        "flock": "exit 0",
+    }
+    for name, body in stubs.items():
+        path = bin_dir / name
+        path.write_bytes(f"#!/usr/bin/env bash\n{body}\n".encode())
+        path.chmod(0o755)
+    (tmp_path / "repo" / ".git").mkdir(parents=True)  # so sync_code takes the fetch path
+    meta_dir = tmp_path / "meta"
+    meta_dir.mkdir()
+    for key, value in {"nep-job": "train", "nep-family": "qwen", "nep-job-id": "J1", "nep-commit": "abc"}.items():
+        (meta_dir / key).write_text(value)
+    (tmp_path / "repo.bundle").write_text("x")
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir.as_posix()}:{os.environ['PATH']}",
+        "RUN_DIR": tmp_path.as_posix(),
+        "NEP_METADATA_DIR": meta_dir.as_posix(), "NEP_STORAGE_ROOT": (tmp_path / "storage").as_posix(),
+        "NEP_BUNDLE": (tmp_path / "repo.bundle").as_posix(), "NEP_REPO_DIR": (tmp_path / "repo").as_posix(),
+        "NEP_LOCK_FILE": (tmp_path / "lock").as_posix(), "NEP_FLOCK_CMD": (bin_dir / "flock").as_posix(),
+        "NEP_UV_BIN": (bin_dir / "uv").as_posix(), "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
+        "NEP_SHUTDOWN_CMD": (bin_dir / "now").as_posix(),
+        "NEP_SHUTDOWN_LATER_CMD": (bin_dir / "later").as_posix(),
+        "NEP_SHUTDOWN_CANCEL_CMD": (bin_dir / "cancel").as_posix(),
+    }
+    for name in ("NEP_SHUTDOWN_CMD", "NEP_SHUTDOWN_LATER_CMD", "NEP_SHUTDOWN_CANCEL_CMD"):
+        assert env[name].startswith(bin_dir.as_posix()), "tests must never run a real shutdown"
+    result = subprocess.run([bash_path(), str(GCP_DIR / "startup.sh")], cwd=REPO, env=env,
+                            capture_output=True, text=True)
+    assert result.returncode != 0
+    assert (tmp_path / "later_calls").read_text().count("x") == 1
+    for name in ("tmux_new", "cancel_calls", "now_calls", "uv_calls"):
+        assert not (tmp_path / name).exists(), name
