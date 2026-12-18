@@ -39,7 +39,7 @@ def test_lr_grid_values_are_floats() -> None:
 def test_families_differ_only_in_model_precision_and_hours() -> None:
     top_keys = {
         "family", "model_id", "revision", "tokenizer_id", "tokenizer_revision",
-        "precision", "microbatch", "scoring_inference_config", "export_dir",
+        "precision", "microbatch", "scoring_inference_config",
     }
 
     def comparable(cfg: FamilyConfig) -> dict:

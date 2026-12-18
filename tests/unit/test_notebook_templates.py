@@ -12,9 +12,10 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def test_committed_notebooks_have_no_outputs() -> None:
-    paths = sorted((REPO / "evaluation" / "notebooks").glob("*.ipynb"))
-    assert paths, "no notebooks found in evaluation/notebooks"  # so a moved folder cannot pass vacuously
-    for path in paths:
-        for cell in nbformat.read(path, as_version=4).cells:
-            if cell.cell_type == "code":
-                assert cell.outputs == [] and cell.execution_count is None, path.name
+    for folder in ("evaluation/notebooks", "training/notebooks"):
+        paths = sorted((REPO / folder).glob("*.ipynb"))
+        assert paths, f"no notebooks found in {folder}"  # so a moved folder cannot pass vacuously
+        for path in paths:
+            for cell in nbformat.read(path, as_version=4).cells:
+                if cell.cell_type == "code":
+                    assert cell.outputs == [] and cell.execution_count is None, path.name

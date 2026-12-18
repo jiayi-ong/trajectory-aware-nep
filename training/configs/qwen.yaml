@@ -9,7 +9,7 @@ tokenizer_id: "Qwen/Qwen2.5-Coder-1.5B"
 tokenizer_revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
 precision: bfloat16
 device: "cuda:0"
-export_dir: "qwen"                 # relative to the storage root
+export_dir: "data/de-v2.0-dedb4b9b020f"  # the pilot export (provisional); the production export replaces it
 scoring_inference_config: "training/configs/inference_qwen.yaml"
 
 label_window_k: 2

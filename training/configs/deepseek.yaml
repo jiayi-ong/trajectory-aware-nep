@@ -9,7 +9,7 @@ tokenizer_id: "deepseek-ai/deepseek-coder-1.3b-base"
 tokenizer_revision: "c919139c3a9b4070729c8b2cca4847ab29ca8d94"
 precision: float16
 device: "cuda:0"
-export_dir: "deepseek"                 # relative to the storage root
+export_dir: "data/de-v2.0-dedb4b9b020f"  # the pilot export (provisional); the production export replaces it
 scoring_inference_config: "training/configs/inference_deepseek.yaml"
 
 label_window_k: 2
