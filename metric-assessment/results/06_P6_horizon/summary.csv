@@ -1,0 +1,42 @@
+metric,property,check,scenario,estimate,lo,hi,verdict,detail
+future_at_w,P6,monotone in horizon (common support),exploratory_churn,0.0,,,pass,
+future_at_w,P6,monotone in horizon (available support),exploratory_churn,-0.00311930730480825,,,warn,
+exact_within,P6,monotone in horizon (common support),exploratory_churn,0.0,,,pass,
+exact_within,P6,monotone in horizon (available support),exploratory_churn,-0.0008402087009719006,,,warn,
+exact_within,P6,complete window vs available follow-up,exploratory_churn,0.07569848733641837,,,pass,censored share 0.25
+durability,P6,complete window vs available follow-up,exploratory_churn,0.02085218448157622,,,pass,censored share 0.30
+lead,P6,complete window vs available follow-up,exploratory_churn,0.03686974012315258,,,pass,censored share 0.23
+exact_within,P6,complete window vs available follow-up,short_traces,0.41134751773049644,,,warn,censored share 0.81
+durability,P6,complete window vs available follow-up,short_traces,0.12905975741920017,,,warn,censored share 0.71
+lead,P6,complete window vs available follow-up,short_traces,0.3375,,,warn,censored share 0.72
+edit_f1,P6,conditional trap (cautious vs bold),exploratory_churn,-0.711318795430945,-0.7316174827683989,-0.6931592976301345,pass,"n cautious 2789, n bold 2789"
+stable_f1,P6,conditional trap (cautious vs bold),exploratory_churn,-0.46422574021212115,-0.49216685565586915,-0.43824712612752603,pass,"n cautious 2355, n bold 2355"
+future_at_w,P6,conditional trap (cautious vs bold),exploratory_churn,-0.5303453386100305,-0.5551829607113469,-0.5049528781419228,pass,"n cautious 1797, n bold 1851"
+lead,P6,conditional trap (cautious vs bold),exploratory_churn,0.22162162162162158,0.20350776889264985,0.2373550730491069,warn,"n cautious 427, n bold 2220"
+durability,P6,conditional trap (cautious vs bold),exploratory_churn,0.16089940588883989,0.14352567575790703,0.17525703272780163,warn,"n cautious 360, n bold 1546"
+survival,P6,conditional trap (cautious vs bold),exploratory_churn,0.2143540264863809,0.18599034734557388,0.24105886555763748,warn,"n cautious 556, n bold 3296"
+rollback_at_h,P6,conditional trap (cautious vs bold),exploratory_churn,-0.2205553782317268,-0.24565412103746195,-0.1969330826234517,warn,"n cautious 482, n bold 2483"
+line_burden,P6,conditional trap (cautious vs bold),exploratory_churn,-0.25120061681177,-0.28785074178961156,-0.20862532701142247,warn,"n cautious 312, n bold 1530"
+survival,P6,random end: survival_b2,exploratory_churn,-0.001402334196645544,-0.0022260736713157554,-0.0005785947219753324,pass,"20 draws, MC SE 0.0004"
+survival,P6,random end: survival_b5,exploratory_churn,-0.005788695057946713,-0.007209137356029063,-0.004368252759864364,pass,"20 draws, MC SE 0.0007"
+survival,P6,random end: survival_b10,exploratory_churn,-0.012943422981975905,-0.014580167139448808,-0.011306678824503001,pass,"20 draws, MC SE 0.0008"
+survival,P6,random end: survival_b20,exploratory_churn,-0.01817254456197897,-0.02009542651306488,-0.01624966261089306,pass,"20 draws, MC SE 0.0010"
+rollback_at_h,P6,random end: rollback_at_h,exploratory_churn,-0.0003009728235006115,-0.002445521917928479,0.0018435762709272559,pass,"20 draws, MC SE 0.0011"
+durability,P6,random end: durability,exploratory_churn,-0.0017450036308438472,-0.0037765535211659786,0.0002865462594782845,pass,"20 draws, MC SE 0.0010"
+line_burden,P6,random end: line_burden,exploratory_churn,-0.002026687960422818,-0.0041860579790473015,0.0001326820582016647,pass,"20 draws, MC SE 0.0011"
+survival,P6,informative end: survival_b2,exploratory_churn,0.03531083716179427,0.03389680853225541,0.03672486579133313,warn,"20 draws, MC SE 0.0007"
+survival,P6,informative end: survival_b5,exploratory_churn,0.11208501032184195,0.10952191984857178,0.11464810079511213,warn,"20 draws, MC SE 0.0013"
+survival,P6,informative end: survival_b10,exploratory_churn,0.18371089782289715,0.17917630657542666,0.18824548907036764,warn,"20 draws, MC SE 0.0023"
+survival,P6,informative end: survival_b20,exploratory_churn,0.21979713239871873,0.21476825322850174,0.22482601156893572,warn,"20 draws, MC SE 0.0026"
+rollback_at_h,P6,informative end: rollback_at_h,exploratory_churn,-0.16446729175707678,-0.16842182123820487,-0.16051276227594868,warn,"20 draws, MC SE 0.0020"
+durability,P6,informative end: durability,exploratory_churn,0.016676519519890375,0.01576373295691637,0.017589306082864378,warn,"20 draws, MC SE 0.0005"
+line_burden,P6,informative end: line_burden,exploratory_churn,-0.0474578942462641,-0.04905163846830159,-0.04586415002422661,warn,"20 draws, MC SE 0.0008"
+durability,P6,overall,all,,,,warn,
+edit_f1,P6,overall,all,,,,pass,
+exact_within,P6,overall,all,,,,warn,
+future_at_w,P6,overall,all,,,,warn,
+lead,P6,overall,all,,,,warn,
+line_burden,P6,overall,all,,,,warn,
+rollback_at_h,P6,overall,all,,,,warn,
+stable_f1,P6,overall,all,,,,pass,
+survival,P6,overall,all,,,,warn,

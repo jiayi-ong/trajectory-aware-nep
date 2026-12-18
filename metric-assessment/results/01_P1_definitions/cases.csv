@@ -1,0 +1,36 @@
+metric,output,case,source,expected,actual,match
+exact_match,exact_match,EM at h = 2 counts an invalid output as a miss,explorer,0.3333333333333333,0.3333333333333333,True
+exact_match,exact_match,"a trace too short for h = 2 is censored, so EM is unavailable",edge,,,True
+line_jaccard,jaccard_macro,the unchanged anchor shares 14 of 16 unique lines with G,explorer,0.875,0.875,True
+line_jaccard,jaccard_macro,two empty files are identical (J = 1),edge,1.0,1.0,True
+edit_f1,edit_f1,an extra log block halves precision: F1 = 2/3,explorer,0.6666666666666666,0.6666666666666666,True
+edit_f1,edit_f1,correct abstention on a no-edit target gives no F1 at all,edge,,,True
+location_f1,location_f1,the log text in the wrong function: no location credit,explorer,0.0,0.0,True
+location_f1,location_f1,"rounding at the right place, wrong precision: full location credit",explorer,1.0,1.0,True
+content_f1,content_f1,the log text in the wrong function: full content credit,explorer,1.0,1.0,True
+content_f1,content_f1,a replacement in place of an insert still has the right text,explorer,1.0,1.0,True
+fir,fir,one of two no-edit targets gets an audit block,explorer,0.5,0.5,True
+fir,fir,"with no no-edit targets FIR is unavailable, not 0",edge,,,True
+unnecessary_lines,unnecessary_lines,3 audit lines and 0 lines over two no-edit targets,explorer,1.5,1.5,True
+coverage,coverage,an unchanged but valid file is covered; an invalid one is not,edge,0.6666666666666666,0.6666666666666666,True
+work_reduction,work_reduction,exact G saves 2 of 2 lines; G plus audit leaves 3,explorer,0.25,0.25,True
+worsening_rate,worsening_rate,equal work to doing nothing (D = W) is not worse,edge,0.0,0.0,True
+stable_f1,stable_f1,"the log disappears at t+2, so only G is stable (k = 2)",explorer,0.6666666666666666,0.6666666666666666,True
+stable_f1,stable_f1,one absent snapshot breaks stability at k = 3,explorer,0.0,0.0,True
+stable_f1,stable_f1,the gap allowance forgives that absent snapshot,explorer,1.0,1.0,True
+future_at_w,future_at_w,G appears at t+2 and stays: found with W = 2,explorer,1.0,1.0,True
+future_at_w,future_at_w,a brief appearance at t+2 earns nothing,explorer,0.0,0.0,True
+exact_within,exact_within,R first appears exactly at t+2: a hit with H = 2,explorer,1.0,1.0,True
+exact_within,exact_within,"an early hit on a short trace is censored, not counted",edge,,,True
+terminal_f1,terminal_f1,"the log is gone by the end, so GL scores 2/3 at the endpoint",explorer,0.6666666666666666,0.6666666666666666,True
+lead,lead_mean,"G vanishes at t+2, so its lasting run starts at t+3",explorer,3.0,3.0,True
+lead,lead_hit_rate,G lasts from t+2; the extra log never appears,explorer,0.5,0.5,True
+lead_lines,lead_lines_median,"3 audit lines added, then removed, then the guard: 8 lines",explorer,8.0,8.0,True
+durability,durability,present at t+1 and t+2 of 3 (alpha = 0.8),explorer,0.7377049180327869,0.7377049180327868,True
+durability,durability,two of three audit lines remain at t+2,explorer,0.8518518518518517,0.8518518518518517,True
+survival,survival_b1,"one block fails after 1 line, one is censored after 3",explorer,0.5,0.5,True
+survival,survival_b5,S(5) lies beyond the largest observed progress,edge,,,True
+rollback_at_h,rollback_at_h,"the log is lost by t+2, the guard stays",explorer,0.5,0.5,True
+rollback_at_h,rollback_at_h,removed at t+2 but back by t+3: not rolled back,explorer,0.0,0.0,True
+line_burden,line_burden,the extra log line is never seen,explorer,0.3333333333333333,0.3333333333333333,True
+line_burden,line_burden,"the log is seen, then removed",explorer,1.0,1.0,True

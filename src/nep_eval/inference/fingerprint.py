@@ -23,13 +23,19 @@ def fingerprint_inputs(
     config: InferenceConfig, dataset_sha: str, manifest_sha: str, schedule: list[ScheduledItem],
     dummy_sha: str | None,
 ) -> dict:
-    """Collects every setting that determines model outputs (spec 7.6).
+    """Collects every setting that determines model outputs (spec 7.6, design 6.5.1).
 
-    batch_size, devices, max_attempts and expected_exceptions are left out on
-    purpose: they may change on resume and are recorded per segment instead.
+    The whole model block is included, so model.quantization is fingerprinted.
+    The runtime fields batch_size, devices, max_attempts, expected_exceptions,
+    progress_interval_s, chunk_records and lock_timeout_min are left out on
+    purpose: they may change on resume, and each session records them in
+    sessions.jsonl instead.
     """
     prompt = get_prompt(config.prompt)
     return {
+        # Every record carries condition_id, so a resume under another
+        # condition would mix two labels in one run.
+        "condition_id": config.condition_id,
         "dataset_sha": dataset_sha,
         # The manifest describes the dataset version and normalization, so a
         # changed manifest is a changed input even if the data file is equal.

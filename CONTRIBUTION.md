@@ -23,7 +23,7 @@ uv sync --extra hf --extra test       # also install torch and transformers
 uv run pytest -m "not hf"             # the CI suite; it must pass before you open a pull request
 ```
 
-The project targets Python 3.11 (`requires-python = ">=3.11,<3.12"`). Add dependencies in `pyproject.toml` and commit the updated `uv.lock`. Packages needed only by the model backend go in the `hf` extra, because scoring, analysis and tests must run without torch.
+The project supports Python 3.11 to 3.13 (`requires-python = ">=3.11,<3.14"`); GitHub CI runs on 3.11. Add dependencies in `pyproject.toml` and commit the updated `uv.lock`. Packages needed only by the model backend go in the `hf` extra, because scoring, analysis and tests must run without torch.
 
 ## Workflow
 
@@ -39,8 +39,7 @@ The project targets Python 3.11 (`requires-python = ">=3.11,<3.12"`). Add depend
 |---|---|
 | `src/nep_eval/` | Reusable, tested logic: data contract, prompts, generators, inference, parsing, diffs, matching, metrics, scoring and analysis steps. |
 | `src/nep_data/` | Placeholder for the stable data-transformation package. Code moves here from data-engineering notebooks once its method is stable. |
-| `notebooks/` | Evaluation orchestration and display only, one notebook per stage. No methodology is defined here. |
-| `configs/` | YAML configs. `configs/<stage>/example.yaml` are commented templates; `configs/ci/` drive the fixture. |
+| `evaluation/` | The evaluation pipeline: `notebooks/` (one per stage, orchestration and display only, no methodology), `configs/` (commented `example.yaml` templates and the CI configs that drive the fixture), `methods/` (statistics notes) and `analyses/` (committed analyses). See [`evaluation/README.md`](evaluation/README.md). |
 | `tests/` | `unit/`, `integration/` and `fixtures/`. |
 | `eda/` | EDA and validation of raw coding sequences: `notebooks/`, `findings/`, `results/`. See [`eda/README.md`](eda/README.md). |
 | `data_engineering/` | Preprocessing studies (`notebooks/`, `findings/`, `results/`) and the pipeline's `configs/` and `scripts/`. See [`data_engineering/README.md`](data_engineering/README.md). |
@@ -62,7 +61,7 @@ Before you push, run `uv run --with ruff ruff check --select F src tests`. It mu
 ## Changing methodology
 
 Results stay comparable only while the scoring rules are fixed. So:
-- **Version every rule change.** Changing the output parser, the diff and block policy or the match credit means a new name for the matching constant: `PARSER_VERSION` in `parsing.py`, `DIFF_VERSION` in `diffs.py` or `MATCH_VERSION` in `matching.py`. Keep the old name's behaviour reproducible, or record that it was retired. These versions go into `provenance.json`, and analysis refuses to compare conditions whose versions differ.
+- **Version every rule change.** Changing the output parser, the diff and block policy or the match credit means a new name for the matching constant: `PARSER_VERSION` in `parsing.py`, `DIFF_VERSION` in `diffs.py` or `MATCH_VERSION` in `matching.py`. Keep the old name's behaviour reproducible, or record that it was retired. These versions, and each metric's registry `version`, go into the `identity` block of `scoring_metadata.json`, so they are part of the scoring ID. Analysis refuses to compare conditions whose versions differ.
 - **New prompt formats get a new name.** Register a new template in `PROMPTS` in `prompts.py`. Don't change an existing one, because its name and version are part of every run fingerprint.
 - **Keep failures visible.** A metric must declare its eligible population and return `unavailable` (with a reason) or `censored` instead of crashing, guessing or dropping rows.
 - **Pool from counts.** Pooled metrics are recomputed from summed counts, including inside bootstrap replicates. Macro means are labelled as such.
@@ -75,12 +74,14 @@ Record each methodological decision in the design spec or a plan document. Label
 ## Common extensions
 
 - **A metric.**
-  - Add a module under `src/nep_eval/metrics/` with a per-example function and a pooled function that takes the examples table.
-  - Add its evidence columns in `scoring/columns.py` and `scoring/rows.py`.
-  - Register a `MetricSpec` with its population (`scheduled` or `valid`) in `analysis/specs.py`.
-  - Extend the fixture and the hand-derived expected values (see [Tests](#tests)).
+  - Add an evidence function and a pooled function under `src/nep_eval/metrics/`. The evidence function returns the rows of one `MetricInput`, each with the status `ok`, `censored` or `unavailable` and a reason. The pooled function turns an evidence table into named `PooledValue`s.
+  - Register a `MetricDefinition` in `METRICS` in `metrics/registry.py`: its evidence and pooled functions, its `version`, its population (`scheduled` or `valid`), direction, unit, primary output and default parameters. Add its key to `DOCUMENTED_KEYS` in `tests/unit/test_metric_registry.py` and define it in `docs/metric-definitions.md`.
+  - Add its censoring threshold to `MIN_FOLLOW_UP_RULES` in `analysis/flips.py`: the follow-up below which its evidence function gives a row the status `censored` (`1` if it never does). `tests/unit/test_analysis_paired.py` checks the rule against the evidence function.
+  - To score it, add a `{name, key, params}` entry to a scoring config (a copy of `evaluation/configs/scoring/example.yaml`).
+  - Extend the fixture and the hand-derived expected values in `tests/fixtures/expected_scores.yaml`, with each derivation in `tests/fixtures/expected_scores_derivation.md` (see [Tests](#tests)).
+  - A change to an existing metric's rule gets a new `version`. Analysis refuses a scored folder whose metric version differs from the registry's.
 - **A model backend.** Implement the `Generator` protocol from `generators/base.py`, add a branch to `build_generator` in `generators/__init__.py`, and import heavy dependencies lazily inside the backend's own module.
-- **An analysis step.** Write a small function in the matching `analysis/` module, unit-test it, and call it from its own cell in `notebooks/03_analysis.ipynb`.
+- **An analysis step.** Write a small function in the matching `analysis/` module, unit-test it, and call it from its own cell in `evaluation/notebooks/analysis_v1.ipynb`. If that notebook's results have already been committed in an analysis, its code cells are frozen: put the change in a new `analysis_v2.ipynb` (see the versioning rules in [`evaluation/README.md`](evaluation/README.md#6-versioning-rules)).
 
 ## Tests
 
@@ -94,19 +95,20 @@ Record each methodological decision in the design spec or a plan document. Label
 
 - A notebook must run top to bottom from a fresh kernel, with no hidden state and no dependence on another notebook in the same session. It may only rely on files that earlier stages wrote.
 - Keep the platform-setup cell (Colab, Kaggle) separate from the experiment cells.
-- Notebooks are committed with their outputs. Before committing an evaluation notebook in `notebooks/`, re-run it in order on the CI fixture, so the saved outputs match the code:
+- The templates in `evaluation/notebooks/` are committed with their outputs cleared. Their default settings point at the CI fixture and write only under `outputs/ci/`. `tests/integration/test_notebooks.py` executes them in memory and does not change the files on disk, so you need not execute the templates yourself. To run one by hand, from the repository root, and then clear its outputs before committing:
   ```bash
-  uv run --with nbclient --with ipykernel jupyter-execute --inplace notebooks/01_inference.ipynb
+  uv run --with nbclient --with ipykernel jupyter-execute --inplace evaluation/notebooks/inference.ipynb
   ```
-  Then run 02 and 03 the same way, in that order.
+  Run `scoring_v1.ipynb` and `analysis_v1.ipynb` the same way, in that order. On Windows, set `PYTHONUTF8=1` first.
+- An analysis is the exception: it is an executed copy of `analysis_v1.ipynb` in `evaluation/analyses/<analysis_id>/`, committed with its outputs. Check what may be committed in [`evaluation/README.md`](evaluation/README.md#7-what-may-be-committed).
 - Notebooks in `eda/` and `data_engineering/` run on real data, so they can't be re-run on the fixture. Re-run them top to bottom before committing, and check that their saved outputs show aggregates only: no code text and no raw developer or user IDs.
 
 ## Data and outputs
 
-- Don't commit datasets, model weights, credentials or generated outputs. Every config's `output_root` must sit under a folder listed in `.gitignore` (`outputs/` or `out/`). `test_output_roots_are_gitignored` enforces this.
+- Don't commit datasets, model weights, credentials or generated outputs. Template defaults write only under `outputs/ci/`, which is gitignored. Never commit `runs/`, `texts.parquet` or an executed `cases.ipynb`: they hold code. `.gitignore` ignores every folder named `runs/` or `scored/` and every `texts.parquet`, wherever they are.
 - Raw and processed datasets live in `data/` (`data/raw/`, `data/processed/`), which is gitignored.
 - The only data in the repository is the small simulated fixture under `tests/`, plus small aggregate CSVs in `eda/results/` and `data_engineering/results/`. These hold counts, distributions and summary statistics only: no code text and no raw developer or user IDs.
-- Seed every source of randomness explicitly through config (`generation_seed`, `bootstrap_seed`), and keep data, generation and resampling randomness separate.
+- Seed every source of randomness explicitly, through the inference config (`generation_seed`) or the analysis notebook's settings (`BOOTSTRAP_SEED`), and keep data, generation and resampling randomness separate.
 
 ## Commit messages
 
@@ -129,6 +131,6 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) with a scope th
 - [ ] `ruff check --select F` reports nothing.
 - [ ] New or changed behaviour has tests, and their expected values were derived independently.
 - [ ] Any changed parser, diff, match or prompt rule has a new version name.
-- [ ] Changed notebooks were re-run in order on the fixture.
+- [ ] Changed notebook templates in `evaluation/notebooks/` have their outputs cleared, and `uv run pytest -m "not hf"` (which executes them on the fixture) passes. A committed analysis was read for absolute local paths.
 - [ ] No data, outputs, weights or secrets are committed.
 - [ ] The description summarizes the changes, decisions, assumptions, test results and exclusions.

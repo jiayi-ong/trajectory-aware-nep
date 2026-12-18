@@ -1,17 +1,27 @@
 """Hugging Face causal language model backend. The only module that imports torch."""
 
 import re
+from importlib import metadata
 
 import torch
 import transformers
-from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, GenerationConfig
 
 from nep_eval.config import ModelConfig
 from nep_eval.generators.base import GenerationRequest, GenerationResult
+from nep_eval.generators.quantization import bnb_settings
 from nep_eval.generators.trim import trim_generated
 
 _DTYPES = {"float32": torch.float32, "float16": torch.float16, "bfloat16": torch.bfloat16}
 _COMMIT_HASH = re.compile(r"[0-9a-f]{40}")
+
+
+def _bitsandbytes_version() -> str | None:
+    """Return the installed bitsandbytes version, or None if it is not installed."""
+    try:
+        return metadata.version("bitsandbytes")
+    except metadata.PackageNotFoundError:
+        return None
 
 
 class HFCausalGenerator:
@@ -55,10 +65,25 @@ class HFCausalGenerator:
             self.tokenizer.pad_token = self.tokenizer.eos_token
             self.pad_token_set_to_eos = True
 
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model.model_id, revision=model.revision, torch_dtype=_DTYPES[model.precision]
-        )
-        self.model.to(self.device)
+        # Raises for an unknown quantization or an unsupported precision pairing.
+        self.bnb_settings = bnb_settings(model.quantization, model.precision)
+        if self.bnb_settings is None:
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model.model_id, revision=model.revision, torch_dtype=_DTYPES[model.precision]
+            )
+            self.model.to(self.device)
+        else:
+            # bitsandbytes places the quantized weights itself, so .to() is not called.
+            # The compute dtype string is mapped to the torch dtype here (no torch in
+            # quantization.py).
+            kwargs = dict(self.bnb_settings)
+            if "bnb_4bit_compute_dtype" in kwargs:
+                kwargs["bnb_4bit_compute_dtype"] = _DTYPES[kwargs["bnb_4bit_compute_dtype"]]
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model.model_id, revision=model.revision, torch_dtype=_DTYPES[model.precision],
+                quantization_config=BitsAndBytesConfig(**kwargs),
+                device_map={"": str(self.device)},
+            )
         self.model.eval()
 
     def count_tokens(self, text: str) -> int:
@@ -177,6 +202,9 @@ class HFCausalGenerator:
             "torch_version": torch.__version__,
             "transformers_version": transformers.__version__,
             "pad_token_set_to_eos": self.pad_token_set_to_eos,
+            "quantization": m.quantization,
+            "bnb_settings": self.bnb_settings,
+            "bitsandbytes_version": _bitsandbytes_version(),
             # Shown for transparency only. generate() ignores it and uses an explicit config.
             "checkpoint_generation_config_ignored": self.model.generation_config.to_dict(),
         }

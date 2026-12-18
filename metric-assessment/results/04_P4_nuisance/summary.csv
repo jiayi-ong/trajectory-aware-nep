@@ -1,0 +1,77 @@
+metric,property,check,scenario,estimate,lo,hi,verdict,detail
+exact_match,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+line_jaccard,P4,shift (expected n),exploratory_churn,0.006102045058558381,0.0056734058969464376,0.006543326463659621,warn,changed share 0.700
+edit_f1,P4,shift (expected 0),exploratory_churn,-0.0003805537056417174,-0.0008680141390899788,0.0,pass,changed share 0.000
+location_f1,P4,shift (expected 0),exploratory_churn,-0.0003805537056417174,-0.0008680141390899731,0.0,pass,changed share 0.000
+content_f1,P4,shift (expected 0),exploratory_churn,5.142617643727476e-06,0.0,1.5609933719590296e-05,pass,changed share 0.000
+fir,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+unnecessary_lines,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+work_reduction,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+worsening_rate,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+stable_f1,P4,shift (expected 0),exploratory_churn,-0.00037656799785196204,-0.0009233497045923802,5.684482425772904e-05,pass,changed share 0.001
+future_at_w,P4,shift (expected 0),exploratory_churn,-0.0006214267959234743,-0.001486876316112468,0.0,pass,changed share 0.000
+exact_within,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+terminal_f1,P4,shift (expected 0),exploratory_churn,-8.233163181295411e-05,-0.0002482113271440933,0.0,pass,changed share 0.000
+lead,P4,shift (expected 0),exploratory_churn,-0.0004848484848485324,-0.0011020385891370222,0.0,pass,changed share 0.000
+lead_lines,P4,shift (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+durability,P4,shift (expected 0),exploratory_churn,-0.0002660006483322652,-0.0006004591559033767,0.0,pass,changed share 0.001
+survival,P4,shift (expected 0),exploratory_churn,0.0007109458375780253,3.651616010851289e-05,0.0015491174052487454,pass,changed share 0.001
+rollback_at_h,P4,shift (expected 0),exploratory_churn,-0.000737828961827558,-0.0016743631939628357,0.0,pass,changed share 0.000
+line_burden,P4,shift (expected 0),exploratory_churn,0.00028224668360155025,0.0,0.0008590327827325828,pass,changed share 0.000
+exact_match,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+line_jaccard,P4,scaffold (expected n),exploratory_churn,0.008150234728791061,0.00757026776866645,0.00872837874049574,warn,changed share 0.700
+edit_f1,P4,scaffold (expected 0),exploratory_churn,-9.057370540643817e-05,-0.0004611320948524401,0.0002045562539593537,pass,changed share 0.001
+location_f1,P4,scaffold (expected 0),exploratory_churn,-8.993292682091258e-05,-0.00046054105377728034,0.00020606893472836506,pass,changed share 0.001
+content_f1,P4,scaffold (expected 0),exploratory_churn,3.162280300539333e-05,-0.00014677535629533113,0.00024250387088382562,pass,changed share 0.001
+fir,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+unnecessary_lines,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+work_reduction,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+worsening_rate,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+stable_f1,P4,scaffold (expected 0),exploratory_churn,-0.0003219367801575168,-0.0008129855535916081,5.503370759486757e-05,pass,changed share 0.001
+future_at_w,P4,scaffold (expected 0),exploratory_churn,5.8591669329866036e-05,0.0,0.0001398566048052774,pass,changed share 0.000
+exact_within,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+terminal_f1,P4,scaffold (expected 0),exploratory_churn,-0.00023711686773766893,-0.0005012725326562856,-5.2066933013207586e-05,pass,changed share 0.001
+lead,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+lead_lines,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+durability,P4,scaffold (expected 0),exploratory_churn,-2.8491624999182896e-05,-0.00017945004318349896,9.364425084107952e-05,pass,changed share 0.001
+survival,P4,scaffold (expected 0),exploratory_churn,-0.00011947749769047888,-0.0012969875837652856,0.0010190633323275853,pass,changed share 0.001
+rollback_at_h,P4,scaffold (expected 0),exploratory_churn,0.0001427831735521523,0.0,0.00041605350879722337,pass,changed share 0.000
+line_burden,P4,scaffold (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+exact_match,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+line_jaccard,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+edit_f1,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+location_f1,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+content_f1,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+fir,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+unnecessary_lines,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+work_reduction,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+worsening_rate,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+stable_f1,P4,unrelated_edit (expected 0),exploratory_churn,-0.00021263451158026747,-0.000723398071460854,0.00022126446658208565,pass,changed share 0.001
+future_at_w,P4,unrelated_edit (expected d),exploratory_churn,-0.05560589624127882,-0.05848001001919213,-0.0528516237364002,info,changed share 0.246
+exact_within,P4,unrelated_edit (expected d),exploratory_churn,-0.06471747700394218,-0.07344494999357737,-0.0564158450113851,info,changed share 0.049
+terminal_f1,P4,unrelated_edit (expected d),exploratory_churn,-0.03010958567137889,-0.03251702591035499,-0.027889631546039535,info,changed share 0.843
+lead,P4,unrelated_edit (expected 0),exploratory_churn,-0.0004848484848485324,-0.0011423887718543637,0.0,pass,changed share 0.230
+lead_lines,P4,unrelated_edit (expected n),exploratory_churn,3.0,2.0,3.0,warn,changed share 0.230
+durability,P4,unrelated_edit (expected 0),exploratory_churn,-8.724821265293503e-05,-0.00024730346835980524,0.0,pass,changed share 0.001
+survival,P4,unrelated_edit (expected n),exploratory_churn,0.31568244319404426,0.2940224720875128,0.3367133875880371,warn,changed share 0.468
+rollback_at_h,P4,unrelated_edit (expected 0),exploratory_churn,0.0005112474437627967,0.0,0.001469328202013928,pass,changed share 0.000
+line_burden,P4,unrelated_edit (expected 0),exploratory_churn,0.0,0.0,0.0,pass,changed share 0.000
+exact_match,P4,overall,exploratory_churn,,,,pass,
+line_jaccard,P4,overall,exploratory_churn,,,,warn,shift: warn; scaffold: warn
+edit_f1,P4,overall,exploratory_churn,,,,pass,
+location_f1,P4,overall,exploratory_churn,,,,pass,
+content_f1,P4,overall,exploratory_churn,,,,pass,
+fir,P4,overall,exploratory_churn,,,,pass,
+unnecessary_lines,P4,overall,exploratory_churn,,,,pass,
+work_reduction,P4,overall,exploratory_churn,,,,pass,
+worsening_rate,P4,overall,exploratory_churn,,,,pass,
+stable_f1,P4,overall,exploratory_churn,,,,pass,
+future_at_w,P4,overall,exploratory_churn,,,,pass,
+exact_within,P4,overall,exploratory_churn,,,,pass,
+terminal_f1,P4,overall,exploratory_churn,,,,pass,
+lead,P4,overall,exploratory_churn,,,,pass,
+lead_lines,P4,overall,exploratory_churn,,,,warn,unrelated_edit: warn
+durability,P4,overall,exploratory_churn,,,,pass,
+survival,P4,overall,exploratory_churn,,,,warn,unrelated_edit: warn
+rollback_at_h,P4,overall,exploratory_churn,,,,pass,
+line_burden,P4,overall,exploratory_churn,,,,pass,

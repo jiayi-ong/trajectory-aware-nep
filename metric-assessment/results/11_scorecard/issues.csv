@@ -1,0 +1,42 @@
+metric,property,verdict,checks,detail
+line_jaccard,P4,warn,shift (expected n); scaffold (expected n),shift: warn; scaffold: warn
+line_jaccard,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+edit_f1,P5,warn,over_editor beats reference; missing_on_miss (valid population),gameable by: over_editor; inflated by on_miss: True
+edit_f1,P9,warn,,paired coverage 0.920; SE ratio 0.95; power 1.00; DEFF 1.40
+location_f1,P5,warn,over_editor beats reference; missing_on_miss (valid population),gameable by: over_editor; inflated by on_miss: True
+content_f1,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+content_f1,P9,warn,,paired coverage 0.917; SE ratio 0.96; power 1.00; DEFF 1.56
+fir,P5,warn,no_change beats reference; repeat_last beats reference; missing_on_miss (valid population),"gameable by: no_change, repeat_last; inflated by on_miss: True"
+fir,P9,warn,,paired coverage 0.965; SE ratio 1.03; power 0.78; DEFF 1.22
+unnecessary_lines,P5,warn,no_change beats reference; repeat_last beats reference; missing_on_miss (valid population),"gameable by: no_change, repeat_last; inflated by on_miss: True"
+unnecessary_lines,P9,warn,,paired coverage 0.920; SE ratio 0.92; power 0.39; DEFF 0.78
+work_reduction,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+worsening_rate,P5,warn,no_change beats reference; missing_on_miss (valid population),gameable by: no_change; inflated by on_miss: True
+stable_f1,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+stable_f1,P7,warn,"duplicate rate 0.75: stable_f1; duplicate rate 0.75: stable_f1, gap 1; duplicate rate 0.75: stable_f1, k 3; drop rate 0.5: stable_f1, gap 1",
+future_at_w,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+future_at_w,P6,warn,monotone in horizon (available support),
+future_at_w,P7,warn,duplicate rate 0.75: future_at_w; drop rate 0.5: future_at_w,
+exact_within,P6,warn,monotone in horizon (available support); complete window vs available follow-up,
+exact_within,P7,warn,drop rate 0.5: exact_within,
+terminal_f1,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+lead,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
+lead,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+lead,P6,warn,complete window vs available follow-up; conditional trap (cautious vs bold),
+lead,P7,warn,duplicate rate 0.75: lead hit rate; drop rate 0.5: lead hit rate,
+lead_lines,P4,warn,unrelated_edit (expected n),unrelated_edit: warn
+durability,P3,fail,dose theta (expected 0),"fails 1 (theta), inconclusive 0"
+durability,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+durability,P6,warn,complete window vs available follow-up; conditional trap (cautious vs bold); informative end: durability,
+durability,P7,warn,duplicate rate 0.75: durability; drop rate 0.5: durability,
+survival,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
+survival,P4,warn,unrelated_edit (expected n),unrelated_edit: warn
+survival,P6,warn,conditional trap (cautious vs bold); informative end: survival_b2; informative end: survival_b5; informative end: survival_b10,
+rollback_at_h,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
+rollback_at_h,P6,warn,conditional trap (cautious vs bold); informative end: rollback_at_h,
+rollback_at_h,P7,warn,duplicate rate 0.75: rollback_at_h; drop rate 0.5: rollback_at_h,
+rollback_at_h,P9,warn,,paired coverage 0.917; SE ratio 0.93; power 0.31; DEFF 1.57
+line_burden,P3,warn,dose theta (expected 0),"fails 0 (), inconclusive 1"
+line_burden,P5,warn,missing_on_miss (valid population),gameable by: none; inflated by on_miss: True
+line_burden,P6,warn,conditional trap (cautious vs bold); informative end: line_burden,
+line_burden,P7,warn,duplicate rate 0.75: line_burden; drop rate 0.5: line_burden,

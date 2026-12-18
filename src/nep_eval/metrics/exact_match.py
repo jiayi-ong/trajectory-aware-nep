@@ -2,6 +2,7 @@
 
 import pandas as pd
 
+from nep_eval.metrics.base import CENSORED, OK, MetricInput, Params, evidence_row
 from nep_eval.metrics.common import PooledValue, ratio, require_non_null, valid_rows
 
 
@@ -44,3 +45,21 @@ def pooled_em(examples: pd.DataFrame, h: int) -> dict[str, PooledValue]:
             f"no valid examples with an observed reference at offset {h}",
         ),
     }
+
+
+def exact_match_evidence(item: MetricInput, params: Params) -> list[dict]:
+    """Evidence for M1 at offset h: em is 0 or 1, censored when y_h is unobserved."""
+    h = int(params["h"])
+    if item.follow_up < h:
+        return [evidence_row(CENSORED, f"no observed state at offset {h}",
+                             is_valid=item.is_valid, em=None)]
+    return [evidence_row(OK, is_valid=item.is_valid,
+                         em=exact_match(item.predicted, item.futures[h - 1]))]
+
+
+def pool_exact_match(table: pd.DataFrame, params: Params) -> dict[str, PooledValue]:
+    """Pools M1 with pooled_em, under stable output names that do not depend on h."""
+    h = int(params["h"])
+    pooled = pooled_em(table.rename(columns={"em": f"em_h{h}", "status": f"em_h{h}_status"}), h)
+    return {"exact_match": pooled[f"em_h{h}"],
+            "exact_match_valid_only": pooled[f"em_h{h}_valid_only"]}

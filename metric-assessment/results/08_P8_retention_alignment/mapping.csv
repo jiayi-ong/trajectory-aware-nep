@@ -1,0 +1,5 @@
+scenario,mapped share,blocks
+exploratory_churn,0.9996427295462665,2799
+large_edits,0.9981791697013839,2746
+refactor_partial,0.9965397923875432,2312
+repeated_text,0.9766037735849057,2650
