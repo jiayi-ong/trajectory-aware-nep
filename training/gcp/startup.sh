@@ -168,21 +168,25 @@ start_job_in_tmux() {
   stopped="${stopped:-0}"
   $SHUTDOWN_CANCEL_CMD || true  # nothing scheduled may exit non-zero
   # Only a successful new-session counts as started; set -e stops here otherwise.
-  $TMUX_CMD new-session -d -s job "env NEP_STORAGE_ROOT=$NEP_STORAGE_ROOT NEP_LOCAL_ROOT=$NEP_LOCAL_ROOT NEP_FAMILY=$family NEP_PLATFORM=gcp NEP_TRAINING_STOPPED=$stopped NEP_MAX_EXECUTIONS=$NEP_MAX_EXECUTIONS HF_HOME=$NEP_HF_HOME NEP_REPO=$NEP_REPO_DIR bash $NEP_REPO_DIR/training/gcp/run_job.sh $job $family"
+  # 9>&- keeps the lock descriptor away from the tmux server, which would hold the lock
+  # for the whole job and block every later boot-script run.
+  $TMUX_CMD new-session -d -s job "env NEP_STORAGE_ROOT=$NEP_STORAGE_ROOT NEP_LOCAL_ROOT=$NEP_LOCAL_ROOT NEP_FAMILY=$family NEP_PLATFORM=gcp NEP_TRAINING_STOPPED=$stopped NEP_MAX_EXECUTIONS=$NEP_MAX_EXECUTIONS HF_HOME=$NEP_HF_HOME NEP_REPO=$NEP_REPO_DIR bash $NEP_REPO_DIR/training/gcp/run_job.sh $job $family" 9>&-
   JOB_STARTED=1
 }
 
-# Fail unless the metadata names a known job and family. Why: both go into a shell
+# Fail unless the metadata names a known job, family and training-stopped flag (0 or 1). Why: both go into a shell
 # command string for tmux, so unchecked values could run anything.
 validate_job() {
-  local job family
+  local job family stopped
   job="$(meta nep-job)"
   family="$(meta nep-family)"
   case "$job" in train|score) ;; *) echo "bad nep-job: '$job'"; return 1 ;; esac
   case "$family" in qwen|deepseek) ;; *) echo "bad nep-family: '$family'"; return 1 ;; esac
+  stopped="$(meta nep-training-stopped)"
+  case "${stopped:-0}" in 0|1) ;; *) echo "bad nep-training-stopped: '$stopped'"; return 1 ;; esac
 }
 
-# Runs on every exit of main after the "job still running" check. If the job was not
+# Runs on every exit of main except the "job still running" return. If the job was not
 # started and no shutdown was scheduled, schedule one: a failed boot must not bill for 36 h.
 on_main_exit() {
   local rc=$?
@@ -196,6 +200,8 @@ on_main_exit() {
 }
 
 main() {
+  # First, so that even a failing lock step below leaves a shutdown scheduled.
+  trap on_main_exit EXIT
   mkdir -p "$NEP_STORAGE_ROOT/logs"
   exec > >(tee -a "$NEP_STORAGE_ROOT/logs/boot-$(date -u +%Y%m%dT%H%M%SZ).log") 2>&1
 
@@ -206,10 +212,9 @@ main() {
 
   if job_session_alive; then
     echo "$(date -u +%FT%TZ) a job is still running; nothing to do"
+    trap - EXIT  # this path must schedule nothing
     return 0
   fi
-  # From here on, any exit before the job starts schedules a shutdown (see on_main_exit).
-  trap on_main_exit EXIT
   wait_for_gpu
   # Plain statements, not `if ! { ...; }`: inside a condition bash ignores set -e in
   # the called functions, and a failed step would be hidden.

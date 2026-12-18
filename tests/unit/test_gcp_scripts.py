@@ -455,9 +455,12 @@ def run_startup(tmp_path: Path, snippet: str, meta: dict[str, str], status: str 
         **os.environ,
         "NEP_METADATA_DIR": meta_dir.as_posix(), "NEP_STORAGE_ROOT": storage.as_posix(),
         "NEP_BUNDLE": bundle_path.as_posix(), "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
-        "NEP_SHUTDOWN_CMD": "false", "NEP_SHUTDOWN_LATER_CMD": "false",  # never reach a real shutdown
+        # Never reach a real shutdown: on Windows `shutdown -h` hibernates the machine.
+        "NEP_SHUTDOWN_CMD": "false", "NEP_SHUTDOWN_LATER_CMD": "false", "NEP_SHUTDOWN_CANCEL_CMD": "false",
         **(extra or {}),
     }
+    for name in ("NEP_SHUTDOWN_CMD", "NEP_SHUTDOWN_LATER_CMD", "NEP_SHUTDOWN_CANCEL_CMD"):
+        assert env[name] == "false", "tests must never run a real shutdown"
     return subprocess.run(
         [bash_path(), "-c", f'source "{(GCP_DIR / "startup.sh").as_posix()}"; {snippet}'],
         cwd=REPO, env=env, capture_output=True, text=True,
@@ -552,8 +555,15 @@ def test_decide_idle_logs_how_to_recover(tmp_path: Path) -> None:
     assert "delete" in result.stderr and "job_status.json" in result.stderr
 
 
-def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
-    """A failing git checkout must stop main, schedule one delayed shutdown, and start no job.
+def msys_path(path: Path) -> str:
+    """Path in the form bash accepts inside PATH: /c/dir on Windows, unchanged elsewhere."""
+    posix = path.as_posix()
+    return f"/{posix[0].lower()}{posix[2:]}" if sys.platform == "win32" else posix
+
+
+def run_main(tmp_path: Path, git_fails: bool, tmux_new_body: str = 'echo x >> "$RUN_DIR/tmux_new"',
+             stopped: str | None = None) -> subprocess.CompletedProcess:
+    """Run main of startup.sh with PATH stubs.
 
     Every shutdown variable points at a stub: on Windows a real `shutdown -h` hibernates the machine.
     """
@@ -563,9 +573,9 @@ def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
         "nvidia-smi": "exit 0",
         "apt-get": "exit 100",
         "curl": "exit 1",
-        "git": '[ "$1" = "-C" ] && [ "$3" = "checkout" ] && exit 128\nexit 0',
+        "git": ('[ "$1" = "-C" ] && [ "$3" = "checkout" ] && exit 128\nexit 0' if git_fails else "exit 0"),
         "uv": 'echo uv >> "$RUN_DIR/uv_calls"',
-        "tmux": 'case "$1" in has-session) exit 1;; new-session) echo x >> "$RUN_DIR/tmux_new"; exit 0;; esac',
+        "tmux": f'case "$1" in has-session) exit 1;; new-session) {tmux_new_body}; exit 0;; esac',
         "later": 'echo x >> "$RUN_DIR/later_calls"',
         "cancel": 'echo x >> "$RUN_DIR/cancel_calls"',
         "now": 'echo x >> "$RUN_DIR/now_calls"',
@@ -580,10 +590,12 @@ def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
     meta_dir.mkdir()
     for key, value in {"nep-job": "train", "nep-family": "qwen", "nep-job-id": "J1", "nep-commit": "abc"}.items():
         (meta_dir / key).write_text(value)
+    if stopped is not None:
+        (meta_dir / "nep-training-stopped").write_text(stopped)
     (tmp_path / "repo.bundle").write_text("x")
     env = {
         **os.environ,
-        "PATH": f"{bin_dir.as_posix()}:{os.environ['PATH']}",
+        "STUB_BIN": msys_path(bin_dir),
         "RUN_DIR": tmp_path.as_posix(),
         "NEP_METADATA_DIR": meta_dir.as_posix(), "NEP_STORAGE_ROOT": (tmp_path / "storage").as_posix(),
         "NEP_BUNDLE": (tmp_path / "repo.bundle").as_posix(), "NEP_REPO_DIR": (tmp_path / "repo").as_posix(),
@@ -595,9 +607,33 @@ def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
     }
     for name in ("NEP_SHUTDOWN_CMD", "NEP_SHUTDOWN_LATER_CMD", "NEP_SHUTDOWN_CANCEL_CMD"):
         assert env[name].startswith(bin_dir.as_posix()), "tests must never run a real shutdown"
-    result = subprocess.run([bash_path(), str(GCP_DIR / "startup.sh")], cwd=REPO, env=env,
-                            capture_output=True, text=True)
+    # Git Bash puts /mingw64/bin ahead of PATH, so the stubs are put first from inside bash.
+    return subprocess.run([bash_path(), "-c", 'PATH="$STUB_BIN:$PATH"; exec bash "$0"',
+                           str(GCP_DIR / "startup.sh")], cwd=REPO, env=env, capture_output=True, text=True)
+
+
+def test_main_schedules_shutdown_when_setup_fails(tmp_path: Path) -> None:
+    """A failing git checkout must stop main, schedule one delayed shutdown, and start no job."""
+    result = run_main(tmp_path, git_fails=True)
     assert result.returncode != 0
     assert (tmp_path / "later_calls").read_text().count("x") == 1
     for name in ("tmux_new", "cancel_calls", "now_calls", "uv_calls"):
         assert not (tmp_path / name).exists(), name
+
+
+def test_main_start_keeps_the_lock_out_of_tmux(tmp_path: Path) -> None:
+    """tmux daemonises and would keep fd 9 (the lock) for the whole job, so new-session must not get it."""
+    probe = '{ : >&9; } 2>/dev/null && echo leaked > "$RUN_DIR/fd9"; echo x >> "$RUN_DIR/tmux_new"'
+    result = run_main(tmp_path, git_fails=False, tmux_new_body=probe)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "tmux_new").read_text().count("x") == 1
+    assert not (tmp_path / "fd9").exists(), "fd 9 leaked into tmux"
+    assert not (tmp_path / "later_calls").exists()  # job started: no shutdown scheduled here
+
+
+@pytest.mark.parametrize("stopped", ["2", "yes; reboot"])
+def test_main_rejects_a_bad_training_stopped(tmp_path: Path, stopped: str) -> None:
+    result = run_main(tmp_path, git_fails=False, stopped=stopped)
+    assert result.returncode != 0
+    assert not (tmp_path / "tmux_new").exists()
+    assert (tmp_path / "later_calls").read_text().count("x") == 1
