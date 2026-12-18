@@ -21,7 +21,7 @@ rules, and one decision record per notebook.
 
 | Location | Contents |
 |---|---|
-| `protocol.md` | The rules: the measurement contract, the construction rules T/A/W/R/V and decision records DR-01 to DR-12. |
+| `protocol.md` | The rules: the measurement contract, the construction rules T/A/W/R/V and decision records DR-01 to DR-12, with DR-04b for a coarser clock that was tested and not adopted. |
 | `notebooks/` | `NN_<topic>.ipynb`: the suite, run in order, one step per cell, committed with outputs. |
 | `figures/` | Concept diagrams embedded in the notebooks: methods, not results. |
 | `findings/` | `NN_<topic>.md`: the written findings of each notebook (Question, Data read, Observations, Interpretation, Implications). |
@@ -46,7 +46,7 @@ Naming and the commit rules are the same as in [`eda/README.md`](../eda/README.m
 | 01 | [clean_streams](notebooks/01_clean_streams.ipynb) | Clean streams, states and steps under D1–D10, checked count by count against the EDA | no |
 | 02 | [locations](notebooks/02_locations.ipynb) | Where each step edits (named units), a feature and not a cut | no |
 | 03 | [splits](notebooks/03_splits.ipynb) | Developer-cluster splits 80/10/10, with labelled developers kept out of test | the reserved list only |
-| 04 | [states_and_clock](notebooks/04_states_and_clock.ipynb) | Distinct states (consecutive repeats collapsed), change sizes, presentation classes, sessions | no |
+| 04 | [states_and_clock](notebooks/04_states_and_clock.ipynb) | Distinct states (consecutive repeats collapsed), change sizes, presentation classes, sessions; a test of a coarser clock | no |
 | 05 | [syntax_and_mid_edit](notebooks/05_syntax_and_mid_edit.ipynb) | Syntax per state; `mid_edit` per step | no |
 | 06 | [continuity](notebooks/06_continuity.ipynb) | Continuity per step: continues / uncertain / ends | yes (`file_identity`) |
 | 07 | [cut_labels_and_features](notebooks/07_cut_labels_and_features.ipynb) | The teacher's cut labels joined to steps, and the detector's declared features | yes |
@@ -68,8 +68,8 @@ uv sync --extra test --extra notebooks --extra parsing
 PYTHONUTF8=1 uv run --extra notebooks --extra parsing jupyter-execute --inplace data_engineering/notebooks/NN_<topic>.ipynb
 ```
 
-**Timing.** Notebook 01 takes four to seven minutes, 09 about three, and 10 about two. The others take a minute or
-two each.
+**Timing.** Notebook 01 takes four to seven minutes, 04 seven to eighteen, 09 about three, and 10 about two. The others
+take a minute or two each.
 
 **Provenance.** Each notebook reads its upstream tables with their provenance, and asserts that they come from the
 same DECODE version. A setting that an upstream notebook declares is read from that notebook's provenance, never

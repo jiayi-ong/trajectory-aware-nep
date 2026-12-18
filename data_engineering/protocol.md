@@ -140,6 +140,75 @@ when it fails. The settings are those of each notebook's `parameters` cell.
   - The collapse loses no distinct text and no A → B → A return.
   - A duplicate capture inserted in a test stream changes the raw count, but neither the targets nor the windows.
   - The construction audit compares snapshots with states.
+- **A coarser clock** was tested and not adopted (DR-04b).
+
+### DR-04b · A coarser clock, tested and not adopted (set after data was seen: exploratory)
+- **Threat:** the recorder cuts inside one piece of work. A distinct step then holds part of an edit, and the next
+  step finishes or fixes the lines it just wrote (doc §5, "observation granularity"). Such a step is a target the
+  recorder shaped, and a persistence measure counts its completion as a loss.
+- **Why it is recorded as exploratory.** The test was set on 2026-12-18, after two looks at the data:
+  - notebook 04's step sizes (median 5 lines);
+  - the training-target design's pilot label check on `de-v2.0-dedb4b9b020f`
+    (`docs/superpowers/specs/2026-12-18-sft-training-target-design.md` on `feat/fine-tuning`, §5.12). It found that
+    next-step blocks are mostly changed again by y₂. The rule below does not read that check.
+- **The clock tested: work states** (`nep_data.states.net_work_keep`).
+  - Along a stream, the first distinct state is a work state. A later one is a work state once it differs from the
+    last work state by at least L lines (`nep_eval.diffs.line_work`). A work step joins two consecutive work states.
+  - Rewriting the same lines does not build net change, so churn stays inside one work step. An excursion under L
+    that returns vanishes.
+  - Distinct states after a stream's last work state are its tail. They are not forced in as a target.
+  - L = 1 keeps every distinct state, so it is rule T's clock.
+- **The measure: rework.** For a work step x → y₁ followed by a work step y₁ → y₂:
+  - the step's lines are the lines of y₁ that x → y₁ touched, as `nep_data.edits.changed_blocks` gives them (a pure
+    deletion touches the line where it happened);
+  - its rework is the share of those lines that y₁ → y₂ deletes or replaces (`nep_data.edits.rework_share`);
+  - on train, each developer's rework at L is the mean over their work steps that have a next work step, and r(L)
+    is the mean over developers.
+- **Why a knee, not a minimum.** Rework was assumed to have two sources:
+  - boundary rework, where the recorder cut inside one edit. It is about a fixed number of lines per boundary, so as
+    a share of a step it falls roughly like c/L;
+  - revision, where the developer rewrites code they had finished. It does not fall with L, and it is behaviour
+    that the persistence metrics exist to measure.
+
+  Under r(L) ≈ r∞ + c/L, the doubling gain Δ(L) = r(L) − r(2L) is c/(2L), half the boundary rework left at L. A
+  minimum would coarsen into revision itself.
+- **The decision rule**, applied by a notebook cell:
+  - **Grid:** L ∈ {1, 2, 4, 8, 16, 32, 64}. L = 128 is computed only to test 64.
+  - **Doubling gain, paired by developer:** Δ(L) is the mean over train developers who have rework at both L and 2L
+    of their rework at L minus their rework at 2L. Pairing keeps a change in which developers remain out of the gain.
+  - **Adopt** the smallest L with Δ(L) ≤ 0.025, so the boundary rework left is about 5 points or less.
+  - **Guard:** an L that keeps fewer than half of train's L = 1 anchors is not adopted. The largest grid L that
+    keeps at least half is taken instead, also when no L qualifies.
+  - The decision uses point estimates. The constants 0.025 and one half, and the doubling grid, are choices.
+- **Evidence** (notebook 04, train; finding 04):
+  - **The rule adopts L = 1.** Δ(1) = −0.001 (95 % interval −0.004 to 0.003).
+  - **Its first comparison is nearly empty.** L = 2 differs from L = 1 only where a step changes one line: 2.6 % of
+    distinct steps. L = 2 keeps 97 % of anchors. Δ(1) therefore cannot show rework in steps of a few lines. From
+    L = 2 on, Δ(2) = 0.044 and Δ(4) = 0.002, so a grid that started at 2 would adopt L = 4. That keeps 70 % of
+    anchors and lowers r from 0.556 to 0.495.
+  - **The c/L premise fails.** Rework rises again past L = 8, paired by developer (Δ(8) = −0.025, Δ(16) = −0.048).
+    The fit r∞ + c/L has c = −0.017, and its residuals fall, then rise. r(L) lies between 0.48 and 0.66 at every L.
+  - **By block** (`nep_data.edits.blocks_touched`), the next step changes again about half of a step's blocks at
+    every L from 1 to 32 (0.50 to 0.58, pooled). The share of steps with every block touched falls from 0.46 at
+    L = 1 to 0.35 at L = 4 and 0.22 at L = 32, because larger steps hold more blocks. This view approximates a label
+    that keeps only blocks kept exactly; it is not the training design's rule.
+  - **Reading** (an interpretation, not tested): the next step changes half or more of what a step wrote, whatever
+    the step's size. The rework the training design found is then mostly not a product of where the recorder cut.
+- **Decision:** keep the distinct-state clock (L = 1). Rule T, the manifest and the export are unchanged
+  (`de-v2.0`). The knee at L = 4 under a grid from 2 is not taken, because it rests on the c/L premise, which the
+  evidence rejects, and it buys 4 points of rework for 30 % of anchors.
+- **Alternatives:**
+  - A grid that starts at L = 2: it adopts L = 4, as above.
+  - A grid on cumulative line work (exploration lead, notebook 07). It counts churn and undo as work, so a step can
+    net to no change, and no-edit targets return.
+  - Merging typing runs by time and location. It needs two thresholds, and it picks run ends with hindsight.
+- **Validation:**
+  - unit tests on hand-made streams;
+  - at L = 1, the work steps equal the distinct steps, and every exact return is visible (asserted);
+  - every work step changes at least L lines (asserted);
+  - notebook 04 asserts that the adopted L is 1, so a re-run that chose another L stops before the suite builds on it.
+- **Failure mode:** rework that the recorder's cuts make in steps of 2–3 lines stays in the targets. The panel's
+  L = 4 row measures its size: Δ(2) = 0.044.
 
 ### DR-05 · Syntax and mid-edit states
 - **Threat:** half-typed states differ in difficulty, and a failed parse is not "no structure" (doc §7).

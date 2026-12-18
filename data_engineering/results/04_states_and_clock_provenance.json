@@ -14,7 +14,7 @@
     ],
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "e873b4f606aa856f12cc3a2d3a922c47c0b27867",
+  "git_commit": "489d89a878ebf521c8b794af239cb215ce82f222",
   "packages": {
     "matplotlib": "3.11.2",
     "numpy": "2.4.6",
@@ -30,9 +30,13 @@
   "platform": "Windows-10-10.0.26300-SP0",
   "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
   "settings": {
+    "ANCHOR_GUARD": 0.5,
+    "BOOTSTRAP_REPLICATES": 1000,
+    "BOOTSTRAP_SEED": 20261218,
     "CLEAN_DIR": "data/processed/clean_streams",
     "CONSTRUCTION_VERSION": "de-v2.0",
     "GAP_VALLEY_S": 25740,
+    "KNEE_GAIN": 0.025,
     "NOTEBOOK": "04_states_and_clock",
     "OUTPUT_DIR": "data/processed/states",
     "PLACEHOLDERS": [
@@ -61,8 +65,18 @@
       21960,
       29196
     ],
+    "WORK_CLOCK_GRID": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
     "clean_streams_git_commit": "30b3ebd7a62fb7728398d7a7618182754796b0dd",
     "splits_git_commit": "1e9efd56bc15f0c22a67b6b1b3c570767274568f"
   },
-  "timestamp_utc": "2026-12-14T07:46:27.764544+00:00"
+  "timestamp_utc": "2026-12-18T19:32:53.029980+00:00"
 }
