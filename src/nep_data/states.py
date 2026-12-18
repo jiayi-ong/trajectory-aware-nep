@@ -16,6 +16,10 @@ with the same keys. Labels keyed on clean steps therefore join distinct steps un
 
 Presentation flags are set on distinct steps, never collapsed. Whether a layout-only or comment-only step is a
 "no-edit" target is the evaluation's diff-policy decision, not a construction decision.
+
+**The work clock** (protocol DR-04b) was tested on top of the distinct states and not adopted: its rule chose L = 1,
+which keeps every distinct state. Along a stream, the first distinct state is kept, and a later one once it differs
+from the last kept state by at least L lines.
 """
 import hashlib
 from bisect import bisect_right
@@ -26,10 +30,10 @@ import pandas as pd
 from nep_data.formatting import normalize_line_endings, token_fingerprints
 from nep_data.parsing import neutralize_placeholders
 from nep_eda.language import parse
-from nep_eval.diffs import split_lines
+from nep_eval.diffs import line_work, split_lines
 
-__all__ = ["change_size", "collapse_exact_repeats", "distinct_steps", "presentation_class", "returns_to_earlier",
-           "session_ids", "token_hashes"]
+__all__ = ["change_size", "collapse_exact_repeats", "distinct_steps", "net_work_keep", "presentation_class",
+           "returns_to_earlier", "session_ids", "token_hashes"]
 
 
 def collapse_exact_repeats(states: pd.DataFrame) -> pd.DataFrame:
@@ -186,3 +190,29 @@ def returns_to_earlier(distinct: pd.DataFrame) -> pd.Series:
     digest = distinct["text"].map(lambda t: hashlib.sha256(t.encode("utf-8")).hexdigest())
     return pd.Series(pd.DataFrame({"s": distinct["stream_id"], "h": digest}).duplicated(keep="first").to_numpy(),
                      index=distinct.index, name="returns_to_earlier")
+
+
+def net_work_keep(texts: list[str], threshold: int) -> list[bool]:
+    """Which distinct states of one stream are work states (protocol DR-04b).
+
+    The first state is kept. A later state is kept once its net line work from the last kept state reaches the
+    threshold. The net change is used, not the work along the path, so rewriting the same lines again and again
+    does not build up to a work step, and an excursion that returns before reaching the threshold stays inside one
+    step. Whether a state is kept depends only on it and earlier states.
+
+    Args:
+        texts: The stream's distinct states, in order.
+        threshold: L, the least number of changed lines (removed + added, `nep_eval.diffs.line_work`) between two
+            consecutive work states.
+
+    Returns:
+        One flag per state, aligned with `texts`.
+    """
+    assert threshold >= 1, "L counts changed lines, so it is at least 1"
+    keep, last_kept = [], None
+    for text in texts:
+        kept = last_kept is None or line_work(last_kept, text) >= threshold
+        keep.append(kept)
+        if kept:
+            last_kept = text
+    return keep

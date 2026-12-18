@@ -1,9 +1,12 @@
-"""Tests for nep_data.states: the distinct-state clock (protocol rule T and DR-04)."""
+"""Tests for nep_data.states: the distinct-state clock and the work clock (protocol rule T, DR-04 and DR-04b)."""
+import random
+
 import pandas as pd
 
 from nep_data.construction_audit import audit_table, size_bin
-from nep_data.states import (change_size, collapse_exact_repeats, distinct_steps, presentation_class,
+from nep_data.states import (change_size, collapse_exact_repeats, distinct_steps, net_work_keep, presentation_class,
                              returns_to_earlier, session_ids, token_hashes)
+from nep_eval.diffs import line_work
 
 PLACEHOLDERS = ["<SECRET>"]
 
@@ -125,3 +128,45 @@ def test_audit_table_compares_counts_before_and_after():
     assert table.loc["py", ["before", "after"]].tolist() == [3, 1]
     assert table.loc["js", "retained"] == 1.0
     assert abs(table.loc["py", "share_before"] - 0.75) < 1e-9
+
+
+# The work clock (protocol DR-04b).
+
+def test_threshold_one_keeps_every_distinct_state():
+    texts = ["a\n", "a\nb\n", "a\nB\n", "a\n"]
+    assert net_work_keep(texts, 1) == [True, True, True, True]
+
+
+def test_churn_on_the_same_lines_stays_inside_one_work_step():
+    # Rewriting line 1 keeps the net change from the first state at 2 lines; adding c and d takes it to 4.
+    texts = ["a\nb\n", "a\nB1\n", "a\nB2\n", "a\nB3\nc\nd\n"]
+    assert net_work_keep(texts, 4) == [True, False, False, True]
+
+
+def test_a_small_excursion_that_returns_vanishes():
+    assert net_work_keep(["a\n", "a\nb\n", "a\n"], 2) == [True, False, False]
+
+
+def test_a_return_of_at_least_the_threshold_stays_a_change_and_its_restoration():
+    assert net_work_keep(["a\n", "a\nb\nc\nd\n", "a\n"], 3) == [True, True, True]
+
+
+def test_work_after_the_last_work_state_is_a_tail_and_not_kept():
+    assert net_work_keep(["a\n", "a\nb\nc\n", "a\nb\nc\nd\n"], 2) == [True, True, False]
+
+
+def test_every_work_step_changes_at_least_the_threshold():
+    rng = random.Random(20261218)
+    for _ in range(50):
+        lines, texts = ["l0\n"], []
+        for _ in range(12):
+            position = rng.randrange(len(lines) + 1)
+            if rng.random() < 0.3 and len(lines) > 1:
+                lines.pop(min(position, len(lines) - 1))
+            else:
+                lines.insert(position, f"l{rng.randrange(5)}\n")
+            texts.append("".join(lines))
+        texts = [t for i, t in enumerate(texts) if i == 0 or t != texts[i - 1]]
+        for threshold in [2, 3, 5]:
+            kept = [t for t, k in zip(texts, net_work_keep(texts, threshold)) if k]
+            assert all(line_work(a, b) >= threshold for a, b in zip(kept, kept[1:]))
