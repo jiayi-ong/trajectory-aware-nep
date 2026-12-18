@@ -361,24 +361,45 @@ cmd_pull() {
   run_local tar -xzf data/.gcp/pull.tgz -C "$folder"
 }
 
+# Print how to create the budget by hand and stop. Used whenever a budget step
+# fails, because the account may simply not allow API budgets (spec 6.5). The
+# values come from gcp.env, so the steps match what the command would create.
+print_budget_steps() {
+  cat >&2 <<STEPS
+The budget could not be set up by this command. Create it by hand in the console:
+  Billing -> Budgets & alerts -> Create budget
+  name: $NEP_BUDGET_NAME; scope: this project only; amount: $NEP_BUDGET_AMOUNT
+  alert thresholds (fractions of the budget): $NEP_BUDGET_THRESHOLDS
+  untick the credits, so the alerts count spending before credits
+STEPS
+  exit 1
+}
+
 # Create, once, a budget with alerts on the billing account of the active
 # project. The project and account are read from gcloud and only printed, never
-# written to a file. Credits are excluded from the discount, so the $100 credit
-# does not hide spending from the alerts. If the account does not allow a
-# budget, the console steps are printed instead.
+# written to a file. Credits are excluded from the discount, so the credit does
+# not hide spending from the alerts. If any step fails (for example because the
+# account does not allow a budget), gcloud's error is shown and the console
+# steps are printed instead.
 cmd_budget() {
-  local project account existing rules=() t
+  local project number account existing rules=() t
   project="$(query config get-value project)"
-  account="$(query billing projects describe "$project" --format="value(billingAccountName)")"
+  if [ -z "$project" ]; then
+    echo "no active project; run: gcloud config set project <project>" >&2
+    exit 1
+  fi
+  # The Budget API wants the project number, not the project ID, in --filter-projects.
+  number="$(query projects describe "$project" --format="value(projectNumber)")" || print_budget_steps
+  account="$(query billing projects describe "$project" --format="value(billingAccountName)")" || print_budget_steps
   account="${account#billingAccounts/}"
-  if [ -z "$project" ] || [ -z "$account" ]; then
-    echo "no active project or no billing account on it" >&2
+  if [ -z "$account" ] || [ -z "$number" ]; then
+    echo "the project has no billing account or no project number" >&2
     exit 1
   fi
   echo "project: $project, billing account: $account"
-  run_cmd services enable billingbudgets.googleapis.com
+  run_cmd services enable billingbudgets.googleapis.com || print_budget_steps
   existing="$(query billing budgets list --billing-account="$account" \
-    --filter="displayName=$NEP_BUDGET_NAME" --format="value(name)")"
+    --filter="displayName=$NEP_BUDGET_NAME" --format="value(name)")" || print_budget_steps
   if [ -n "$existing" ]; then
     echo "budget exists"
     return 0
@@ -386,19 +407,10 @@ cmd_budget() {
   for t in $NEP_BUDGET_THRESHOLDS; do
     rules+=("--threshold-rule=percent=$t")
   done
-  if ! run_cmd billing budgets create --billing-account="$account" \
+  run_cmd billing budgets create --billing-account="$account" \
     --display-name="$NEP_BUDGET_NAME" --budget-amount="$NEP_BUDGET_AMOUNT" \
-    "${rules[@]}" --filter-projects="projects/$project" \
-    --credit-types-treatment=exclude-all-credits; then
-    cat >&2 <<'STEPS'
-The budget could not be created. Create it by hand in the console:
-  Billing -> Budgets & alerts -> Create budget
-  scope: this project only; amount: $100
-  alerts at 50% and 80% of the budget
-  untick the credits, so the alerts count spending before credits
-STEPS
-    exit 1
-  fi
+    "${rules[@]}" --filter-projects="projects/$number" \
+    --credit-types-treatment=exclude-all-credits || print_budget_steps
 }
 
 main() {

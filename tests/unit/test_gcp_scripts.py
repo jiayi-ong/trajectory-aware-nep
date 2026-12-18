@@ -39,6 +39,12 @@ case "$*" in
   *"billing projects describe"*)
     echo "billingAccounts/STUB-ACCOUNT"
     exit 0 ;;
+  *"services enable"*)
+    [ -f "$STUB_DIR/enable_fails" ] && { echo "enable denied" >&2; exit 1; }
+    exit 0 ;;
+  *"projects describe"*)
+    echo "424242"
+    exit 0 ;;
   *"budgets list"*)
     [ -f "$STUB_DIR/budgets" ] && cat "$STUB_DIR/budgets"
     exit 0 ;;
@@ -658,7 +664,7 @@ def test_budget_dry_run_flags(stub: dict[str, str]) -> None:
     for part in (
         "--billing-account=STUB-ACCOUNT", "--display-name=nep-gpu", "--budget-amount=100USD",
         "--threshold-rule=percent=0.5", "--threshold-rule=percent=0.8",
-        "--filter-projects=projects/stub-project", "--credit-types-treatment=exclude-all-credits",
+        "--filter-projects=projects/424242", "--credit-types-treatment=exclude-all-credits",
         "services enable billingbudgets.googleapis.com",
     ):
         assert part in result.stdout, part
@@ -678,13 +684,31 @@ def test_budget_prints_console_steps_when_create_fails(stub: dict[str, str]) -> 
     result = run_gcp(["budget"], stub)
     assert result.returncode == 1
     assert "Budgets & alerts" in result.stderr
-    assert "50%" in result.stderr and "80%" in result.stderr
+    assert "100USD" in result.stderr and "0.5 0.8" in result.stderr  # the values of gcp.env
+
+
+def test_budget_prints_console_steps_when_enable_fails(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "enable_fails").write_text("")
+    result = run_gcp(["budget"], stub)
+    assert result.returncode == 1
+    assert "enable denied" in result.stderr  # gcloud's own error stays visible
+    assert "Budgets & alerts" in result.stderr
+    assert "budgets create" not in stub_log(stub)
 
 
 def test_no_identifiers_in_committed_files() -> None:
     """No billing account ID, literal project name or email in training/gcp/*."""
-    patterns = [r"billingAccounts/[A-Za-z0-9]", r"projects/[a-z][a-z0-9-]+", r"[\w.+-]+@[\w-]+\.[\w.]+"]
+    patterns = [
+        r"billingAccounts/[A-Za-z0-9]", r"projects/[a-z][a-z0-9-]+", r"[\w.+-]+@[\w-]+\.[\w.]+",
+        r"\b[0-9A-F]{6}-[0-9A-F]{6}-[0-9A-F]{6}\b",  # a bare billing account ID
+    ]
     for path in sorted(GCP_DIR.iterdir()):
         text = path.read_text(encoding="utf-8")
         for pattern in patterns:
             assert not re.search(pattern, text), f"{path.name} matches {pattern}"
+        # A variable named *PROJECT* set to a literal, also as the default in ${VAR:-literal}, is an
+        # identifier. Only the public image project is allowed.
+        assignment = r"^\s*(?:export\s+)?(\w*PROJECT\w*)=[\"']?(?:\$\{\w+:-)?([^\s\"'$}][^\s\"'}]*)"
+        for match in re.finditer(assignment, text, re.M):
+            name, value = match.groups()
+            assert (name, value) == ("NEP_IMAGE_PROJECT", "deeplearning-platform-release"), match.group(0)

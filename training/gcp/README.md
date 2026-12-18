@@ -18,7 +18,7 @@ No project ID, billing account or email is written in any file. `gcp.sh` reads t
 3. `gcloud config set project <your project>`.
 4. `training/gcp/gcp.sh check`. It enables the Compute Engine API, prints the GPU quotas, lists any `nep-*` machines, and lists the current PyTorch CUDA 12 image families.
 5. Pin one of those families as `NEP_IMAGE_FAMILY` in `gcp.env`. It ships empty, and `create` refuses until it is set.
-6. `training/gcp/gcp.sh budget`. It creates one budget, `nep-gpu`: $100, alerts at 50% and 80%, credits excluded so the alerts count spending before credits. If the budget already exists it does nothing. If your account does not allow it, it prints the console steps. Afterwards, check once in the console that the alerts count spending before credits.
+6. `training/gcp/gcp.sh budget`. It creates one budget, `nep-gpu`: $100, alerts at 50% and 80%, credits excluded so the alerts count spending before credits. If the budget already exists it does nothing. If any step fails, for example because your account does not allow budgets, it shows the gcloud error and prints the console steps. Afterwards, check once in the console that the alerts count spending before credits.
 
 On Windows, the first `gcloud compute ssh` installs the PuTTY tools and asks to cache the host key. Answer yes.
 
