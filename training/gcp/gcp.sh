@@ -54,23 +54,42 @@ vm_zone() {
   query compute instances list --filter="name=$1" --format="value(zone.basename())"
 }
 
+# Zone of a machine that must exist. Stops with an error if it does not, so no
+# command is ever sent with an empty --zone.
+require_zone() {
+  local zone
+  zone="$(vm_zone "$1")"
+  if [ -z "$zone" ]; then
+    echo "no such machine: $1" >&2
+    exit 1
+  fi
+  echo "$zone"
+}
+
 # Status of the named machine (RUNNING, TERMINATED, ...).
 vm_status() {
-  query compute instances describe "$1" --zone "$(vm_zone "$1")" --format="value(status)"
+  local zone
+  zone="$(require_zone "$1")"
+  query compute instances describe "$1" --zone "$zone" --format="value(status)"
 }
 
 # Make sure the machine is running and accepts ssh. Starts it if stopped, then
 # waits up to 5 minutes, because ssh needs the boot to finish.
 ensure_running() {
-  local name="$1" zone status waited=0
-  zone="$(vm_zone "$name")"
+  local name="$1" zone status
+  zone="$(require_zone "$name")"
   status="$(vm_status "$name")"
   if [ "$status" != "RUNNING" ]; then
     run_cmd compute instances start "$name" --zone "$zone"
   fi
+  echo "+ gcloud compute ssh $name --zone $zone -- true"
+  if [ "$DRY_RUN" = "1" ]; then
+    return 0
+  fi
+  # SECONDS counts real elapsed time, so slow ssh attempts also count.
+  SECONDS=0
   until $GC compute ssh "$name" --zone "$zone" -- true; do
-    waited=$((waited + 10))
-    if [ "$waited" -ge 300 ]; then
+    if [ "$SECONDS" -ge 300 ]; then
       echo "$name did not accept ssh within 5 minutes" >&2
       return 1
     fi
@@ -118,11 +137,16 @@ cmd_create() {
     exit 1
   fi
   # One machine at a time: the project has a quota of one GPU.
-  if [ -n "$(query compute instances list --filter="name~^nep- AND status=RUNNING" --format="value(name)")" ]; then
+  # Assign first: set -e then stops on a failing gcloud, instead of the
+  # guard passing because an empty answer looks like "nothing running".
+  local running existing
+  running="$(query compute instances list --filter="name~^nep- AND status=RUNNING" --format="value(name)")"
+  if [ -n "$running" ]; then
     echo "another nep machine is running; stop it first" >&2
     exit 1
   fi
-  if [ -n "$(vm_zone "$NAME")" ]; then
+  existing="$(vm_zone "$NAME")"
+  if [ -n "$existing" ]; then
     echo "$NAME already exists" >&2
     exit 1
   fi
@@ -134,15 +158,21 @@ cmd_create() {
     accel=(--accelerator "$ACCELERATOR")
   fi
   for zone in $ZONES; do
-    if out="$(run_cmd compute instances create "$NAME" --zone "$zone" --machine-type "$MACHINE" \
-      "${accel[@]}" \
-      --maintenance-policy=TERMINATE --restart-on-failure \
-      --image="$image" --image-project="$NEP_IMAGE_PROJECT" \
-      --boot-disk-size="${NEP_DISK_GB}GB" --boot-disk-type="$NEP_DISK_TYPE" \
-      --max-run-duration="$NEP_MAX_RUN_DURATION" --instance-termination-action=STOP \
-      --metadata=install-nvidia-driver=True \
-      --metadata-from-file=startup-script=training/gcp/startup.sh \
-      --labels=nep-image="$image" 2>&1)"; then
+    local create_args=(compute instances create "$NAME" --zone "$zone" --machine-type "$MACHINE"
+      "${accel[@]}"
+      --maintenance-policy=TERMINATE --restart-on-failure
+      --image="$image" --image-project="$NEP_IMAGE_PROJECT"
+      --boot-disk-size="${NEP_DISK_GB}GB" --boot-disk-type="$NEP_DISK_TYPE"
+      --max-run-duration="$NEP_MAX_RUN_DURATION" --instance-termination-action=STOP
+      --metadata=install-nvidia-driver=True
+      --metadata-from-file=startup-script=training/gcp/startup.sh
+      --labels=nep-image="$image")
+    # Print before running, as run_cmd does; the output is captured to find a stockout.
+    echo "+ gcloud ${create_args[*]}"
+    if [ "$DRY_RUN" = "1" ]; then
+      return 0
+    fi
+    if out="$($GC "${create_args[@]}" 2>&1)"; then
       echo "$out"
       return 0
     fi
@@ -159,20 +189,26 @@ cmd_create() {
 # Start a stopped machine.
 cmd_start() {
   select_gpu "${1:-}"
-  run_cmd compute instances start "$NAME" --zone "$(vm_zone "$NAME")"
+  local zone
+  zone="$(require_zone "$NAME")"
+  run_cmd compute instances start "$NAME" --zone "$zone"
 }
 
 # Stop the machine. The disk stays, so data and the code survive.
 cmd_stop() {
   select_gpu "${1:-}"
-  run_cmd compute instances stop "$NAME" --zone "$(vm_zone "$NAME")"
+  local zone
+  zone="$(require_zone "$NAME")"
+  run_cmd compute instances stop "$NAME" --zone "$zone"
 }
 
 # Delete the machine and its disk. `instances delete` asks for confirmation itself.
 cmd_delete() {
   select_gpu "${1:-}"
+  local zone
+  zone="$(require_zone "$NAME")"
   echo "pull the results first: gcp.sh pull $GPU <folder>"
-  run_cmd compute instances delete "$NAME" --zone "$(vm_zone "$NAME")"
+  run_cmd compute instances delete "$NAME" --zone "$zone"
 }
 
 # Commands added in later tasks.

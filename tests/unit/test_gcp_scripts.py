@@ -22,6 +22,7 @@ STUB = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG"
 case "$*" in
   *"instances list"*)
+    [ -f "$STUB_DIR/list_fails" ] && exit 1
     [ -f "$STUB_DIR/list" ] && cat "$STUB_DIR/list"
     exit 0 ;;
   *"images describe-from-family"*)
@@ -152,3 +153,24 @@ def test_create_falls_back_on_stockout_only(stub: dict[str, str]) -> None:
     result = run_gcp(["create", "t4"], env)
     assert result.returncode == 1
     assert stub_log(stub).count("instances create") == 1
+
+
+def test_create_stops_when_the_list_call_fails(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "list_fails").write_text("")
+    result = run_gcp(["create", "t4"], stub)
+    assert result.returncode != 0
+    assert "instances create" not in stub_log(stub)
+
+
+@pytest.mark.parametrize("command", ["start", "stop", "delete"])
+def test_machine_commands_refuse_a_missing_machine(stub: dict[str, str], command: str) -> None:
+    result = run_gcp([command, "t4"], stub)  # stub list is empty: no machine
+    assert result.returncode == 1
+    assert "no such machine: nep-t4" in result.stderr
+    assert "compute instances " + command not in stub_log(stub)
+
+
+def test_create_prints_its_command_before_running_it(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "create_err_zone-a").write_text("PERMISSION_DENIED\n")
+    result = run_gcp(["create", "t4"], {**stub, "NEP_ZONES_T4": "zone-a"})
+    assert "+ gcloud compute instances create nep-t4 --zone zone-a" in result.stdout
