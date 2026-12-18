@@ -73,7 +73,7 @@ Run IDs are `<family>-<arm>-s0-lr<rate>` for search trials and `<family>-<arm>-s
 The same notebooks run on both; only the settings differ.
 
 - **Colab.** Open the notebook, set `BRANCH` to the commit SHA to run (section 1), keep the default storage root (a Drive folder) or set `NEP_STORAGE_ROOT`, and run all cells. The setup cell mounts Drive, clones the repository at `BRANCH` and installs the package.
-- **GCP.** The notebooks run headless on a GCP machine, through `python -m nep_train.run_notebook <notebook> <executed copy>`, which saves each executed copy. The machine re-runs the notebook until its completion file exists. See `training/gcp/` (GCP plan) for the scripts and the commands. The platform recorded in each run's `environment.json` comes from `NEP_PLATFORM`.
+- **GCP.** The notebooks run headless on a GCP machine, through `python -m nep_train.run_notebook <notebook> <executed copy>`, which saves each executed copy. The machine re-runs the notebook until its completion file exists. See [`training/gcp/README.md`](gcp/README.md) for the scripts, the commands, the commit rule and the GCP side of the GPU test run checklist. The platform recorded in each run's `environment.json` comes from `NEP_PLATFORM`.
 
 The L4 family (Qwen) trains on Colab and the T4 family (DeepSeek) on GCP (spec 3). A family is scored on its own GPU type and on one platform.
 

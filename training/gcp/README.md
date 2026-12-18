@@ -1,0 +1,103 @@
+# The GCP machine
+
+This folder runs the training notebooks on one GCP GPU machine. The design is in spec 6.5 (`docs/superpowers/specs/2026-12-18-sft-training-target-design.md`). It is meant for the DeepSeek family (T4). The L4 machine is only for scoring Qwen if it does not fit on Colab (spec 5.10).
+
+| File | Runs on | What it does |
+|---|---|---|
+| `gcp.env` | both | The settings. Each line can be overridden by an environment variable. |
+| `gcp.sh` | your computer (Git Bash) | One command per step. It prints every `gcloud` command first. `GCP_DRY_RUN=1` only prints the commands that change something. |
+| `startup.sh` | the machine, at every boot | Installs the code and environment, then starts, resumes or skips the job. |
+| `run_job.sh` | the machine, inside `tmux` | Runs the notebook again and again until its completion file exists, then shuts the machine down. |
+
+No project ID, billing account or email is written in any file. `gcp.sh` reads them from the active `gcloud` configuration.
+
+## 1. One-time setup
+
+1. Install the Google Cloud SDK.
+2. `gcloud auth login`. If any `gcloud` command later says that re-authentication is needed, run this again.
+3. `gcloud config set project <your project>`.
+4. `training/gcp/gcp.sh check`. It enables the Compute Engine API, prints the GPU quotas, lists any `nep-*` machines, and lists the current PyTorch CUDA 12 image families.
+5. Pin one of those families as `NEP_IMAGE_FAMILY` in `gcp.env`. It ships empty, and `create` refuses until it is set.
+6. `training/gcp/gcp.sh budget`. It creates one budget, `nep-gpu`: $100, alerts at 50% and 80%, credits excluded so the alerts count spending before credits. If the budget already exists it does nothing. If your account does not allow it, it prints the console steps. Afterwards, check once in the console that the alerts count spending before credits.
+
+On Windows, the first `gcloud compute ssh` installs the PuTTY tools and asks to cache the host key. Answer yes.
+
+Only one GPU can exist in the project at a time (`GPUS_ALL_REGIONS = 1`). `create` refuses while any `nep-*` machine is running.
+
+## 2. The sequence for one family
+
+Machines are `nep-t4` and `nep-l4`. Below, `<gpu>` is `t4` or `l4`, and `<family>` is `qwen` or `deepseek`.
+
+1. `gcp.sh create <gpu>`. It tries the zones of `gcp.env` in order and moves on only when a zone is out of stock.
+2. `gcp.sh push-code <gpu>`. It refuses uncommitted changes to tracked files. It sends the committed code as a git bundle and records the commit.
+3. `gcp.sh push-data <gpu> <local folder> <dest>`, twice:
+   - the data-engineering export, with `<dest>` = `data/<export>`;
+   - the family's example tables with their `provenance.json`, with `<dest>` = `<family>/examples`.
+4. `gcp.sh run <gpu> train <family>`. It returns at once. The job runs on the machine inside `tmux`.
+5. `gcp.sh status <gpu>` as often as you like. It shows the machine state, `job_status.json`, the last lines of the job log, `nvidia-smi`, and the number of finished runs.
+6. When the machine has shut down itself, `gcp.sh pull <gpu> data/gcp-pull`. `pull` starts the machine if it is stopped, and refuses a folder that git does not ignore. It leaves out `checkpoint-*` folders unless you add `--with-checkpoints`.
+7. Copy `data/gcp-pull/<family>/decisions/` to `training/decisions/<family>/` and commit it. Do this only after the train job has ended (see section 4).
+8. Set and commit `training/configs/scoring.yaml` (see `training/README.md`, section 1).
+9. `gcp.sh run <gpu> score <family>`, then `status`, then `pull` again.
+10. `gcp.sh delete <gpu>`. Pull first: the disk and its results are gone after this.
+
+If the GPU budget is used up before all main runs finish (spec 5.9), use `gcp.sh run <gpu> train <family> --stopped`. The job then runs `02_train` with `TRAINING_STOPPED = True`. It trains nothing more and writes `runs_complete.json` with the finished and the unfinished main runs. A later `run` without `--stopped` clears this. `--stopped` is for `train` jobs only.
+
+## 3. What each event does
+
+| Event | What happens |
+|---|---|
+| Host maintenance or a crash | Google restarts the machine. The boot script resumes the job. |
+| The run-time limit (36 hours) | The machine stops. `gcp.sh start <gpu>` resumes the job. |
+| The job finishes | The machine shuts down. |
+| A notebook fails | The machine shuts down and the failure is in `logs/job_status.json`. Fix it, `push-code`, then `run` again. Restarts do not retry it. Read section 4 before pushing the fix. |
+| `stop`, then `start` | The job resumes by itself, as after a crash. |
+| A boot with no job to do (a new machine, or a start only for `pull`) | The machine schedules a shutdown in 60 minutes, and stays reachable for `pull` until then. |
+| `gcp.sh run` while a job is still running | Nothing happens until that job ends. The boot log says so. |
+| A notebook ends without its completion file, again and again | `run_job.sh` stops after `NEP_MAX_EXECUTIONS`, writes `failed` with reason `no_progress`, and shuts down. |
+| `job_status.json` cannot be read, or has an empty `job_id` | The machine idles and schedules a shutdown. To recover, delete `/opt/nep/storage/logs/job_status.json` over ssh, then `gcp.sh run` again. |
+
+Logs are on the machine in `/opt/nep/storage/logs/`: `boot-*.log`, `run_job-*.log`, `job_status.json`, and each executed notebook. `pull` brings them back with everything else.
+
+## 4. The commit rule
+
+The code commit is part of every run's identity (spec 7). If you push a new commit after `02_train` has started runs, every started run refuses to resume. So:
+
+- Push a fix only for a failure before the first run (the data or the smoke test), or to restart from scratch.
+- Settle `microbatch` with the smoke test before the first run.
+- Copy and commit the decision files only after the train job has ended. `03_score` may run on a newer commit, and the decisions must come from the commit that trained.
+
+## 5. Costs and billing safety
+
+- On-demand prices, as in spec 3: a T4 costs $0.35 per hour plus about $0.19 to $0.38 per hour for the host; an L4 machine costs about $0.71 per hour.
+- The 100 GB disk is billed while the machine is stopped, about $0.35 per day. `delete` ends it.
+- Every job exit (finished, failed, no progress) shuts the machine down.
+- A boot with nothing to do schedules a shutdown in 60 minutes.
+- `--max-run-duration=36h` stops the machine, counted from its latest start.
+- `create` refuses a second running machine.
+- `budget` sends alerts at 50% and 80% of $100. Alerts only warn. They stop nothing.
+
+## 6. GPU test run checklist
+
+Run once, on the pilot export, with the outputs discarded (spec 8, about 5 hours). It must find the bugs before any real budget is spent. The training side has its own checklist, which belongs to the same run: [`training/README.md`, section 5](../README.md#5-gpu-test-run-checklist).
+
+**The cycle**
+- [ ] The whole cycle on a T4: `create`, `push-code`, `push-data`, `run`, `status`, `pull`, `delete`.
+- [ ] `stop` in the middle of a run, then `start`. The job resumes by itself.
+- [ ] The smoke test of each family on its own GPU type: T4 for DeepSeek, L4 for Qwen.
+- [ ] The first steps of one search trial per arm.
+- [ ] `delete`, and `gcp.sh check` shows no `nep-*` machine.
+
+**Machine facts that the unit tests cannot check**
+- [ ] The pinned image family installs the driver on first boot, and the `uv` environment's torch sees the T4 and the L4.
+- [ ] The driver is ready within 10 minutes of the first boot.
+- [ ] `google_metadata_script_runner` runs `startup.sh`, so that `main` runs.
+- [ ] The `tmux` job survives the end of the boot unit and the end of the `gcp.sh run` ssh session.
+- [ ] `gcp.sh run` returns promptly.
+- [ ] The bundle clone checks out the pinned commit.
+- [ ] `uv` lands in `/usr/local/bin`.
+- [ ] `tmux` is present, or the boot installs it.
+- [ ] `ls -l /proc/$(pgrep -x tmux)/fd` over ssh shows no `startup.lock`.
+- [ ] `gcloud compute ssh` and `scp` work from Git Bash on Windows, and `gcp.sh status` shows the job status.
+- [ ] A stopped machine releases the GPU quota: `create` of the other GPU works while one machine is stopped. (`create` refuses only a running machine.)
+- [ ] After the first day, the console shows that the budget alerts count spending before credits (`exclude-all-credits`).

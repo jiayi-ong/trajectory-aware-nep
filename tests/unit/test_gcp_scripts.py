@@ -6,6 +6,7 @@ every `gcloud` call goes to a stub script, or is only printed (GCP_DRY_RUN=1).
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +32,18 @@ case "$*" in
     exit 0 ;;
   *"images describe-from-family"*)
     echo "stub-image-1"
+    exit 0 ;;
+  *"config get-value project"*)
+    echo "stub-project"
+    exit 0 ;;
+  *"billing projects describe"*)
+    echo "billingAccounts/STUB-ACCOUNT"
+    exit 0 ;;
+  *"budgets list"*)
+    [ -f "$STUB_DIR/budgets" ] && cat "$STUB_DIR/budgets"
+    exit 0 ;;
+  *"budgets create"*)
+    [ -f "$STUB_DIR/budget_create_fails" ] && exit 1
     exit 0 ;;
   *"instances create"*)
     zone=""
@@ -637,3 +650,41 @@ def test_main_rejects_a_bad_training_stopped(tmp_path: Path, stopped: str) -> No
     assert result.returncode != 0
     assert not (tmp_path / "tmux_new").exists()
     assert (tmp_path / "later_calls").read_text().count("x") == 1
+
+
+def test_budget_dry_run_flags(stub: dict[str, str]) -> None:
+    result = run_gcp(["budget"], {**stub, "GCP_DRY_RUN": "1"})
+    assert result.returncode == 0, result.stderr
+    for part in (
+        "--billing-account=STUB-ACCOUNT", "--display-name=nep-gpu", "--budget-amount=100USD",
+        "--threshold-rule=percent=0.5", "--threshold-rule=percent=0.8",
+        "--filter-projects=projects/stub-project", "--credit-types-treatment=exclude-all-credits",
+        "services enable billingbudgets.googleapis.com",
+    ):
+        assert part in result.stdout, part
+    assert "budgets create" not in stub_log(stub)  # a dry run only prints it
+
+
+def test_budget_exists_is_a_no_op(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "budgets").write_text("billingAccounts/STUB-ACCOUNT/budgets/1\n")
+    result = run_gcp(["budget"], stub)
+    assert result.returncode == 0, result.stderr
+    assert "budget exists" in result.stdout
+    assert "budgets create" not in stub_log(stub)
+
+
+def test_budget_prints_console_steps_when_create_fails(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "budget_create_fails").write_text("")
+    result = run_gcp(["budget"], stub)
+    assert result.returncode == 1
+    assert "Budgets & alerts" in result.stderr
+    assert "50%" in result.stderr and "80%" in result.stderr
+
+
+def test_no_identifiers_in_committed_files() -> None:
+    """No billing account ID, literal project name or email in training/gcp/*."""
+    patterns = [r"billingAccounts/[A-Za-z0-9]", r"projects/[a-z][a-z0-9-]+", r"[\w.+-]+@[\w-]+\.[\w.]+"]
+    for path in sorted(GCP_DIR.iterdir()):
+        text = path.read_text(encoding="utf-8")
+        for pattern in patterns:
+            assert not re.search(pattern, text), f"{path.name} matches {pattern}"
