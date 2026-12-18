@@ -305,6 +305,65 @@ def test_pull_dry_run_tolerates_tar_exit_one(stub: dict[str, str]) -> None:
     assert "chmod 644 /tmp/nep-pull.tgz; [ $rc -le 1 ]" in out
 
 
+# The notebooks read NEP_STORAGE_ROOT locally and on Colab, so a researcher may have it set.
+LOCAL_PATHS = {"NEP_STORAGE_ROOT": "C:/somewhere", "VM_STORAGE_ROOT": "C:/somewhere",
+               "NEP_BUNDLE": "C:/somewhere/b", "VM_BUNDLE": "C:/somewhere/b"}
+
+
+@pytest.mark.parametrize("args, expected", [
+    (["push-data", "t4", "training", "qwen/examples"], "-C /opt/nep/storage/qwen/examples"),
+    (["status", "t4"], "cd /opt/nep/storage;"),
+    (["pull", "t4", "data/.gcp/pulled"], "-C /opt/nep/storage "),
+])
+def test_machine_paths_ignore_the_local_environment(stub: dict[str, str], args: list[str], expected: str) -> None:
+    """A local path in the caller's environment must never reach a command that runs on the machine."""
+    env = {**dry_run_env(stub), **LOCAL_PATHS}
+    Path(stub["STUB_DIR"], "describe").write_text("RUNNING\n")
+    result = run_gcp(args, env)
+    assert result.returncode == 0, result.stderr
+    assert expected in result.stdout
+    assert "somewhere" not in result.stdout + stub_log(stub)
+
+
+def test_push_code_ignores_a_local_bundle_path(tmp_path: Path, stub: dict[str, str]) -> None:
+    repo = make_temp_repo(tmp_path)
+    result = run_in_repo(repo, ["push-code", "t4"], {**dry_run_env(stub), **LOCAL_PATHS})
+    assert result.returncode == 0, result.stderr
+    assert "sudo mv /tmp/nep-repo.bundle /opt/nep/repo.bundle" in result.stdout
+    assert "somewhere" not in result.stdout
+
+
+def test_status_without_a_job_log_does_not_read_input(tmp_path: Path, stub: dict[str, str]) -> None:
+    """Before the first job there is no run_job log. The remote command must not then wait on stdin,
+    which ssh keeps open."""
+    Path(stub["STUB_DIR"], "describe").write_text("RUNNING\n")
+    out = run_gcp(["status", "t4"], dry_run_env(stub)).stdout
+    remote = out.split("--command ", 1)[1].strip()
+    # Run the remote command here, in a storage root with an empty logs folder, with stdin left open.
+    remote = remote.replace("cd /opt/nep/storage", "true", 1)
+    (tmp_path / "storage" / "logs").mkdir(parents=True)
+    output = tmp_path / "out.txt"
+    with output.open("w") as out_file:
+        process = subprocess.Popen([bash_path(), "-c", remote], cwd=tmp_path / "storage",
+                                   stdin=subprocess.PIPE, stdout=out_file, stderr=subprocess.STDOUT)
+        try:
+            process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            pytest.fail("the status command waited for input")
+        finally:
+            process.stdin.close()
+    assert "no job log yet" in output.read_text()
+
+
+def test_run_on_a_running_machine_says_a_live_job_keeps_running(stub: dict[str, str]) -> None:
+    env = dry_run_env(stub)
+    Path(stub["STUB_DIR"], "describe").write_text("RUNNING\n")
+    assert "keeps running" in run_gcp(["run", "t4", "train", "deepseek"], env).stderr
+    Path(stub["STUB_DIR"], "describe").write_text("TERMINATED\n")
+    assert "keeps running" not in run_gcp(["run", "t4", "train", "deepseek"], env).stderr
+
+
 # Stub notebook runner. It counts its calls in $RUN_DIR/count. On call $COMPLETE_ON it
 # creates $COMPLETE_FILE; on call $FAIL_ON it exits 1; on call $HANG_ON it creates
 # $RUN_DIR/runner_started and sleeps $HANG_SECONDS, as a long notebook would.
@@ -636,19 +695,29 @@ def test_sourcing_does_not_run_main(tmp_path: Path) -> None:
 
 
 def test_startup_defaults_match_gcp_env() -> None:
-    """The inline defaults (used before the first push-code) must equal gcp.env."""
-    names = ["NEP_UV_VERSION", "NEP_PYTHON", "NEP_UV_EXTRAS", "NEP_REPO_DIR", "NEP_BUNDLE",
-             "NEP_STORAGE_ROOT", "NEP_LOCAL_ROOT", "NEP_HF_HOME", "NEP_MAX_EXECUTIONS"]
-    env = {k: v for k, v in os.environ.items() if not k.startswith("NEP_")}
-    dump = "; ".join(f'printf "%s=%s\\n" {n} "${n}"' for n in names)
+    """startup.sh does not source gcp.env, so its inline values must equal gcp.env's.
 
-    def values(script: str) -> str:
-        result = subprocess.run([bash_path(), "-c", f'source "{(GCP_DIR / script).as_posix()}"; {dump}'],
+    The machine paths have other names in gcp.env (VM_*), so a local NEP_STORAGE_ROOT
+    cannot reach gcp.sh's remote commands.
+    """
+    pairs = {  # name in startup.sh: name in gcp.env
+        "NEP_UV_VERSION": "NEP_UV_VERSION", "NEP_PYTHON": "NEP_PYTHON", "NEP_UV_EXTRAS": "NEP_UV_EXTRAS",
+        "NEP_MAX_EXECUTIONS": "NEP_MAX_EXECUTIONS",
+        "NEP_REPO_DIR": "VM_REPO_DIR", "NEP_BUNDLE": "VM_BUNDLE", "NEP_STORAGE_ROOT": "VM_STORAGE_ROOT",
+        "NEP_LOCAL_ROOT": "VM_LOCAL_ROOT", "NEP_HF_HOME": "VM_HF_HOME",
+    }
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("NEP_", "VM_"))}
+
+    def values(script: str, names: list[str]) -> list[str]:
+        dump = "; ".join(f'printf "%s\\n" "${n}"' for n in names)
+        result = subprocess.run([bash_path(), "-c", f'set -u; source "{(GCP_DIR / script).as_posix()}"; {dump}'],
                                 cwd=REPO, env=env, capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
-        return result.stdout
+        return result.stdout.splitlines()
 
-    assert values("startup.sh") == values("gcp.env")
+    startup = dict(zip(pairs, values("startup.sh", list(pairs))))
+    gcp_env = dict(zip(pairs, values("gcp.env", list(pairs.values()))))
+    assert len(startup) == len(pairs) and startup == gcp_env
 
 
 def test_decide_idle_logs_how_to_recover(tmp_path: Path) -> None:

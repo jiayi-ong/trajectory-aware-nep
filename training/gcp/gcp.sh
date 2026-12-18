@@ -158,8 +158,9 @@ cmd_create() {
     accel=(--accelerator "$ACCELERATOR")
   fi
   for zone in $ZONES; do
+    # ${accel[@]+...}: bash 3.2 (macOS) stops on an empty array under set -u otherwise.
     local create_args=(compute instances create "$NAME" --zone "$zone" --machine-type "$MACHINE"
-      "${accel[@]}"
+      ${accel[@]+"${accel[@]}"}
       --maintenance-policy=TERMINATE --restart-on-failure
       --image="$image" --image-project="$NEP_IMAGE_PROJECT"
       --boot-disk-size="${NEP_DISK_GB}GB" --boot-disk-type="$NEP_DISK_TYPE"
@@ -239,7 +240,7 @@ cmd_push_code() {
   zone="$(require_zone "$NAME")"
   run_cmd compute scp data/.gcp/repo.bundle "$NAME:/tmp/nep-repo.bundle" --zone "$zone"
   run_cmd compute ssh "$NAME" --zone "$zone" \
-    --command "sudo mkdir -p /opt/nep && sudo mv /tmp/nep-repo.bundle /opt/nep/repo.bundle"
+    --command "sudo mkdir -p ${VM_BUNDLE%/*} && sudo mv /tmp/nep-repo.bundle $VM_BUNDLE"
   run_cmd compute instances add-metadata "$NAME" --zone "$zone" \
     --metadata "nep-commit=$sha" --metadata-from-file startup-script=training/gcp/startup.sh
 }
@@ -267,16 +268,17 @@ cmd_push_data() {
   zone="$(require_zone "$NAME")"
   run_cmd compute scp data/.gcp/push.tgz "$NAME:/tmp/nep-push.tgz" --zone "$zone"
   run_cmd compute ssh "$NAME" --zone "$zone" \
-    --command "sudo mkdir -p $NEP_STORAGE_ROOT/$dest && sudo tar -xzf /tmp/nep-push.tgz --no-same-owner -C $NEP_STORAGE_ROOT/$dest"
+    --command "sudo mkdir -p $VM_STORAGE_ROOT/$dest && sudo tar -xzf /tmp/nep-push.tgz --no-same-owner -C $VM_STORAGE_ROOT/$dest"
 }
 
 # Start a train or score job: write the job to the metadata, then run the boot
 # script, which reads it. A stopped machine runs the boot script by starting;
 # a running one is told to run it again. nep-training-stopped is always
-# written (1 or 0), so a later run without --stopped clears an earlier one.
+# written (1 or 0), so the flag of an earlier run never carries over.
 cmd_run() {
   select_gpu "${1:-}"
   local job="${2:-}" family="${3:-}" extra="${4:-}" stopped=0
+  # The lists train|score and qwen|deepseek are also in startup.sh (validate_job) and run_job.sh (train|score).
   case "$job" in train|score) ;; *) usage ;; esac
   # Only the two families of the experiment, and each must have its config.
   case "$family" in qwen|deepseek) ;; *) echo "family must be qwen or deepseek: $family" >&2; exit 2 ;; esac
@@ -301,6 +303,8 @@ cmd_run() {
     --metadata "nep-job=$job,nep-family=$family,nep-job-id=$job_id,nep-training-stopped=$stopped"
   status="$(vm_status "$NAME")"
   if [ "$status" = "RUNNING" ]; then
+    # The boot script leaves a live job alone (it never swaps code under it).
+    echo "note: a job that is still running keeps running; the new job starts at the next boot after it ends" >&2
     run_cmd compute ssh "$NAME" --zone "$zone" --command "sudo google_metadata_script_runner startup"
   else
     run_cmd compute instances start "$NAME" --zone "$zone"
@@ -310,7 +314,8 @@ cmd_run() {
 # Show the machine status and, if it runs, how the job is doing, in one ssh.
 # job_status.json and the run_job-*.log files are written by run_job.sh into
 # the logs folder of the storage root. The remote command has no inner quotes,
-# so it passes unchanged through the ssh client on Windows.
+# so it passes unchanged through the ssh client on Windows. Before the first job
+# there is no log, and tail without a file would wait on the ssh session's input.
 cmd_status() {
   select_gpu "${1:-}"
   local zone status
@@ -320,9 +325,9 @@ cmd_status() {
   if [ "$status" != "RUNNING" ]; then
     return 0
   fi
-  local remote="cd $NEP_STORAGE_ROOT"
+  local remote="cd $VM_STORAGE_ROOT"
   remote+='; cat logs/job_status.json; echo'
-  remote+='; tail -n 20 $(ls -t logs/run_job-*.log | head -n 1)'
+  remote+='; if ls logs/run_job-*.log >/dev/null 2>&1; then tail -n 20 $(ls -t logs/run_job-*.log | head -n 1); else echo no job log yet; fi'
   remote+='; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv'
   remote+='; echo finished runs: $(ls -d */runs/*/finished.json 2>/dev/null | wc -l)'
   remote+='; echo scored folders: $(ls -d */scoring/scored/*/* 2>/dev/null | wc -l)'
@@ -353,7 +358,7 @@ cmd_pull() {
   mkdir -p data/.gcp
   # tar exits 1 when a file changed while it was read, as happens during a live
   # job. That is acceptable, so 0 and 1 count as success, and chmod always runs.
-  local remote="sudo tar -czf /tmp/nep-pull.tgz -C $NEP_STORAGE_ROOT $exclude ."
+  local remote="sudo tar -czf /tmp/nep-pull.tgz -C $VM_STORAGE_ROOT $exclude ."
   remote+='; rc=$?; sudo chmod 644 /tmp/nep-pull.tgz; [ $rc -le 1 ]'
   run_cmd compute ssh "$NAME" --zone "$zone" --command "$remote"
   run_cmd compute scp "$NAME:/tmp/nep-pull.tgz" data/.gcp/pull.tgz --zone "$zone"
