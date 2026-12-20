@@ -1,29 +1,42 @@
-# Findings: the GPU test run and the real example tables
+# Findings: GCP setup and GPU test run
 
-Date: 2026-12-20 (UTC). Design: [`2026-12-18-sft-training-target-design.md`](../../docs/superpowers/specs/2026-12-18-sft-training-target-design.md), cited as "spec N".
+Dates are in UTC. The test run was on 2026-12-20.
 
-This note reports what was measured before any real training: one short run of all of `02_train` on the GCP T4 (DeepSeek family), and the label check on the example tables of both families.
+This is a log of raw measurements and of what was observed. It holds no projections and no recommendations. "Spec N" is a section of the [training design](../../docs/superpowers/specs/2026-12-18-sft-training-target-design.md).
 
-## 1. Main findings
+## 1. Findings
 
-1. **The pipeline works from start to end on the T4.** The smoke test, six search trials, both decisions, the budget, six main runs and the completion file all finished. A reboot in the middle of a main run resumed by itself.
-2. **The stop rule fails for both families.** Arm B's label is the unchanged file on 52.7% (DeepSeek) and 51.4% (Qwen) of training examples. The limit is 25% (spec 5.12). Training must not start until this is settled.
-3. **The T4 is about three times slower than the design assumed:** about 1,840 examples per hour, against 5,400 (spec 5.8). The 32-hour budget gives 0.67 passes over the data, not 2.
-4. **DeepSeek needs a microbatch of 2 on the T4.** A microbatch of 4 goes over the memory limit.
-5. **T4 machines are scarce.** 16 of 17 US zones had none on the evening of the test.
+1. All of `02_train` finished on the GCP T4 with the DeepSeek family: smoke test, six search trials, both decisions, budget, six main runs, completion file.
+2. A microbatch of 4 peaked at 14.45 GB, above the limit of 14.07 GB. A microbatch of 2 peaked at 10.85 GB and passed.
+3. Training took 1.70 s per example (44 steps of 16 examples), which is 2,114 examples per hour before validation. Spec 5.8 estimated 5,400.
+4. After a reboot in the middle of a main run, the job resumed by itself and the run finished.
+5. B's label is the unchanged file on 52.7% (DeepSeek) and 51.4% (Qwen) of training examples. The limit of the stop rule is 25% (spec 5.12), so `01_label_check` reports `mostly_abstention` for both families.
+6. `02_train` ran although `01_label_check` had failed: nothing in `02_train` checks the stop rule.
+7. A T4 was available in 1 of the 17 US zones that were tried.
 
-The models of this test saw 96 examples each. Their losses say nothing about arm A against arm B.
-
-## 2. What was run
+## 2. Setup
 
 | | |
 |---|---|
-| Model | `deepseek-ai/deepseek-coder-1.3b-base`, revision `c919139c`, fp16, LoRA with 14,991,360 trainable parameters |
-| Machine | `n1-standard-4` with one Tesla T4 (15.64 GB), zone `us-west3-b`, no public IP |
-| Software | NVIDIA driver 580.196, CUDA 13.2, torch 2.15.0, transformers 5.24.1, Python 3.11.14 |
-| Data | Export `de-v2.0-dedb4b9b020f`, the same export as the saved data-engineering run `de-v2.0-labels-run_0007` |
+| Machine | `n1-standard-4`, one Tesla T4 (15.64 GB), zone `us-west3-b`, 100 GB disk |
+| Image family | `common-cu129-ubuntu-2204-nvidia-580` |
+| Software | NVIDIA driver 580.196.07, CUDA 13.2, torch 2.15.0, transformers 5.24.1, Python 3.11.14 |
+| Model | `deepseek-ai/deepseek-coder-1.3b-base`, revision `c919139c`, fp16, 14,991,360 LoRA parameters |
+| Data | Export `de-v2.0-dedb4b9b020f`, the export of the data-engineering run `de-v2.0-labels-run_0007` |
+| GPU quota | 1 in the project. T4 and L4: 1 each in `us-central1`, `us-east1`, `us-east4`, `us-west1` |
+| First install of the environment | About 2 minutes |
+| Disk in use with the model and the environment | 30 GB of 97 GB |
 
-The test used smaller values than the real settings, so that every phase ran in a short time:
+**Zones without a T4:** `us-central1-a`, `-b`, `-c`, `-f`; `us-east1-b`, `-c`, `-d`; `us-east4-a`, `-b`, `-c`; `us-west1-a`, `-b`; `us-west2-b`, `-c`; `us-west4-a`, `-b`.
+
+**Observed while setting up:**
+- The organization's policy forbids public IP addresses on machines. Downloads go through a NAT gateway, and ssh goes through the IAP tunnel.
+- `gcloud ... describe` has no `--filter` flag.
+- On Windows, `gcloud` ends its output lines with a carriage return and a newline.
+- On Windows, `gcloud compute ssh ... -- <command>` opens a PuTTY window. `--command "<command>"` does not.
+- In the Windows Command Prompt, `bash` starts WSL, not Git Bash.
+
+## 3. Settings of the test run
 
 | Setting | Real | Test |
 |---|---:|---:|
@@ -34,81 +47,63 @@ The test used smaller values than the real settings, so that every phase ran in 
 | `optimizer.warmup_steps` | 30 | 2 |
 | `budget.gpu_hours` | 32 | 0.8 |
 | `budget.margin_hours` | 2.5 | 0 |
-| Timed steps in the smoke test | 20 | 8 |
+| Steps timed in the smoke test | 20 | 8, of which 7 count |
 
-## 3. Training on the T4
+## 4. Events
 
-### 3.1 Memory
+| Time | Event |
+|---|---|
+| 01:20:40 | First boot finished; no job |
+| 01:32:50 | Job started, microbatch 4 |
+| 01:49:34 | Smoke test refused the memory peak. Exit code 1, and the machine shut itself down |
+| 01:52:01 | Machine started again and got a T4. The failed job was not retried |
+| 01:56:00 | Job started, microbatch 2 |
+| 02:30:49 | Reboot sent. `A-s1` had logged 4 steps; its latest checkpoint was at step 2 |
+| 02:31:19 | Log: `interrupted by SIGHUP` |
+| 02:31:53 | Job resumed by itself |
+| 02:53:20 | Job finished. Exit code 0, and the machine shut itself down |
+| 02:54:59 | Machine started again and got a T4 |
 
-The limit is 90% of the GPU, 14.07 GB.
-
-| Microbatch | Peak reserved memory, worst case | Result |
-|---:|---:|---|
-| 4 | 14.45 GB | Refused by the smoke test |
-| 2 | 10.85 GB | Passed |
-
-In the search trials and main runs, the peak was between 8.8 and 9.6 GB. `training/configs/deepseek.yaml` now has `microbatch: 2`.
-
-### 3.2 Speed
+## 5. Smoke test, microbatch 2
 
 | Measurement | Value |
 |---|---:|
-| Smoke test: training, mean of 7 steps | 1.54 s per example |
-| Search and main runs: training, mean of 48 steps | 1.70 s per example |
-| Predicted over the whole training table | **1.72 s per example** |
-| Smoke test: validation | 0.47 s per example |
+| Peak reserved memory | 10.85 GB |
+| Limit (90% of the GPU) | 14.07 GB |
+| Training | 1.541 s per example |
+| Validation | 0.472 s per example |
+| Examples per hour, with the test's validation settings | 1,448 |
+| Largest example gives a finite loss | Yes |
+| A run stopped after 2 steps resumes from storage and logs steps 0, 1 and 2 once each | Yes |
+| Key-value cache for one sequence of 5,120 tokens (calculated) | 1.007 GB |
+| Duration | 0.137 hours |
 
-- **How the prediction was made.** The step time of the 48 steps was fitted as a straight line on the number of padded tokens in the step (r = 0.99, largest error 1.9 s). One step is 16 examples. The test steps had 28,342 padded tokens on average, and the whole table has 28,529, so the prediction stays inside the measured range.
-- **Examples per hour with the real validation settings:** 3600 / (1.72 + 0.47 × 500 / 1000) = **about 1,840**. The smoke test alone would give about 2,030.
-- **`02_train` takes its speed from the smoke test.** A speed measured on few steps can be 10% off, as here. The real setting times 20 steps.
+## 6. Search trials and main runs
 
-**Why the design's estimate was too high.** It counted the current file and the target, about 3,100 characters per example (spec 5.8). The prompt also holds up to three earlier edits. The measured mean is 4,065 characters, or 1,384 tokens. Padding raises this to 1,782 tokens at a microbatch of 2. Length explains a factor of about 1.7. The rest is probably an assumed speed per token that was too high; the design does not state one, so this cannot be checked.
+Each validation uses 64 examples of the arm's own labels, so the values of arm A and arm B are on different targets.
 
-### 3.3 What the budget buys
+| Run | Learning rate | Steps | Examples | Seconds | Validation NLL on changed tokens, per check |
+|---|---:|---:|---:|---:|---|
+| `A-s0-lr1e-05` | 1e-5 | 2 | 32 | 142 | 0.6188 |
+| `A-s0-lr3e-05` | 3e-5 | 2 | 32 | 143 | 0.6187 |
+| `A-s0-lr1e-04` | 1e-4 | 2 | 32 | 142 | 0.6193 |
+| `B-s0-lr1e-05` | 1e-5 | 2 | 32 | 142 | 0.5097 |
+| `B-s0-lr3e-05` | 3e-5 | 2 | 32 | 146 | 0.5117 |
+| `B-s0-lr1e-04` | 1e-4 | 2 | 32 | 146 | 0.5210 |
+| `A-s0` | 3e-5 | 6 | 96 | 374 | 0.6187, 0.6193, 0.6194 |
+| `A-s1` | 3e-5 | 6 | 96 | 412 | 0.6189, 0.6184, 0.6179 |
+| `A-s2` | 3e-5 | 6 | 96 | 325 | 0.6187, 0.6182, 0.6180 |
+| `B-s0` | 1e-5 | 6 | 96 | 370 | 0.5097, 0.5107, 0.5121 |
+| `B-s1` | 1e-5 | 6 | 96 | 338 | 0.5095, 0.5105, 0.5114 |
+| `B-s2` | 1e-5 | 6 | 96 | 321 | 0.5097, 0.5104, 0.5117 |
 
-Computed with `budget_examples` in `src/nep_train/plan.py`, at 1,840 examples per hour, a 2.5-hour margin, and an assumed 0.35 hours for the real smoke test. The search takes about 6.5 hours.
+- `A-s0` continues `A-s0-lr3e-05`, and `B-s0` continues `B-s0-lr1e-05`. Their first two steps, first validation and seconds include the trial.
+- Over the 44 distinct steps: mean 27.2 s, smallest 20.0 s, largest 41.7 s. Highest peak memory 9.63 GB.
+- Skipped steps: 0. The loss scale was 65,536 at every step.
 
-| `gpu_hours` | Examples per run (E) | Passes | Expected hours used | Cost at list prices |
-|---:|---:|---:|---:|---:|
-| 32 (current) | 6,944 | 0.67 | 27 | $15–20 |
-| 43 | about 10,300 | 1.0 | 38 | $21–28 |
-| 60 | 15,552 | 1.5 | 55 | $30–40 |
-| 77 | 20,656 | 2.0 (the cap) | 72 | $39–52 |
+## 7. Example tables
 
-- The expected hours are lower than the budget for two reasons: the margin is not spent, and the two winning trials continue as main runs, while the formula does not subtract their 2,000 examples.
-- The cost uses the design's list prices, $0.54–0.73 per hour. It leaves out the disk (about $0.35 per day) and scoring ($7–9). No bill has been checked yet.
-- The machine stops itself 36 hours after its latest start (`NEP_MAX_RUN_DURATION`). A longer run needs a higher value, or a restart in the middle.
-
-**A possible saving, not implemented.** Microbatches are formed in data order, so short and long examples are padded together. Sorting the 16 examples of a step by length before splitting them would cut the padded tokens by 18%. The fitted line then gives 1.35 s per example, about 2,280 examples per hour, and 2 passes at about 63 `gpu_hours`. Each step would still train on the same 16 examples. This is a prediction, not a measurement.
-
-### 3.4 Stability
-
-- **Skipped steps:** 0 of 48. The fp16 loss scale stayed at 65,536 in every run. The runs are too short (2 to 6 steps) to show how it behaves over thousands of steps.
-- **Resume.** The machine was rebooted at 02:30:49 UTC, when `deepseek-A-s1` had logged 4 steps and its latest checkpoint was at step 2. The log recorded `interrupted by SIGHUP`, not a failure. The job resumed at 02:31:53, about one minute later, and the run finished with all 6 steps in order.
-- **Failure.** When the smoke test refused a microbatch of 4, the machine shut itself down. The next start did not retry the failed job.
-
-### 3.5 Run results, for the record
-
-| Run | Learning rate | Steps | Validation NLL on changed tokens, per check |
-|---|---:|---:|---|
-| `A-s0-lr1e-05` | 1e-5 | 2 | 0.6188 |
-| `A-s0-lr3e-05` | 3e-5 | 2 | 0.6187 |
-| `A-s0-lr1e-04` | 1e-4 | 2 | 0.6193 |
-| `B-s0-lr1e-05` | 1e-5 | 2 | 0.5097 |
-| `B-s0-lr3e-05` | 3e-5 | 2 | 0.5117 |
-| `B-s0-lr1e-04` | 1e-4 | 2 | 0.5210 |
-| `A-s0` | 3e-5 | 6 | 0.6187, 0.6193, 0.6194 |
-| `A-s1` | 3e-5 | 6 | 0.6189, 0.6184, 0.6179 |
-| `A-s2` | 3e-5 | 6 | 0.6187, 0.6182, 0.6180 |
-| `B-s0` | 1e-5 | 6 | 0.5097, 0.5107, 0.5121 |
-| `B-s1` | 1e-5 | 6 | 0.5095, 0.5105, 0.5114 |
-| `B-s2` | 1e-5 | 6 | 0.5097, 0.5104, 0.5117 |
-
-Do not compare the arms on these numbers: each arm is validated on its own labels. The chosen learning rates come from 32 examples per trial and must not be reused.
-
-## 4. The example tables
-
-Both tables were built on CPU from the export, with the real settings: 1,024 output tokens, 4,096 input tokens, up to three earlier edits, label window k = 2.
+Real settings: 1,024 output tokens, 4,096 input tokens, up to three earlier edits, label window k = 2.
 
 | Training anchors | DeepSeek | Qwen |
 |---|---:|---:|
@@ -117,40 +112,51 @@ Both tables were built on CPU from the export, with the real settings: 1,024 out
 | Removed: target longer than the output budget | 11,580 | 10,794 |
 | Removed: prompt too long | 2,708 | 1,324 |
 | Removed: round trip fails | 2 | 3 |
-| **Kept, per arm** | **10,333 (35.6%)** | **12,502 (43.1%)** |
+| Kept, per arm | 10,333 | 12,502 |
+| Validation examples, per arm | 500 | 500 |
 
-| Tokens per training example, arm A | DeepSeek | Qwen |
+| Tokens per training example | DeepSeek A | DeepSeek B | Qwen A | Qwen B |
+|---|---:|---:|---:|---:|
+| Prompt, mean | 907 | 907 | 813 | 813 |
+| Target, mean | 477 | 469 | 442 | 436 |
+| Total, mean | 1,384 | 1,376 | 1,255 | 1,249 |
+| Total, median | 1,272 | 1,263 | 1,132 | 1,122 |
+| Total, 90th percentile | 2,293 | 2,282 | 2,190 | 2,183 |
+| Total, largest | 5,037 | 5,031 | 4,934 | 4,944 |
+
+| Mean padded tokens per example, random microbatches | DeepSeek | Qwen |
 |---|---:|---:|
-| Prompt, mean | 907 | 813 |
-| Target, mean | 477 | 442 |
-| Total, mean | 1,384 | 1,255 |
-| Total, 90th percentile | 2,293 | 2,190 |
-| Total, largest | 5,037 | 4,934 |
+| Microbatch 1 (no padding) | 1,382 | 1,252 |
+| Microbatch 2 | 1,782 | 1,650 |
+| Microbatch 4 | 2,171 | 2,042 |
 
-- Each arm has 500 validation examples in each family. The training anchors come from 2,561 trajectories.
-- The families keep different anchors, because their tokenizers differ. Results are compared within a family only.
-- **DeepSeek tokenizer:** it loads as a fast tokenizer and marks a deletion on exactly the right token in the four cases tried: the middle, top and end of a file, and after non-ASCII text.
+- The microbatch rows are estimates from 6,000 random draws.
+- DeepSeek characters per example, arm A: prompt 2,663, target 1,402.
+- The DeepSeek tokenizer loads as a fast tokenizer. It marked a deletion on the right token in all four cases tried: the middle, top and end of a file, and after non-ASCII text.
+- Building the DeepSeek table took about 25 minutes on a computer with 14.8 GB of memory, and the Qwen table 12 minutes. Building both at once ran low on memory and was stopped.
 
-## 5. The label check
+## 8. Label check
 
-| Share of training examples | DeepSeek | Qwen | Limit |
-|---|---:|---:|---:|
-| B's label is the unchanged file | **52.7%** | **51.4%** | 25% |
-| B's label differs from `y_1` | 84.7% | 84.8% | |
-
-| Edit blocks, by what `y_2` does to them | DeepSeek | Qwen |
+| | DeepSeek | Qwen |
 |---|---:|---:|
-| Unchanged | 44.0% | 45.7% |
-| Partly kept | 45.6% | 43.8% |
-| Replaced | 5.8% | 5.5% |
-| Undone | 4.7% | 4.9% |
-| Dropped from B's label (all except unchanged) | 56.0% | 54.3% |
+| Training examples per arm | 10,333 | 12,502 |
+| Training trajectories | 2,561 | 2,561 |
+| B's label is the unchanged file | 52.7% | 51.4% |
+| B's label differs from `y_1` | 84.7% | 84.8% |
+| Edit blocks dropped from B's label | 56.0% | 54.3% |
+| Median step size, lines | 4 | 4 |
+| Steps under 10 lines | 80.9% | 79.5% |
 
-The median step changes 4 lines, and about 80% of steps change fewer than 10 lines.
+| Edit blocks after the next step | DeepSeek | Qwen |
+|---|---:|---:|
+| Unchanged | 8,626 (44.0%) | 11,522 (45.7%) |
+| Partly kept | 8,927 (45.6%) | 11,046 (43.8%) |
+| Replaced | 1,130 (5.8%) | 1,395 (5.5%) |
+| Undone | 912 (4.7%) | 1,228 (4.9%) |
 
-**What the labels themselves score,** as if each label were a model's answer:
+Scores of the labels themselves:
 
-| Metric | DeepSeek: `y_1` (arm A) | DeepSeek: B's label | Qwen: `y_1` (arm A) | Qwen: B's label |
+| Metric | DeepSeek, `y_1` | DeepSeek, B's label | Qwen, `y_1` | Qwen, B's label |
 |---|---:|---:|---:|---:|
 | Edit F1 (h = 1) | 1.000 | 0.606 | 1.000 | 0.625 |
 | Stable F1 (k = 2) | 0.609 | 0.995 | 0.628 | 0.995 |
@@ -158,49 +164,75 @@ The median step changes 4 lines, and about 80% of steps change fewer than 10 lin
 | Stable F1 (k = 4) | 0.490 | 0.847 | 0.506 | 0.846 |
 | Future@W | 0.477 | 0.591 | 0.487 | 0.601 |
 
-- **Observation.** The two labels are clearly different targets, and each scores best on its own kind of metric.
-- **Interpretation.** With half of its labels unchanged, arm B would mostly learn to make no edit. A difference between the arms could then come from how often a model abstains, not from what it learned about durable edits.
-- **No re-run of data engineering fixes this,** according to its run note: better labels leave the texts the same, and by its rough proxy, a coarser clock reaches 25% only by dropping about 71% of the anchors.
-- **`02_train` does not enforce the stop rule.** It ran in this test although `01_label_check` had failed. The rule is kept by the person who starts the run.
+## 9. Not measured
 
-## 6. The GCP machine
+- Scoring (`03_score`).
+- The Qwen family on a GPU, and the L4 machine on GCP.
+- fp16 training beyond 6 steps, and a job longer than one hour.
+- A restart more than three minutes after a stop.
+- The actual bill.
 
-| Measurement | Value |
+## 10. Every training step
+
+One step is 16 examples in 8 microbatches of 2. "Padded tokens" is computed from the example table: each microbatch counts twice its longest example. Peak memory is the peak of that step.
+
+| Run | Step | Seconds | Padded tokens | Target tokens | Target tokens per second | Train NLL | Gradient norm | Learning rate | Peak reserved GB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `A-s0-lr1e-04` | 0 | 23.8 | 25,574 | 6,761 | 802 | 0.1041 | 0.0377 | 5e-05 | 7.34 |
+| `A-s0-lr1e-04` | 1 | 30.7 | 30,880 | 7,937 | 721 | 0.0788 | 0.0293 | 0.0001 | 9.63 |
+| `A-s0-lr1e-05` | 0 | 24.3 | 25,574 | 6,761 | 788 | 0.1041 | 0.0377 | 5e-06 | 7.34 |
+| `A-s0-lr1e-05` | 1 | 30.0 | 30,880 | 7,937 | 737 | 0.0791 | 0.0297 | 1e-05 | 9.63 |
+| `A-s0-lr3e-05` | 0 | 23.8 | 25,574 | 6,761 | 802 | 0.1041 | 0.0377 | 1.5e-05 | 7.34 |
+| `A-s0-lr3e-05` | 1 | 30.7 | 30,880 | 7,937 | 721 | 0.0791 | 0.0296 | 3e-05 | 9.63 |
+| `A-s0` | 2 | 21.3 | 22,622 | 5,862 | 791 | 0.0761 | 0.0314 | 3e-05 | 6.90 |
+| `A-s0` | 3 | 24.1 | 24,880 | 6,897 | 798 | 0.0636 | 0.0336 | 3e-05 | 6.17 |
+| `A-s0` | 4 | 31.3 | 32,064 | 9,673 | 821 | 0.1494 | 0.0357 | 3e-05 | 9.05 |
+| `A-s0` | 5 | 23.5 | 25,276 | 6,682 | 856 | 0.0934 | 0.0363 | 3e-05 | 5.52 |
+| `A-s1` | 0 | 36.3 | 36,024 | 9,252 | 724 | 0.0864 | 0.0267 | 1.5e-05 | 8.75 |
+| `A-s1` | 1 | 30.8 | 32,760 | 8,700 | 793 | 0.0737 | 0.0317 | 3e-05 | 8.85 |
+| `A-s1` | 2 | 28.8 | 29,006 | 7,368 | 752 | 0.0988 | 0.0304 | 3e-05 | 8.08 |
+| `A-s1` | 3 | 23.4 | 24,722 | 5,624 | 754 | 0.0996 | 0.0361 | 3e-05 | 7.28 |
+| `A-s1` | 4 | 20.0 | 23,212 | 6,807 | 959 | 0.1044 | 0.0289 | 3e-05 | 6.44 |
+| `A-s1` | 5 | 41.7 | 38,920 | 8,748 | 727 | 0.0620 | 0.0252 | 3e-05 | 8.64 |
+| `A-s2` | 0 | 27.8 | 27,894 | 6,199 | 726 | 0.1124 | 0.0453 | 1.5e-05 | 7.98 |
+| `A-s2` | 1 | 20.5 | 22,304 | 5,664 | 847 | 0.1233 | 0.0448 | 3e-05 | 6.78 |
+| `A-s2` | 2 | 33.7 | 33,848 | 9,407 | 841 | 0.1338 | 0.0297 | 3e-05 | 9.02 |
+| `A-s2` | 3 | 21.3 | 23,260 | 6,725 | 951 | 0.1378 | 0.0396 | 3e-05 | 5.62 |
+| `A-s2` | 4 | 28.5 | 30,558 | 7,442 | 746 | 0.1041 | 0.0360 | 3e-05 | 7.50 |
+| `A-s2` | 5 | 28.1 | 29,472 | 9,236 | 880 | 0.0663 | 0.0264 | 3e-05 | 6.75 |
+| `B-s0-lr1e-04` | 0 | 23.1 | 25,082 | 6,733 | 825 | 0.0428 | 0.0310 | 5e-05 | 8.24 |
+| `B-s0-lr1e-04` | 1 | 30.8 | 30,884 | 7,929 | 717 | 0.0443 | 0.0271 | 0.0001 | 9.47 |
+| `B-s0-lr1e-05` | 0 | 23.3 | 25,082 | 6,733 | 820 | 0.0428 | 0.0310 | 5e-06 | 8.24 |
+| `B-s0-lr1e-05` | 1 | 30.7 | 30,884 | 7,929 | 720 | 0.0448 | 0.0286 | 1e-05 | 9.47 |
+| `B-s0-lr3e-05` | 0 | 23.2 | 25,082 | 6,733 | 822 | 0.0428 | 0.0310 | 1.5e-05 | 8.24 |
+| `B-s0-lr3e-05` | 1 | 30.8 | 30,884 | 7,929 | 718 | 0.0448 | 0.0284 | 3e-05 | 9.47 |
+| `B-s0` | 2 | 20.7 | 22,356 | 5,688 | 804 | 0.0263 | 0.0291 | 1e-05 | 6.90 |
+| `B-s0` | 3 | 24.0 | 24,826 | 6,824 | 796 | 0.0259 | 0.0331 | 1e-05 | 6.16 |
+| `B-s0` | 4 | 30.2 | 31,620 | 8,990 | 829 | 0.0217 | 0.0262 | 1e-05 | 8.52 |
+| `B-s0` | 5 | 23.4 | 25,108 | 6,493 | 851 | 0.0434 | 0.0358 | 1e-05 | 5.49 |
+| `B-s1` | 0 | 35.3 | 35,254 | 8,876 | 735 | 0.0455 | 0.0246 | 5e-06 | 8.13 |
+| `B-s1` | 1 | 30.3 | 32,452 | 8,426 | 796 | 0.0293 | 0.0287 | 1e-05 | 8.55 |
+| `B-s1` | 2 | 27.5 | 28,876 | 7,200 | 783 | 0.0578 | 0.0270 | 1e-05 | 8.07 |
+| `B-s1` | 3 | 22.3 | 24,766 | 5,631 | 794 | 0.0613 | 0.0328 | 1e-05 | 7.28 |
+| `B-s1` | 4 | 20.0 | 23,124 | 6,808 | 961 | 0.0260 | 0.0277 | 1e-05 | 6.30 |
+| `B-s1` | 5 | 40.9 | 39,092 | 8,848 | 745 | 0.0270 | 0.0205 | 1e-05 | 8.91 |
+| `B-s2` | 0 | 27.9 | 27,894 | 6,637 | 740 | 0.0414 | 0.0332 | 5e-06 | 7.96 |
+| `B-s2` | 1 | 20.2 | 22,134 | 5,612 | 856 | 0.0543 | 0.0346 | 1e-05 | 6.74 |
+| `B-s2` | 2 | 32.5 | 33,490 | 9,299 | 868 | 0.0460 | 0.0209 | 1e-05 | 9.15 |
+| `B-s2` | 3 | 20.9 | 23,000 | 6,200 | 943 | 0.0788 | 0.0326 | 1e-05 | 5.60 |
+| `B-s2` | 4 | 28.6 | 30,620 | 7,127 | 732 | 0.0344 | 0.0325 | 1e-05 | 7.54 |
+| `B-s2` | 5 | 27.9 | 29,306 | 9,318 | 889 | 0.0267 | 0.0253 | 1e-05 | 6.77 |
+
+Steps 0 and 1 of `A-s0` and `B-s0` are the steps of their trials and are not repeated.
+
+## 11. Raw files
+
+These folders are on the computer that ran the test, and git ignores them.
+
+| Folder | Content |
 |---|---|
-| GPU quota | 1 in total. T4 and L4: 1 each in `us-central1`, `us-east1`, `us-east4`, `us-west1` |
-| T4 stock, evening of 2026-12-19 (US time) | Found in 1 of 17 US zones (`us-west3-b`) |
-| Restarts after a stop | 2 of 2 got the T4 back. Both came within three minutes of the stop |
-| First install of the environment | About 2 minutes |
-| Disk in use, with the model and the environment | 30 GB of 97 GB |
-| Machine time for the whole test | About 1.7 hours, about $1 at list prices |
+| `data/gcp-pull/` | Decisions, step metrics, validation records, environments, adapters and logs of the test run. Commit `51cc292` (a local test branch), table `42595589…` |
+| `data/training/<family>/examples/` | The real example tables: `0ea10960…` (DeepSeek), `86a88342…` (Qwen) |
+| `data/training/logs/` | The executed `00` and `01` notebooks |
 
-- **Public IP addresses are forbidden** by the organization's policy. The machine downloads through a NAT gateway, and ssh goes through Google's IAP tunnel.
-- **A stopped machine gives its T4 back.** A start after days, not minutes, was not tested and may fail.
-
-## 7. This computer
-
-- Building the DeepSeek table takes about 25 minutes, and the Qwen table about 12 minutes.
-- Build them one after the other. With both at once, the 14.8 GB of memory ran low and the builds were stopped.
-
-## 8. Not tested
-
-- Scoring (`03_score`). Its four settings are still open.
-- The Qwen family on a GPU. The design's L4 estimate (9,000 examples per hour) rests on the same example length as the T4 estimate, so it may also be too high. Its smoke test must confirm it.
-- A long fp16 run, and 32 or more hours without a break.
-- `gcp.sh delete`, and the L4 machine on GCP.
-
-## 9. Decisions needed before training
-
-1. **The stop rule:** change arm B's label rule, change the limit, or stop here (section 5).
-2. **The GPU budget for DeepSeek:** keep 32 hours and accept 0.67 passes, or pay for more (section 3.3).
-3. **Length sorting inside a step:** adopt it or not. It must be decided before the search, because all runs of a family need the same code (section 3.3).
-
-## 10. Where the raw results are
-
-These folders are on the computer that ran the test and are not in git:
-
-- `data/gcp-pull/`: the decisions, step metrics, validation records, environments, adapters and logs of the test run. The test table has `table_sha256` `42595589…`, and the finished runs used commit `51cc292`, a local test branch that differed from `feat/fine-tuning` only in the values of section 2 and the microbatch.
-- `data/training/<family>/examples/`: the real tables. `table_sha256` is `0ea10960…` for DeepSeek and `86a88342…` for Qwen.
-- `data/training/logs/01-<family>.ipynb`: the executed label checks.
-
-The step metrics of the refused attempt with a microbatch of 4 were overwritten by the second attempt. Only its peak memory is kept, in the log.
+The step metrics of the attempt with a microbatch of 4 were overwritten by the next attempt. Its peak memory is in the log.
