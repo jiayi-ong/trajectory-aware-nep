@@ -83,7 +83,7 @@ def relink(text: str, document: str, copied: set[str]) -> str:
     return CODE_OR_LINK.sub(correct, text)
 
 
-def copy_documents(live: Path, run_folder: Path, names: list[str]) -> None:
+def copy_documents(live: Path, run_folder: Path, names: list[str], skip: frozenset[str] | set[str] = frozenset()) -> None:
     """Copies files and folders of `data_engineering/` into a run's folder, with corrected links.
 
     Links are corrected in Markdown files and in the Markdown cells of notebooks. Everything else is copied as is.
@@ -92,6 +92,7 @@ def copy_documents(live: Path, run_folder: Path, names: list[str]) -> None:
         live: The `data_engineering/` folder.
         run_folder: The run's folder. It may exist, because the run note is written there first.
         names: The files and folders to copy.
+        skip: Single files inside those folders to leave out, by their path inside `data_engineering/`.
 
     Raises:
         FileExistsError: If the run folder already holds one of them.
@@ -104,6 +105,8 @@ def copy_documents(live: Path, run_folder: Path, names: list[str]) -> None:
         root = live / name
         for source in [root] if root.is_file() else sorted(path for path in root.rglob("*") if path.is_file()):
             document = source.relative_to(live).as_posix()
+            if document in skip:
+                continue
             target = run_folder / document
             target.parent.mkdir(parents=True, exist_ok=True)
             if source.suffix == ".md":

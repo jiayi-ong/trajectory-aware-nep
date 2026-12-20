@@ -102,3 +102,11 @@ def test_documents_of_a_saved_run_are_never_overwritten(tmp_path: Path):
     with pytest.raises(FileExistsError):
         copy_documents(live, saved, ["protocol.md"])
     assert (saved / "protocol.md").read_text(encoding="utf-8") == "saved"
+
+
+def test_a_skipped_document_is_not_copied(tmp_path: Path):
+    live, saved = tmp_path / "live", tmp_path / "live" / "runs" / "r1"
+    _write(live / "results" / "kept.csv", "a")
+    _write(live / "results" / "skipped.csv", "a")
+    copy_documents(live, saved, ["results"], skip={"results/skipped.csv"})
+    assert [p.name for p in (saved / "results").iterdir()] == ["kept.csv"]
