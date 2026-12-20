@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Human check</title>
+<style>
+:root { color-scheme: light dark; --bg:#f6f7f9; --card:#fff; --text:#1b1f24; --muted:#59636e; --line:#d5dae0;
+  --accent:#0b5cad; --accent-bg:#e4f0fc; --add:#dff5e3; --del:#fde4e3; --add-mark:#1a7f37; --del-mark:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171b; --card:#1c2126; --text:#e6e9ed; --muted:#a0aab5; --line:#39424c;
+  --accent:#7db8f5; --accent-bg:#1d3550; --add:#173a22; --del:#4a1f1f; --add-mark:#6fdc8c; --del-mark:#ff9b94; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+button, select, input { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+kbd { font: 12px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
+header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 16px; background: var(--card); }
+header { border-bottom: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); }
+#dots { display: flex; flex-wrap: wrap; gap: 5px; }
+#dots button { width: 28px; height: 28px; padding: 0; font-size: 12px; }
+#dots .done { background: var(--accent-bg); border-color: var(--accent); }
+#dots .now { outline: 2px solid var(--accent); }
+#saved { margin-left: auto; color: var(--muted); font-size: 13px; }
+#layout { flex: 1; min-height: 0; display: flex; }
+#steps { width: 215px; flex: none; overflow: auto; padding: 10px; border-right: 1px solid var(--line); }
+#steps h2 { font-size: 13px; margin: 2px 4px 2px; }
+#steps p { font-size: 12px; margin: 0 4px 8px; color: var(--muted); }
+#steps button { display: block; width: 100%; text-align: left; margin-bottom: 4px; padding: 4px 8px; background: transparent; }
+#steps button small { display: block; color: var(--muted); }
+#steps button.rated { border: 2px solid var(--accent); font-weight: 600; }
+#steps button.open { background: var(--accent-bg); }
+main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+#badge { font-weight: 600; }
+#badge.rated { color: var(--accent); }
+#compare { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+#code { flex: 1; overflow: auto; padding: 8px 0; background: var(--card); }
+#code table { border-collapse: collapse; width: 100%; font: 13px/1.45 ui-monospace, Consolas, monospace; }
+#code td { padding: 0 8px; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+#code td.n { width: 1%; min-width: 44px; text-align: right; color: var(--muted); user-select: none; white-space: nowrap; }
+#code td.m { width: 1%; user-select: none; font-weight: 700; }
+#code tr.add { background: var(--add); } #code tr.add .m { color: var(--add-mark); }
+#code tr.del { background: var(--del); } #code tr.del .m { color: var(--del-mark); }
+#code tr.fold button { width: 100%; text-align: left; border: 0; border-radius: 0; background: var(--bg); color: var(--muted); }
+#code .empty { padding: 20px; color: var(--muted); }
+#question { font-weight: 600; width: 100%; }
+.answer { font-size: 16px; padding: 10px 18px; }
+.answer[aria-pressed="true"], .conf[aria-pressed="true"] { background: var(--accent-bg); border: 2px solid var(--accent); font-weight: 600; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.group > span { color: var(--muted); font-size: 13px; }
+#note { width: 210px; }
+#nav { margin-left: auto; }
+.primary { background: var(--accent); color: var(--card); border-color: var(--accent); font-weight: 600; }
+dialog { width: min(760px, 92vw); max-height: 88vh; overflow: auto; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 26px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h1 { font-size: 21px; margin: 0 0 8px; }
+dialog h2 { font-size: 16px; margin: 18px 0 4px; }
+dialog pre { white-space: pre-wrap; font: 13px/1.45 ui-monospace, Consolas, monospace; margin: 6px 0; }
+dialog details { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 10px; }
+dialog summary { cursor: pointer; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <strong id="rowLabel"></strong>
+  <div id="dots" aria-label="Rows"></div>
+  <span id="saved" role="status"></span>
+  <button id="guideBtn" type="button">Guide <kbd>G</kbd></button>
+</header>
+<div id="layout">
+  <nav id="steps" aria-label="Code history"></nav>
+  <main>
+    <div id="viewbar">
+      <span id="badge"></span>
+      <button id="backToRated" type="button">Back to the change to rate <kbd>R</kbd></button>
+      <button id="fullToggle" type="button" aria-pressed="false">Show all lines <kbd>F</kbd></button>
+      <div id="compare">Compare any two:
+        <select id="fromSel" aria-label="Compare from"></select> → <select id="toSel" aria-label="Compare to"></select>
+      </div>
+    </div>
+    <div id="code" tabindex="0" aria-label="Code changes"></div>
+  </main>
+</div>
+<footer>
+  <div id="question"></div>
+  <button class="answer" id="ansN" type="button">No, same activity <kbd>N</kbd></button>
+  <button class="answer" id="ansY" type="button">Yes, new activity <kbd>Y</kbd></button>
+  <div class="group"><span>Optional confidence:</span>
+    <button class="conf" data-c="1" type="button">1 guess</button>
+    <button class="conf" data-c="2" type="button">2 fairly sure</button>
+    <button class="conf" data-c="3" type="button">3 certain</button>
+  </div>
+  <input id="note" type="text" maxlength="300" placeholder="Optional note" aria-label="Optional note">
+  <div class="group" id="nav">
+    <button id="prevBtn" type="button">Back <kbd>B</kbd></button>
+    <button id="nextBtn" class="primary" type="button">Next (Enter)</button>
+  </div>
+</footer>
+
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h1 id="guideTitle"></h1>
+  <p>For each change, decide whether <strong>a new coding activity starts</strong>.</p>
+  <ol>
+    <li>Read the highlighted change.</li>
+    <li>Use <kbd>←</kbd> and <kbd>→</kbd> to go through the rest of the history. Check later changes too, because they may undo this one.</li>
+    <li>Press <kbd>Y</kbd> or <kbd>N</kbd>, then <kbd>Enter</kbd>. Confidence and notes are optional.</li>
+  </ol>
+  <p><strong>Use the guide, not what you think the segmentation rules would do.</strong> If you can't tell, choose the more likely answer. Please don't open any AI answers until you finish.</p>
+  <p>Only Y or N is required here, and you don't need a spreadsheet. The history in this page replaces <code>review.html</code>.</p>
+  <div id="rulesShort"></div>
+  <details><summary>Read the full labeling guide</summary><div id="rulesFull"></div></details>
+  <div class="row"><button id="guideClose" class="primary" type="button" autofocus></button></div>
+</dialog>
+
+<dialog id="finish" aria-labelledby="finishTitle">
+  <h1 id="finishTitle"></h1>
+  <p id="finishText"></p>
+  <div class="row" id="missing"></div>
+  <div class="row">
+    <button id="download" class="primary" type="button">Download my answers</button>
+    <button id="copy" type="button">Download didn't work? Show answers to copy</button>
+    <button id="finishClose" type="button">Back to the rows</button>
+  </div>
+  <p id="finishMsg" role="status"></p>
+  <pre id="copyBox" tabindex="0" hidden></pre>
+</dialog>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const KEY = "decode-human-check-" + D.build;
+const CONTEXT = 4;
+let state = { row: 0, answers: {}, seen: {}, started: false };
+let storageOk = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+  if (saved && saved.answers) state = Object.assign(state, saved);
+} catch (e) { storageOk = false; }
+if (!(state.row >= 0 && state.row < D.items.length)) state.row = 0;
+let view = { from: null, to: 0 };
+let showAll = false;
+
+const item = () => D.items[state.row];
+const snaps = () => D.trajs[item().t].snaps;
+const answer = id => state.answers[id] || { boundary: null, confidence: null, note: "" };
+const isAnswered = it => ["Y", "N"].includes(answer(it.id).boundary);
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; } catch (e) { storageOk = false; }
+  $("saved").textContent = storageOk ? "Saved automatically" : "Autosave isn't working. Keep this page open until you download your answers.";
+}
+function setAnswer(change) {
+  state.answers[item().id] = Object.assign({}, answer(item().id), change);
+  save();
+  renderAnswer();
+}
+
+// ---- line diff (longest common subsequence) ----
+const toLines = s => s.split(/\r?\n/);
+function diffLines(A, B) {
+  let p = 0, ea = A.length, eb = B.length;
+  while (p < ea && p < eb && A[p] === B[p]) p++;
+  while (ea > p && eb > p && A[ea - 1] === B[eb - 1]) { ea--; eb--; }
+  const n = ea - p, m = eb - p, W = m + 1;
+  const L = new Uint32Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      L[i * W + j] = A[p + i] === B[p + j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+  const out = [];
+  for (let k = 0; k < p; k++) out.push([" ", k, k]);
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[p + i] === B[p + j]) { out.push([" ", p + i, p + j]); i++; j++; }
+    else if (i < n && (j === m || L[(i + 1) * W + j] >= L[i * W + j + 1])) { out.push(["-", p + i, null]); i++; }
+    else { out.push(["+", null, p + j]); j++; }
+  }
+  for (let k = 0; k < A.length - ea; k++) out.push([" ", ea + k, eb + k]);
+  return out;
+}
+
+function fmtGap(sec) {
+  if (sec < 60) return Math.round(sec) + " sec later";
+  if (sec < 3600) return Math.round(sec / 60) + " min later";
+  if (sec < 86400) return (sec / 3600).toFixed(1) + " hours later";
+  return (sec / 86400).toFixed(1) + " days later";
+}
+
+// ---- views ----
+function openStep(to) { openView(to === 0 ? null : to - 1, to); }
+function openRated() { openView(item().from, item().to); }
+function openView(from, to) {
+  view = { from, to };
+  showAll = false;
+  if (to === 0 ? from === null : from === to - 1) {
+    const t = item().t;
+    const seen = new Set(state.seen[t] || []);
+    seen.add(to);
+    state.seen[t] = [...seen];
+    save();
+  }
+  renderView();
+}
+
+function lineRow(kind, a, b, text) {
+  const tr = el("tr", kind === "+" ? "add" : kind === "-" ? "del" : "");
+  tr.append(el("td", "n", a === null ? "" : String(a + 1)), el("td", "n", b === null ? "" : String(b + 1)),
+            el("td", "m", kind === " " ? "" : kind), el("td", "", text));
+  return tr;
+}
+
+function renderCode() {
+  const box = $("code");
+  box.replaceChildren();
+  box.scrollTop = 0;
+  const S = snaps(), cur = S[view.to];
+  const textOf = s => (s.empty ? "" : s.code);
+  if (view.from === null) {
+    if (cur.empty) { box.append(el("p", "empty", "This snapshot is empty.")); return; }
+    const table = el("table");
+    toLines(cur.code).forEach((line, k) => table.append(lineRow(" ", null, k, line)));
+    box.append(table);
+    return;
+  }
+  const prev = S[view.from];
+  if (prev.empty || cur.empty)
+    box.append(el("p", "empty", `Snapshot ${prev.empty ? view.from : view.to} is empty.` + (prev.empty && cur.empty ? " So is the other one." : "")));
+  const a = textOf(prev), b = textOf(cur);
+  if (a === b) {
+    box.append(el("p", "empty", "These two snapshots are identical."));
+    if (!showAll) return;
+  }
+  const A = prev.empty ? [] : toLines(a), B = cur.empty ? [] : toLines(b);
+  const ops = diffLines(A, B);
+  const textAt = o => (o[0] === "-" ? A[o[1]] : B[o[2]]);
+  if (a !== b && ops.every(o => o[0] === " ")) box.append(el("p", "empty", "Only the line endings changed."));
+  const keep = new Uint8Array(ops.length);
+  ops.forEach((o, k) => {
+    if (o[0] !== " ") for (let q = Math.max(0, k - CONTEXT); q <= Math.min(ops.length - 1, k + CONTEXT); q++) keep[q] = 1;
+  });
+  const table = el("table");
+  for (let k = 0; k < ops.length;) {
+    if (showAll || keep[k]) { table.append(lineRow(...ops[k], textAt(ops[k]))); k++; continue; }
+    let end = k;
+    while (end < ops.length && !keep[end]) end++;
+    const hidden = ops.slice(k, end);
+    const tr = el("tr", "fold"), td = el("td");
+    td.colSpan = 4;
+    const btn = el("button", "", `Show ${hidden.length} unchanged line${hidden.length === 1 ? "" : "s"}`);
+    btn.type = "button";
+    btn.addEventListener("click", () => tr.replaceWith(...hidden.map(o => lineRow(...o, textAt(o)))));
+    td.append(btn);
+    tr.append(td);
+    table.append(tr);
+    k = end;
+  }
+  box.append(table);
+}
+
+function renderView() {
+  const S = snaps(), it = item();
+  const isRated = view.from === it.from && view.to === it.to;
+  const badge = $("badge");
+  badge.className = isRated ? "rated" : "";
+  badge.textContent = isRated ? `Change to rate: ${it.from} → ${it.to}`
+    : view.from === null ? `Full code: snapshot ${view.to}`
+    : view.from === view.to - 1 ? `Looking at: ${view.from} → ${view.to} (${view.to <= it.from ? "before" : "after"} the change to rate)`
+    : `Comparing: ${view.from} → ${view.to}`;
+  $("backToRated").hidden = isRated;
+  $("fullToggle").hidden = view.from === null;
+  $("fullToggle").setAttribute("aria-pressed", String(showAll));
+  $("fullToggle").firstChild.textContent = showAll ? "Show changes only " : "Show all lines ";
+  $("fromSel").value = view.from === null ? "none" : String(view.from);
+  $("toSel").value = String(view.to);
+
+  const seen = new Set(state.seen[it.t] || []);
+  const nav = $("steps");
+  const oldScroll = nav.scrollTop;
+  nav.replaceChildren(el("h2", "", "Full history"),
+                      el("p", "", `Viewed ${[...seen].filter(k => k < S.length).length} of ${S.length}`));
+  S.forEach((s, k) => {
+    const rated = k === it.to;
+    const open = view.to === k && (k === 0 ? view.from === null : view.from === k - 1);
+    const b = el("button", (rated ? "rated " : "") + (open ? "open" : ""), (seen.has(k) ? "✓ " : "") + (k === 0 ? "Start (snapshot 0)" : `${k - 1} → ${k}`));
+    b.type = "button";
+    if (open) b.setAttribute("aria-current", "true");
+    b.append(el("small", "", (rated ? "Rate this one · " : "") + (k === 0 ? "full code" : fmtGap(s.ts - S[k - 1].ts))));
+    b.addEventListener("click", () => openStep(k));
+    nav.append(b);
+  });
+  nav.scrollTop = oldScroll;
+  const openBtn = nav.querySelector(".open");
+  if (openBtn) openBtn.scrollIntoView({ block: "nearest" });
+  renderCode();
+}
+
+function renderAnswer() {
+  const it = item(), a = answer(it.id);
+  $("ansY").setAttribute("aria-pressed", String(a.boundary === "Y"));
+  $("ansN").setAttribute("aria-pressed", String(a.boundary === "N"));
+  document.querySelectorAll(".conf").forEach(b => b.setAttribute("aria-pressed", String(a.confidence === Number(b.dataset.c))));
+  if (document.activeElement !== $("note")) $("note").value = a.note;
+  $("rowLabel").textContent = `Row ${state.row + 1} of ${D.items.length}`;
+  $("question").textContent = `Does a new coding activity start at snapshot ${it.to}?`;
+  $("prevBtn").disabled = state.row === 0;
+  $("nextBtn").textContent = state.row === D.items.length - 1 ? "Finish (Enter)" : "Next (Enter)";
+  const dots = $("dots");
+  dots.replaceChildren();
+  D.items.forEach((x, k) => {
+    const b = el("button", (isAnswered(x) ? "done " : "") + (k === state.row ? "now" : ""), String(k + 1));
+    b.type = "button";
+    b.setAttribute("aria-label", `Row ${k + 1}, ${isAnswered(x) ? "answered" : "not answered"}`);
+    b.addEventListener("click", () => goTo(k));
+    dots.append(b);
+  });
+}
+
+function goTo(k) {
+  $("note").blur();
+  state.row = k;
+  save();
+  for (const [id, first] of [["fromSel", true], ["toSel", false]]) {
+    const sel = $(id);
+    sel.replaceChildren();
+    if (first) { const o = el("option", "", "(full code)"); o.value = "none"; sel.append(o); }
+    snaps().forEach((_, n) => { const o = el("option", "", String(n)); o.value = String(n); sel.append(o); });
+  }
+  $("steps").scrollTop = 0;
+  renderAnswer();
+  openRated();
+}
+function next() { if (state.row < D.items.length - 1) goTo(state.row + 1); else openFinish(); }
+function prev() { if (state.row > 0) goTo(state.row - 1); }
+
+// ---- guide (shown word for word) ----
+function inline(parent, text) {
+  // The bold pattern allows italics inside it: **a *b* c**
+  text.split(/(\*\*(?:[^*]|\*(?!\*))+\*\*|\*[^*]+\*|`[^`]+`)/).forEach(part => {
+    if (/^\*\*.+\*\*$/.test(part)) inline(parent.appendChild(el("strong")), part.slice(2, -2));
+    else if (/^\*.+\*$/.test(part)) parent.append(el("em", "", part.slice(1, -1)));
+    else if (/^`.+`$/.test(part)) parent.append(el("code", "", part.slice(1, -1)));
+    else if (part) parent.append(part);
+  });
+}
+function renderGuide(box, lines) {
+  let list = null, table = null;
+  for (const line of lines) {
+    if (!line.startsWith("- ")) list = null;
+    if (!line.startsWith("|")) table = null;
+    if (line.startsWith("- ")) {
+      if (!list) { list = el("ul"); box.append(list); }
+      inline(list.appendChild(el("li")), line.slice(2));
+    } else if (line.startsWith("|")) {
+      if (!table) { table = el("pre", "", ""); box.append(table); }
+      table.textContent += line + "\n";
+    } else if (/^#+ /.test(line)) box.append(el("h2", "", line.replace(/^#+ /, "")));
+    else if (line.trim()) inline(box.appendChild(el("p")), line);
+  }
+}
+function openGuide() {
+  $("guideTitle").textContent = state.started ? "Guide" : `Quick human check: ${D.items.length} changes`;
+  $("guideClose").textContent = state.started ? "Back to the rows" : "Start";
+  $("guide").showModal();
+  $("guide").scrollTop = 0;
+}
+$("guide").addEventListener("close", () => { state.started = true; save(); });
+
+// ---- finish ----
+function exportText() {
+  return JSON.stringify({
+    file: "human_check_answers", build: D.build, reviewer: D.reviewer, exported_at: new Date().toISOString(),
+    answers: D.items.map(it => {
+      const a = answer(it.id);
+      return { transition_id: it.id, boundary: a.boundary, confidence: a.confidence, note: a.note.trim() };
+    })
+  }, null, 2);
+}
+function openFinish() {
+  const missing = D.items.map((it, k) => [it, k]).filter(([it]) => !isAnswered(it));
+  const done = missing.length === 0;
+  $("finishTitle").textContent = done ? "All done!" : `${missing.length} left to answer`;
+  $("finishText").textContent = done ? "Download your answers, then tell Claude “check done”. You can still go back and change any answer first."
+    : "Choose a row to answer it:";
+  $("missing").replaceChildren(...missing.map(([, k]) => {
+    const b = el("button", "", `Row ${k + 1}`);
+    b.type = "button";
+    b.addEventListener("click", () => { $("finish").close(); goTo(k); });
+    return b;
+  }));
+  $("download").disabled = $("copy").disabled = !done;
+  $("copyBox").hidden = true;
+  $("finishMsg").textContent = "";
+  $("finish").showModal();
+}
+$("download").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([exportText()], { type: "application/json" }));
+  const a = el("a");
+  a.href = url;
+  a.download = "human_check_answers.json";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $("finishMsg").textContent = "Check your Downloads folder for human_check_answers.json, then tell Claude “check done”.";
+});
+$("copy").addEventListener("click", () => {
+  $("copyBox").textContent = exportText();
+  $("copyBox").hidden = false;
+  getSelection().selectAllChildren($("copyBox"));
+  $("finishMsg").textContent = "Your answers are selected below. Press Ctrl+C, then paste them into your chat with Claude.";
+});
+
+// ---- controls ----
+$("ansY").addEventListener("click", () => setAnswer({ boundary: "Y" }));
+$("ansN").addEventListener("click", () => setAnswer({ boundary: "N" }));
+const setConf = c => setAnswer({ confidence: answer(item().id).confidence === c ? null : c });
+document.querySelectorAll(".conf").forEach(b => b.addEventListener("click", () => setConf(Number(b.dataset.c))));
+$("note").addEventListener("input", () => setAnswer({ note: $("note").value }));
+$("prevBtn").addEventListener("click", prev);
+$("nextBtn").addEventListener("click", next);
+$("backToRated").addEventListener("click", openRated);
+const toggleAll = () => { if (view.from !== null) { showAll = !showAll; renderView(); } };
+$("fullToggle").addEventListener("click", toggleAll);
+const onCompare = () => {
+  const f = $("fromSel").value;
+  openView(f === "none" ? null : Number(f), Number($("toSel").value));
+};
+$("fromSel").addEventListener("change", onCompare);
+$("toSel").addEventListener("change", onCompare);
+$("guideBtn").addEventListener("click", openGuide);
+$("guideClose").addEventListener("click", () => $("guide").close());
+$("finishClose").addEventListener("click", () => $("finish").close());
+// After a mouse click, release focus so the keyboard shortcuts keep working
+document.addEventListener("click", e => {
+  const c = e.target.closest("button");
+  if (c && e.detail > 0 && !c.closest("dialog")) c.blur();
+});
+document.addEventListener("change", e => { if (e.target.tagName === "SELECT") e.target.blur(); });
+
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $("guide").open || $("finish").open) return;
+  const tag = e.target.tagName;
+  if (tag === "INPUT") {
+    if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.target.blur(); }
+    return;
+  }
+  if (tag === "SELECT" || (tag === "BUTTON" && (e.key === "Enter" || e.key === " "))) return;
+  const actions = {
+    y: () => setAnswer({ boundary: "Y" }),
+    n: () => setAnswer({ boundary: "N" }),
+    1: () => setConf(1), 2: () => setConf(2), 3: () => setConf(3),
+    enter: next, b: prev, r: openRated, f: toggleAll, g: openGuide,
+    arrowleft: () => { if (view.to > 0) openStep(view.to - 1); },
+    arrowright: () => { if (view.to < snaps().length - 1) openStep(view.to + 1); }
+  };
+  const k = e.key.toLowerCase();
+  const act = actions[k];
+  if (!act) return;
+  e.preventDefault();
+  if (e.repeat && !k.startsWith("arrow")) return;
+  act();
+});
+
+const guideLines = D.guide.split(/\r?\n/);
+const from = guideLines.findIndex(l => l.startsWith("## When to mark a boundary"));
+const to = guideLines.findIndex(l => l.startsWith("Budget:"));
+renderGuide($("rulesShort"), guideLines.slice(from, to < 0 ? undefined : to));
+renderGuide($("rulesFull"), guideLines);
+window.HumanCheck = { diffLines, toLines };
+goTo(state.row);
+if (!state.started) openGuide();
+})();
+</script>
+</body>
+</html>
