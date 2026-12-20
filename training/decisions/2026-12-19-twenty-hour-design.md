@@ -53,7 +53,7 @@ Four options were compared on 3,000 Qwen training anchors, drawn at random with 
 
 **What this costs:**
 - The choice of training anchors uses `y_2`. This is the same for both arms, so it is not a difference between them.
-- Neither arm sees an anchor whose whole next edit is undone or revised. The training anchors have larger edits than the average anchor.
+- Neither arm sees an anchor whose whole next edit is undone or revised. The training anchors have more edit blocks than the average anchor that fits the budgets: 2.6 against 1.9 (DeepSeek) and 2.8 against 2.0 (Qwen).
 - Test anchors are **not** filtered this way. The training and test populations therefore differ.
 - The unchanged-file share is now 0 by construction, so passing that condition of the stop rule is no evidence. The share of differing labels is the number to read.
 
