@@ -2,6 +2,8 @@
 
 Status: draft for review, 2026-12-11. This file is the single source of truth for the 20 candidate metrics assessed in `metric-assessment/`. The code in `src/nep_eval/metrics/` and `src/nep_eval/retention.py` implements these definitions. Each docstring there points back to a section of this file.
 
+The first report uses a subset of these metrics, with stable F1 at k = 4: see [`metric-assessment/decisions/2026-12-20-report-metric-set.md`](../metric-assessment/decisions/2026-12-20-report-metric-set.md).
+
 The first ten metrics (M1–M10) come from `docs/project-context.md`, section "Evaluation metrics". The other ten (A1–A10) come from the internal metric explorer (`data/nep-metric-explorer.html`, not tracked in git). The explorer works on discrete, hand-labelled edit sites. This file restates every metric on real file text, using the line diff, matching and retention rules below. Where a restatement departs from its source, the entry says so.
 
 These are offline measurements of text agreement with observed developer states. They do not measure functional correctness, developer intent or time saved (`docs/nep-evaluation.md`, section 1).
