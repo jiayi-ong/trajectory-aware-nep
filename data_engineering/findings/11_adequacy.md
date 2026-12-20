@@ -1,11 +1,11 @@
 # 11 · Adequacy: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/11_adequacy.ipynb`](../notebooks/11_adequacy.ipynb). Tables:
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/11_adequacy.ipynb`](../notebooks/11_adequacy.ipynb). Tables:
 `results/11_adequacy_*.csv`. Code: `src/nep_data/precision.py` (`effective_sample_size`, `icc_anova`), tested in
 `tests/unit/test_data_precision.py`. Rule: [`protocol.md`](../protocol.md) DR-11.
 
-**Status.** The split and target-size results do not depend on the cut labels. The stratum cells do, and they are
-provisional (pilot labels `run_0007`).
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). The split and target-size results do not depend on the labels.
+The stratum cells do.
 
 ## 1. Question
 
@@ -79,7 +79,10 @@ At ρ = 0.5, the test half-width would be 0.074.
    - The weakest cells are large edits. They are thin in developers, and they lose most of their follow-up to
      `uncertain` continuity (notebook 10).
    Confidence high.
-3. **The work weight costs precision where most anchors are.** It concentrates weight on fewer, larger edits.
+3. **The gate is about one proportion on its own.** Two models scored on the same anchors are compared in pairs, which
+   is usually more precise. The paired test decides such a comparison, not this gate. Confidence medium: the pairing
+   gain has not been measured here.
+4. **The work weight costs precision where most anchors are.** It concentrates weight on fewer, larger edits.
    Confidence high.
 
 ## 5. Implications
@@ -92,5 +95,5 @@ At ρ = 0.5, the test half-width would be 0.074.
    Until then it is a train/validation diagnostic.
 3. **Re-estimate ρ from the evaluation's own per-anchor scores** once the first model is scored on validation. If it
    exceeds about 0.5, the split-level gate should be re-checked.
-4. **When the production labels change the typology (09), re-run 10 and 11.** The stratum cells will be recomputed
-   under the same gate.
+4. **Better labels would not fix the thin cells.** They would redraw the types, but test keeps its 112 developers.
+   Plan the main claims at split level.

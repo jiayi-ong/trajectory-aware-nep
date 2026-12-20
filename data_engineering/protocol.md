@@ -80,6 +80,7 @@ tracking the relevant edit. Observed losses stay losses, and unsupported outcome
 **V · Version.**
 - Every anchor and the export manifest carry `construction_version = "de-v2.0"`, together with the provenance hashes
   of the upstream tables.
+- A change of rule gives a new construction version. A change of labels gives a new run of the same version (§4).
 
 **Construction audit** (doc §12, "Validate the constructed data").
 - At every transformation (notebooks 04, 06, 10 and 12), a table compares before and after on:
@@ -189,7 +190,7 @@ when it fails. The settings are those of each notebook's `parameters` cell.
   - **The c/L premise fails.** Rework rises again past L = 8, paired by developer (Δ(8) = −0.025, Δ(16) = −0.048).
     The fit r∞ + c/L has c = −0.017, and its residuals fall, then rise. r(L) lies between 0.48 and 0.66 at every L.
   - **By block** (`nep_data.edits.blocks_touched`), the next step changes again about half of a step's blocks at
-    every L from 1 to 32 (0.50 to 0.58, pooled). The share of steps with every block touched falls from 0.46 at
+    every L from 1 to 32 (0.50 to 0.58, pooled). The share of steps with every block touched falls from 0.45 at
     L = 1 to 0.35 at L = 4 and 0.22 at L = 32, because larger steps hold more blocks. This view approximates a label
     that keeps only blocks kept exactly; it is not the training design's rule.
   - **Reading** (an interpretation, not tested): the next step changes half or more of what a step wrote, whatever
@@ -381,10 +382,24 @@ when it fails. The settings are those of each notebook's `parameters` cell.
   - `select_split(..., "developer_disjoint")` passes;
   - `build_schedule` yields exactly the manifest's anchors.
 
-## 4. Re-running with new labels
+## 4. Re-running with new labels, and saving a run
 
 | Change | Re-run |
 |---|---|
 | New label runs | Set `LABEL_RUNS` in notebook 06, which owns the setting (07 reads it from 06's provenance). All its runs share one prompt, so a revised prompt replaces the pilot run. Set `REPEAT_RUNS` (07) to repeats under the same prompt, or none. Then re-run 06 → 12. |
 | A new reserved set | It would move developers across the frozen test split, so 07 asserts against it. Re-drawing the split is then a new protocol version. |
 | A new rule | Record it here as a new decision version, and note in the findings that it was set after its data was seen. |
+
+**A run is one pass of the suite with one set of labels.** Its ID is `<construction version>-labels-<label runs>`, such
+as `de-v2.0-labels-run_0007`. Notebook 13 saves a finished run in four places, all under that ID. The next run
+overwrites none of them:
+- **documents:** `data_engineering/runs/<run ID>/`, with the notebooks as run, the findings, results, figures,
+  settings, this protocol, the run note (`README.md`) and the record (`run.yaml`);
+- **data:** `data/processed/de_runs/<run ID>/`, read-only, with every table and label file, and their hashes in
+  `run.yaml`;
+- **code:** the git tag of the same name;
+- **export:** `data/processed/nep_de_v2/<version>/`. Notebook 12 writes a version once. If the version exists, it checks
+  that its content is the same and leaves the files untouched, or stops.
+
+**Every run has a run note.** It states which results depend on the labels, the limits of the labels and the methods,
+and what the run may and may not be used for.

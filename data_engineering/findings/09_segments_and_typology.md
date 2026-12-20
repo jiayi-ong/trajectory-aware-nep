@@ -1,13 +1,12 @@
 # 09 · Segments and typology: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/09_segments_and_typology.ipynb`](../notebooks/09_segments_and_typology.ipynb).
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/09_segments_and_typology.ipynb`](../notebooks/09_segments_and_typology.ipynb).
 Tables: `results/09_segments_and_typology_*.csv`. Code: `src/nep_data/typology.py` (tested in
 `tests/unit/data_engineering/test_data_typology.py`) and `src/nep_data/clustering.py`. Rule:
 [`protocol.md`](../protocol.md) DR-09.
 
-**Status: provisional (pilot labels `run_0007`).** The cuts come from a detector that, at pilot scale, cuts at
-pauses alone (notebook 08). Segments and types will change when the production labels arrive. The rules below will
-then decide again.
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). The cuts come from a detector that cuts at pauses alone
+(notebook 08), so segments and types describe stretches of work between pauses.
 
 ## 1. Question
 
@@ -106,7 +105,9 @@ named by a fixed rule from their medoids:
    association with family is weak. Confidence medium: Cramér's V over 913 developers is inflated by table size,
    which is why the shuffled baseline is shown.
 4. **Openers are most segments because the cuts are pauses.** Every stream start and every valley pause opens a
-   segment. Until the detector uses more than the gap, "opener" partly restates the cut. Confidence high.
+   segment, so "opener" partly restates the cut. Confidence high.
+5. **Five is a workable number of types, not a fact about developers.** K = 3 and K = 6 also qualify, and a silhouette
+   of 0.33 means that neighbouring types shade into one another. Confidence high.
 
 ## 5. Implications
 
@@ -118,6 +119,8 @@ named by a fixed rule from their medoids:
      stratum), the rule would have been kept here.
    - The rule was not changed after seeing the data. A change now would be exploratory and must be recorded as such
      (protocol, decision records).
-3. **Re-run 06 → 12 when the production labels arrive.** If the detector adopts more than the gap, segments will
+3. **With more labels, the types will be decided again.** If the detector then adopts more than the gap, segments will
    stop being pause-delimited, and openers will shrink. The K table and adoption will then be decided again.
 4. **Report the teacher-yes-by-type table as coverage only.** It is not validation of the types.
+5. **Report by type as description, never as intent.** A difference between types must hold under all three cut
+   variants before it is reported.

@@ -1,11 +1,11 @@
 # 12 · Export to `nep_eval`: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/12_export.ipynb`](../notebooks/12_export.ipynb). Tables:
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/12_export.ipynb`](../notebooks/12_export.ipynb). Tables:
 `results/12_export_*.csv`. Code: `src/nep_data/export.py`, tested in `tests/unit/data_engineering/test_data_export.py`.
 Rule: [`protocol.md`](../protocol.md) DR-12.
 
-**Status.** The trajectories, keys, texts and anchors do not depend on the cut labels. The segment and stratum fields
-in the step metadata do, and they are provisional (pilot labels `run_0007`).
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). The trajectories, keys, texts and anchors do not depend on the
+labels. The segment and stratum fields do, and so does `continuity` on 5 steps.
 
 ## 1. Question
 
@@ -77,7 +77,10 @@ every loss visible by family and size band ([`docs/data-engineering.md`](../../d
 1. **Point the evaluation at `data/processed/nep_de_v2/de-v2.0-dedb4b9b020f/`.**
    - Use `trajectories.jsonl` as the dataset, with `manifest.yaml` as its manifest.
    - Join `anchors.parquet` on `example_id` for weights, window exposure, follow-up status and strata.
-2. **A re-run with production labels gives a new version folder.** The step metadata (segments, strata) change, so
-   the content hash changes, and earlier exports stay valid for runs that used them.
-3. **The JS/TS language is per stream.** 144 streams switch grammar between states (notebook 05), and their language
+2. **An export version is written once.** Running notebook 12 again checks the files and leaves them untouched, because
+   training and scoring record their hashes. Other labels change the step metadata (segments, strata), so they give a
+   new version folder, and earlier exports stay valid for the runs that used them.
+3. **Do not use `segment_*` or `stratum_*` as ground truth or as a model input.** They describe pauses and sizes, as
+   notebooks 08 and 09 explain.
+4. **The JS/TS language is per stream.** 144 streams switch grammar between states (notebook 05), and their language
    is the majority one. Prompts for these streams name one language even where some states parse only as the other.

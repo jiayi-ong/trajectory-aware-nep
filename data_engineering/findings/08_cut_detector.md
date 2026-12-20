@@ -1,12 +1,11 @@
 # 08 · Cut detector: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/08_cut_detector.ipynb`](../notebooks/08_cut_detector.ipynb). Tables:
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/08_cut_detector.ipynb`](../notebooks/08_cut_detector.ipynb). Tables:
 `results/08_cut_detector_*.csv`. Code: `src/nep_data/cut_model.py`, tested in
 `tests/unit/data_engineering/test_data_cut_model.py`. Rule: [`protocol.md`](../protocol.md) DR-08.
 
-**Status: provisional (pilot labels `run_0007`).** The adequacy gate is not passed: detector-test holds 7 "yes"
-from 5 developers, against the required 40 from 20. Re-run with the production labels. The ladder, the trigger and
-the thresholds will then be decided again under the same rules.
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). **The adequacy gate is not passed:** detector-test holds 7
+"yes" from 5 developers, against the required 40 from 20. Every held-out figure is provisional.
 
 ## 1. Question
 
@@ -77,7 +76,7 @@ evidence would hide how little the labels can teach ([`docs/data-engineering.md`
 
 ## 4. Interpretation
 
-1. **At pilot scale, a pause is all the labels can teach.** The gap carries the signal. Every other declared
+1. **A pause is all that these labels can teach.** The gap carries the signal. Every other declared
    feature, alone or in a tree, adds noise that lowers held-out AP. Confidence medium:
    - the ranking R1 > R2 is clear in the point estimates;
    - the R2 interval still includes 0.
@@ -85,20 +84,24 @@ evidence would hide how little the labels can teach ([`docs/data-engineering.md`
 2. **The detector over-cuts relative to the teacher.**
    - Its precision is low, 0.33 on few held-out cuts.
    - It cuts most of the teacher's abstentions.
+   - On the 32 held-out steps it makes 12 errors: 10 extra cuts and 2 missed ones. Never cutting would make 7.
    Long pauses often precede steps the teacher calls continuation or cannot decide. A gap-only rule cannot tell
-   them apart. Confidence low: 7 held-out positives.
+   them apart. It finds candidates for new work, and cannot decide single cases. Confidence low: 7 held-out
+   positives.
 3. **The held-out sample cannot speak for small files.** The five test clusters happen to be large-file
    developers. This is a property of a 5-cluster draw, not of the detector. Confidence high.
 
 ## 5. Implications
 
-1. **Read the cut variants as "gap-defined segments" until the production labels arrive.**
+1. **Read the cut variants as "gap-defined segments", never as validated intent.**
    - Their boundaries are pauses of at least 13.8 minutes (primary), 17.2 (sparse) or 6.4 (dense). The teacher's
      cut rate sets each threshold.
    - Notebook 09's strata then describe work between pauses.
-2. **When the production labels arrive, re-run 06 → 12 unchanged.** The ladder decides again whether size,
-   dissimilarity or location enter. The gate decides whether the held-out figures can be read.
-3. **Keep the three variants in every downstream table.** The gap between sparse (15.5 %) and dense (22.6 %) is the
+2. **Use the cuts to group results only.** They must not choose training examples, weight them or end follow-up, and
+   nothing in the export lets them.
+3. **With more labels, re-run 06 → 12 under the same rules.** The ladder decides again whether size, dissimilarity or
+   location enter. The gate decides whether the held-out figures can be read.
+4. **Keep the three variants in every downstream table.** The gap between sparse (15.5 %) and dense (22.6 %) is the
    teacher's own ambiguity. Results that change between them are not robust to it.
-4. **Do not use `cut_rate_on_unclear` to tune anything.** It describes where the detector and the teacher's
+5. **Do not use `cut_rate_on_unclear` to tune anything.** It describes where the detector and the teacher's
    abstention differ.

@@ -22,7 +22,8 @@ rules, and one decision record per notebook.
 | Location | Contents |
 |---|---|
 | `protocol.md` | The rules: the measurement contract, the construction rules T/A/W/R/V and decision records DR-01 to DR-12, with DR-04b for a coarser clock that was tested and not adopted. |
-| `notebooks/` | `NN_<topic>.ipynb`: the suite, run in order, one step per cell, committed with outputs. |
+| `notebooks/` | `NN_<topic>.ipynb`: the suite, run in order, one step per cell, committed with outputs. **Live:** edit and re-run these. |
+| `runs/` | `<run ID>/`: one folder per saved run, with its own copy of the notebooks, findings and results, and a run note. **Never edited.** See [Saved runs](#saved-runs). |
 | `figures/` | Concept diagrams embedded in the notebooks: methods, not results. |
 | `findings/` | `NN_<topic>.md`: the written findings of each notebook (Question, Data read, Observations, Interpretation, Implications). |
 | `results/` | `NN_<topic>_<table>.csv`: aggregate tables, and `NN_<topic>_provenance.json` with the settings and git commit of the run. |
@@ -55,9 +56,30 @@ Naming and the commit rules are the same as in [`eda/README.md`](../eda/README.m
 | 10 | [evaluation_manifest](notebooks/10_evaluation_manifest.ipynb) | One row per anchor: target, window exposure and status for h ∈ {1, 2, 4, 8}, weights and strata | through the strata |
 | 11 | [adequacy](notebooks/11_adequacy.ipynb) | Effective sample size and the ±0.10 gate per reporting cell | through the strata |
 | 12 | [export](notebooks/12_export.ipynb) | `nep_eval` trajectories, manifest and anchors, verified with `nep_eval`'s loaders | through the strata |
+| 13 | [save_run](notebooks/13_save_run.ipynb) | A permanent copy of the finished run: documents, data snapshot and `run.yaml` | no: it only copies |
 
-**Status.** The label-dependent notebooks (06–12) run on the pilot labels (`run_0007`), and their findings say
-"provisional". Notebook 08's adequacy gate is not passed at pilot scale.
+**Status.** The live notebooks show run `de-v2.0-labels-run_0007`. Notebook 08's adequacy gate is not passed. Read the
+[run note](runs/de-v2.0-labels-run_0007/README.md) before using the data: it says what the labels limit and what they
+do not.
+
+## Saved runs
+
+| Run | Labels | Export | Gate (08) | Note |
+|---|---|---|---|---|
+| `de-v2.0-labels-run_0007` | `run_0007` (302 steps) | `de-v2.0-dedb4b9b020f` | not passed | [run note](runs/de-v2.0-labels-run_0007/README.md) |
+
+**Live and saved are kept apart.**
+- **The live notebooks** in `notebooks/` are the ones to change for the next iteration. Until they are re-run, they show
+  the outputs and notes of the latest run.
+- **A saved run** in `runs/<run ID>/` is a copy of their state when that run was finished. It is for reading and
+  comparing, and it is never edited.
+
+**To re-run a saved run,** check out its git tag, which has the run's name. The notebooks call code in `src/`, which keeps
+changing, so the copies in `runs/` may not run on later code.
+
+**To compare two runs,** compare their `results/` folders: `git diff --no-index runs/<run A>/results runs/<run B>/results`.
+
+**To check the data of a run,** compare the files with the hashes in its `run.yaml` (`nep_data.runs.changed_files`).
 
 ## Running the suite
 
@@ -81,7 +103,7 @@ declared twice.
 - `anchors.parquet`, which joins on `example_id`.
 
 The version is the construction version plus a hash of the trajectories file, so it changes whenever the content
-does.
+does. A version is written once: notebook 12 checks an existing version and never overwrites it.
 
 ## When the production labels arrive
 
@@ -103,8 +125,10 @@ Follow protocol §4:
    - the reporting gate (11).
 3. **Check the reserved set.** 07 asserts that every labelled developer is in 03's reserved set and outside test. If
    the new runs reserve other developers, that assert fails. Re-drawing the split is then a new protocol version.
-4. **Rewrite the notes.** Rewrite the "What we see" notes and the findings of 06–12 from the new outputs, and drop
-   "provisional" where 08's gate passes.
+4. **Rewrite the notes.** In 06–12, rewrite the status line, "What we see", "What it means" and "Conclusions of this
+   run" from the new outputs, and then the findings. Drop "provisional" where 08's gate passes.
+5. **Save the run.** Write its run note, `runs/<run ID>/README.md`, with the sections of the existing one. Commit, set
+   `RUN_ID` in notebook 13 and run it. Commit its output, create the git tag, and add the run to the table above.
 
 Notebooks 01–05 do not change.
 
@@ -154,4 +178,5 @@ tree-sitter (`src/nep_data/locations.py`).
   split. Never choose a technique by its model scores on the test split.
 - **Documenting rules.** Every normalisation, filtering or weighting rule is recorded in `protocol.md` and versioned
   (`construction_version`), because it changes the dataset that evaluation sees.
+- **Saved runs.** Nothing under `runs/` is edited after it is saved.
 - **Rules set after the data.** A rule changed after its data was seen is reported as exploratory, with its reason.

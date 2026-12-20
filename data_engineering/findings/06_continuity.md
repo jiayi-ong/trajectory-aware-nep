@@ -1,11 +1,11 @@
 # 06 · Continuity: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/06_continuity.ipynb`](../notebooks/06_continuity.ipynb). Tables:
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/06_continuity.ipynb`](../notebooks/06_continuity.ipynb). Tables:
 `results/06_continuity_*.csv`. Code: `src/nep_data/continuity.py` and `src/nep_data/cut_labels.py`, tested in
 `tests/unit/data_engineering/test_data_continuity.py`. Rule: [`protocol.md`](../protocol.md) DR-06.
 
-**Status: provisional (pilot labels `run_0007`).** The teacher's labels enter the rule. Re-run when the
-production labels arrive.
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). The teacher's labels enter the rule, and decide 5 of the 37,277
+statuses.
 
 ## 1. Question
 
@@ -95,8 +95,10 @@ as unresolved instead gives bounds on the persistence rate ([`docs/data-engineer
    follow-up from 41 % of the largest edits and 23 % of reversals. Persistence estimated only on resolved follow-up
    would describe small, non-reverting edits more than the data does. Confidence high: the shares are counted, not
    estimated.
-3. **The teacher contributes little to continuity at pilot scale.** It labels under 1 % of steps and almost always
-   says `same_file`. Confidence high for the pilot. Production labels will add `ends` only where they land.
+3. **Continuity is in effect a similarity threshold.** The teacher labels under 1 % of steps and almost always says
+   `same_file`. Confidence high. More labels would add `ends` only where they land.
+4. **The threshold is a choice, not a break in the data.** The uncertain share grows steadily from 0.4 to 0.6, with no
+   plateau between the same file and another one. Confidence high.
 
 ## 5. Implications
 

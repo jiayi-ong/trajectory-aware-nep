@@ -1,11 +1,11 @@
 # 07 · Cut labels and features: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/07_cut_labels_and_features.ipynb`](../notebooks/07_cut_labels_and_features.ipynb).
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/07_cut_labels_and_features.ipynb`](../notebooks/07_cut_labels_and_features.ipynb).
 Tables: `results/07_cut_labels_and_features_*.csv`. Code: `src/nep_data/cut_labels.py`, tested in
 `tests/unit/data_engineering/test_data_continuity.py`. Rule: [`protocol.md`](../protocol.md) DR-07.
 
-**Status: provisional (pilot labels `run_0007`).** Re-run 06 → 12 with the production runs added to `LABEL_RUNS`
-(declared in notebook 06), then rewrite §3–5 from the new tables.
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). The labels are those of `run_0007`. They are repeatable, and
+their accuracy is not known.
 
 ## 1. Question
 
@@ -35,7 +35,9 @@ rate, stability and representativeness bound what the detector can claim.
   - non-substantive steps (10);
   - first substantive steps (17);
   - collapsed repeat captures (16).
-- **Classes.** Among the 259: 42 yes, 193 no and 24 unclear. They come from 18 developers in 16 developer clusters.
+- **Classes.** Among the 259: 42 yes, 193 no and 24 unclear, from 19 developers. The 235 decided labels come from 18
+  developers in 16 developer clusters, and the 42 "yes" among them from 12 developers in 11 clusters
+  (counted from the table `cut_features/features.parquet`).
 - **Leakage guard.** No labelled developer is in test, and all are reserved (asserted).
 
 **The teacher cuts about one decided step in five, and is stable:**
@@ -70,25 +72,31 @@ rate, stability and representativeness bound what the detector can claim.
 
 ## 4. Interpretation
 
-1. **The teacher is a stable instrument at this prompt.** Confidence high for stability. It is not evidence of
-   validity: a second reading and a human reference are separate checks (notebook 06; the human sheet is pending).
-2. **A cut, to the teacher, mostly follows a pause and a larger, more different edit.**
+1. **The teacher is a stable instrument at this prompt.** Confidence high for stability.
+2. **Whether it is right is open.** The first human round labelled 60 steps of this same run and was rejected: people
+   agreed with each other too little (alpha 0.365, 95 % interval 0.086–0.499, against a limit of 0.5 set in advance).
+   - On the 34 steps that people settled, the teacher gave their label on 88 %. Always answering "no" would give it on
+     82 %.
+   - The round neither confirms nor refutes the labels
+     (`llm-trajectory-analysis/findings/v3_light_r1.md` on `feat/v3-light-r1`, commit `9bfbe52`).
+3. **A cut, to the teacher, mostly follows a pause and a larger, more different edit.**
    - This matches the definition of a new objective.
    - It also means a detector can rely on cheap timing and size features.
-   Confidence medium: 42 positives from 16 clusters.
-3. **The detector will extrapolate most on large files and module-level scripts.** These are underrepresented among
+   Confidence medium: 42 positives from 12 developers.
+4. **The detector will extrapolate most on large files and module-level scripts.** These are underrepresented among
    the labelled steps. Its rates there are the least supported. Confidence high that the shift exists; its effect
    on the cuts is unmeasured.
-4. **AI insertions are never cuts in the pilot.** An insertion continues the work it was requested for. Confidence
-   low: 10 AI-labelled steps among the decided labels.
+5. **AI insertions are never cuts here.** An insertion may continue the work it was requested for. Confidence low: 12
+   AI-labelled steps among the decided labels.
 
 ## 5. Implications
 
 1. **Fit the detector with the declared features and the ladder of notebook 08,** without dropping the weak
    features. The penalty shrinks them, and dropping them now would select on this table.
 2. **Report detector results by size band.** Large files are where the labels are thinnest.
-3. **Ask the production labelling to raise coverage of large files and blocks-only scripts,** if its sampling can
-   still change. Otherwise, weight the evaluation of cuts there as least certain.
-4. **The pilot cannot pass notebook 08's adequacy gate.**
+3. **Raise the coverage of large files and blocks-only scripts in the next labelling,** if its sampling can still
+   change. Otherwise, weight the evaluation of cuts there as least certain.
+4. **These labels cannot pass notebook 08's adequacy gate.**
    - About 30 % of 42 "yes" labels go to detector-test, well under the required 40.
-   - Every detector result is provisional until the production labels arrive.
+   - Every detector result of this run is provisional.
+5. **Call the labels the teacher's cuts,** not developers' intent, wherever results are reported.

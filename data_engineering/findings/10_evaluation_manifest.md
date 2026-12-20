@@ -1,11 +1,11 @@
 # 10 · Evaluation manifest: findings
 
-Date: 2026-12-14. Notebook: [`notebooks/10_evaluation_manifest.ipynb`](../notebooks/10_evaluation_manifest.ipynb).
+Date: 2026-12-14; interpretation of this run 2026-12-19. Notebook: [`notebooks/10_evaluation_manifest.ipynb`](../notebooks/10_evaluation_manifest.ipynb).
 Tables: `results/10_evaluation_manifest_*.csv`. Code: `src/nep_data/manifest.py`, tested in
 `tests/unit/data_engineering/test_data_manifest.py`. Rules: [`protocol.md`](../protocol.md) §1–2, DR-10.
 
-**Status.** The anchors, windows, follow-up and weights do not depend on the cut labels. The segment and stratum
-attributes do, and they are provisional (pilot labels `run_0007`).
+**Status: run `de-v2.0-labels-run_0007`** ([run note](../runs/de-v2.0-labels-run_0007/README.md)). The cuts, segments and strata depend on the labels of
+`run_0007`. The anchors, targets, weights and exposures do not, and the follow-up status barely does (§3).
 
 ## 1. Question
 
@@ -80,6 +80,19 @@ cut or a session boundary (protocol §1).
 | target > 100 lines | 27.8 % | 53.4 % | 65.9 % |
 | reversal target | 59.8 % | 39.3 % | 96.8 % |
 
+**How much depends on the labels** (train; `results/10_evaluation_manifest_label_dependence.csv`). The continuity rule
+was applied again with every label removed:
+
+| h | Observed, with labels | Observed, without | Any status changed |
+|---:|---:|---:|---:|
+| 1 | 27,720 | 27,717 | 5 |
+| 2 | 24,623 | 24,619 | 10 |
+| 4 | 20,307 | 20,302 | 18 |
+| 8 | 15,020 | 15,014 | 30 |
+
+- **Five steps change continuity,** all in train.
+- **Validation and test do not change** at any h.
+
 ## 4. Interpretation
 
 1. **The distinct clock and the raw clock almost coincide on clean streams.** Notebook 01's cleaning already removed
@@ -98,6 +111,9 @@ cut or a session boundary (protocol §1).
    - `w_developer` describes the typical developer's editing opportunities.
    - `w_developer_work` moves a quarter of the weight to edits of over 100 lines, which is where follow-up is weakest.
    Confidence high.
+6. **The labels barely touch what next-state training reads.** Training chooses its anchors by split and follow-up
+   status. Other labels, or none, would leave it almost the same anchors. The limits of the labels apply to results by
+   cut, segment or type. Confidence high: this is a recount.
 
 ## 5. Implications
 
@@ -112,5 +128,7 @@ cut or a session boundary (protocol §1).
    with that caveat, or restrict it to anchors with full windows and say so.
 3. **Elapsed time should be a reporting covariate.** At a fixed h, the elapsed time varies by three orders of
    magnitude.
-4. **Notebook 11 measures adequacy under these weights and strata.** Notebook 12 exports this manifest beside the
+4. **Training and overall scoring can use this manifest as it is.** The cut, segment and stratum columns are for
+   description, under all three variants.
+5. **Notebook 11 measures adequacy under these weights and strata.** Notebook 12 exports this manifest beside the
    trajectories.
