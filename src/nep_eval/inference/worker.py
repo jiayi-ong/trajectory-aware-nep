@@ -302,6 +302,20 @@ def split_attempts(items: list[WorkItem]) -> tuple[list[WorkItem], list[WorkItem
     return first_attempts, retries
 
 
+def longest_first(ctx: WorkerContext, items: list[WorkItem]) -> list[WorkItem]:
+    """Orders work items by the length of their current file, longest first.
+
+    A batch runs until its longest output ends, and an output is about as long as the
+    current file. Batches of files with similar lengths therefore waste less time. The
+    order changes which prompts share a batch, not what is generated for which example.
+    """
+    def current_length(item: WorkItem) -> int:
+        scheduled = ctx.scheduled[(item[0], item[1])]
+        return len(ctx.trajectories[scheduled.trajectory_id].content(scheduled.anchor_index))
+
+    return sorted(items, key=current_length, reverse=True)
+
+
 def next_attempt(item: WorkItem) -> WorkItem:
     """Returns the same key with attempt_index raised by one."""
     example_id, candidate_index, attempt_index = item
@@ -321,8 +335,8 @@ def run_worker(
 
     This is the entry point for one worker process per device. It lives at
     module level so that the spawn start method can import it. Its loop is
-    the single-device loop of the inference notebook: first attempts in
-    batches of config.batch_size, then a retry pass at batch size 1. Each
+    the single-device loop of the inference notebook: first attempts, longest
+    file first, in batches of config.batch_size, then a retry pass at batch size 1. Each
     batch's records go to the chunk file chosen by the number of records this
     worker wrote before the batch. The worker never reads or writes LOCK; the
     parent process refreshes it.
@@ -343,6 +357,7 @@ def run_worker(
     generator = start_generator(config, run_dir, session_id, worker_id, device, len(items))
     ctx = make_context(config, run_id, run_dir, session_id, worker_id, generator)
     first_attempts, retries = split_attempts(items)
+    first_attempts = longest_first(ctx, first_attempts)
     n_written = 0  # records this worker wrote in this session, which picks the chunk file
     batch_id = 0
 

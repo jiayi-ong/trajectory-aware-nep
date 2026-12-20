@@ -32,7 +32,7 @@ from nep_eval.inference.run_dir import create_run_dir, fingerprint_for, load_run
 from nep_eval.inference.session import RunLockedError, write_lock
 from nep_eval.inference.work import WorkItem, remaining_work, shard
 from nep_eval.inference.worker import (
-    RECORD_KEYS, make_context, next_attempt, process_batch, run_worker, split_attempts, start_generator,
+    RECORD_KEYS, longest_first, make_context, next_attempt, process_batch, run_worker, split_attempts, start_generator,
 )
 from nep_eval.store import IntegrityError, read_jsonl, read_observations
 
@@ -341,6 +341,21 @@ def test_split_attempts_and_next_attempt() -> None:
     assert next_attempt(("b", 1, 1)) == ("b", 1, 2)
 
 
+def test_longest_first_orders_by_the_current_file(tmp_path: Path) -> None:
+    """Work items are sorted by the length of their anchor's file, and none is lost."""
+    cfg = make_config(tmp_path)
+    run_dir = tmp_path / "runs" / "r1"
+    _, work = open_session(cfg, run_dir, "r1", "S1")
+    ctx = make_context(cfg, "r1", run_dir, "S1", 0, start_generator(cfg, run_dir, "S1", 0, "cpu", len(work)))
+    ordered = longest_first(ctx, work)
+    lengths = []
+    for example_id, candidate_index, _ in ordered:
+        item = ctx.scheduled[(example_id, candidate_index)]
+        lengths.append(len(ctx.trajectories[item.trajectory_id].content(item.anchor_index)))
+    assert lengths == sorted(lengths, reverse=True) and len(set(lengths)) > 1
+    assert sorted(ordered) == sorted(work)
+
+
 def test_process_batch_returns_records_and_saves_nothing(tmp_path: Path) -> None:
     """process_batch returns the records and failed items, logs one line, and writes no observations."""
     cfg = make_config(tmp_path)
@@ -491,16 +506,16 @@ def test_worker_json_records_tokenizer_identity(tmp_path: Path) -> None:
 def test_resume_retries_failed_keys_at_batch_size_one(tmp_path: Path) -> None:
     """Keys that failed in session S1 are retried alone in session S2, not in a batch of 3.
 
-    With max_attempts=1, the first batch (t1:0,0), (t1:0,1), (t1:1,0) fails once and
-    stops. Resumed with max_attempts=2, those three keys are retried at batch size 1:
-    (t1:0,0) and (t1:1,0) complete and (t1:0,1) fails again.
+    Batches take the longest files first, so (t1:1,1), (t1:0,0), (t1:0,1) share one. With
+    max_attempts=1 it fails once and stops. Resumed with max_attempts=2, those three keys
+    are retried at batch size 1: (t1:1,1) and (t1:0,0) complete and (t1:0,1) fails again.
     """
     run_dir = tmp_path / "runs" / "r1"
     run_serial(make_config(tmp_path, max_attempts=1), run_dir, "r1", "S1")
     run_serial(make_config(tmp_path, max_attempts=2), run_dir, "r1", "S2")
     resumed = [r for r in records_of(run_dir) if r["session_id"] == "S2"]
     assert sorted((r["example_id"], r["candidate_index"], r["attempt_index"], r["status"]) for r in resumed) == [
-        ("t1:0", 0, 1, "completed"), ("t1:0", 1, 1, "failed"), ("t1:1", 0, 1, "completed")]
+        ("t1:0", 0, 1, "completed"), ("t1:0", 1, 1, "failed"), ("t1:1", 1, 1, "completed")]
     assert [r["batch_size"] for r in resumed] == [1, 1, 1]
     assert completed_outputs(run_dir) == EXPECTED_OUTPUTS
     # run_config.yaml keeps max_attempts=1; only the session lines show the change.
