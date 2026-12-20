@@ -14,8 +14,8 @@
     ],
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "27a33e188b7bea6bf46dbc8abee18a737f87089f",
-  "git_dirty": true,
+  "git_commit": "b2e2a4341636f2a8842f6dfc898493d7f91a17ea",
+  "git_dirty": false,
   "packages": {
     "matplotlib": "3.11.2",
     "numpy": "2.4.6",
@@ -43,7 +43,8 @@
     "NOTEBOOK": "05_cross_group_outcomes",
     "RAW_DIR": "data/raw/decode",
     "RESULTS_DIR": "eda/results",
-    "SEED": 20261211
+    "SEED": 20261211,
+    "TIME_BINS_PER_DECADE": 6
   },
-  "timestamp_utc": "2026-12-13T17:31:41.494528+00:00"
+  "timestamp_utc": "2026-12-20T00:54:24.975749+00:00"
 }
