@@ -343,7 +343,8 @@ testable groups, not all (A04.10), so that would be imputation.
 | [11 Redaction](11_redaction.md) | Redaction flips; one text per snapshot | A11.1–A11.4 |
 | [12 Cleaning funnel](12_cleaning_funnel.md) | The EDA's cleaning together; flag sizes by stratum | A12.1–A12.4 |
 
-**Leads credited.** These ideas came from the exploratory round of data engineering, which is to be archived. The
+**Leads credited.** These ideas came from the exploratory round of data engineering, now archived as
+[`de-exploration-v1`](../../data_engineering/archive/de-exploration-v1/README.md). The
 EDA measured each from the raw data; none is used as evidence:
 - joining groups that share snapshots into streams, and the excess of dissimilar steps where groups are joined;
 - a session cut at a valley of the gap distribution;

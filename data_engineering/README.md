@@ -132,7 +132,7 @@ Follow protocol §4:
 
 Notebooks 01–05 do not change.
 
-## Clean streams (01)
+## Clean streams
 
 Notebook 01 applies D1–D10 with the settings in `configs/clean_streams.yaml`.
 - It runs one step per section, calling the step functions of `src/nep_data/clean_streams.py`.
@@ -161,7 +161,7 @@ table on (`source_key`, `target_key`).
 [`llm-trajectory-analysis/README.md`](../llm-trajectory-analysis/README.md#window-labelling-trajectory_v2-and-trajectory_v3)).
 Notebook 03 keeps them, with their content clusters, out of the test split.
 
-## Locations (02)
+## Locations
 
 Notebook 02 measures where each step edits the file: the named units that hold its changed lines, found with
 tree-sitter (`src/nep_data/locations.py`).

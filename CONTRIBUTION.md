@@ -18,8 +18,8 @@ Thank you for contributing. This is a research codebase: every change must keep 
 ## Development setup
 
 ```bash
-uv sync --extra test                  # CPU development: everything except the Hugging Face backend
-uv sync --extra hf --extra test       # also install torch and transformers
+uv sync --extra test --extra llm --extra parsing              # CPU development: everything except the Hugging Face backend
+uv sync --extra test --extra llm --extra parsing --extra hf   # also install torch and transformers
 uv run pytest -m "not hf"             # the CI suite; it must pass before you open a pull request
 ```
 
@@ -38,12 +38,12 @@ The project targets Python 3.11 (`requires-python = ">=3.11,<3.12"`). Add depend
 | Location | Contents |
 |---|---|
 | `src/nep_eval/` | Reusable, tested logic: data contract, prompts, generators, inference, parsing, diffs, matching, metrics, scoring and analysis steps. |
-| `src/nep_data/` | Placeholder for the stable data-transformation package. Code moves here from data-engineering notebooks once its method is stable. |
+| `src/nep_data/` | The steps of the data-engineering suite. Code moves here from data-engineering notebooks once its method is stable. |
 | `notebooks/` | Evaluation orchestration and display only, one notebook per stage. No methodology is defined here. |
 | `configs/` | YAML configs. `configs/<stage>/example.yaml` are commented templates; `configs/ci/` drive the fixture. |
 | `tests/` | `unit/`, `integration/` and `fixtures/`. |
-| `eda/` | EDA and validation of raw coding sequences: `notebooks/`, `findings/`, `results/`. See [`eda/README.md`](eda/README.md). |
-| `data_engineering/` | Preprocessing studies (`notebooks/`, `findings/`, `results/`) and the pipeline's `configs/` and `scripts/`. See [`data_engineering/README.md`](data_engineering/README.md). |
+| `eda/` | EDA and validation of raw coding sequences: `notebooks/`, `findings/`, `results/`. Functions that two or more of its notebooks use are in `src/nep_eda/`. See [`eda/README.md`](eda/README.md). |
+| `data_engineering/` | The suite that builds the evaluation data from DECODE: `protocol.md` (its rules), `notebooks/`, `findings/`, `results/`, `figures/` and `configs/`. `runs/` holds saved runs and `archive/` discontinued rounds; neither is developed further. See [`data_engineering/README.md`](data_engineering/README.md). |
 | `llm-trajectory-analysis/` | LLM-assisted trajectory analysis of raw DECODE data: `configs/`, `scripts/`, `notebooks/`, `results/`, `findings/`; its package is `src/nep_traj_analysis/`. Results and notebook outputs: aggregates only, plus the one per-transition table of numeric features described in its README. See [`llm-trajectory-analysis/README.md`](llm-trajectory-analysis/README.md). |
 | `scripts/` | Reserved for later work. |
 
