@@ -73,6 +73,35 @@ vm_status() {
   query compute instances describe "$1" --zone "$zone" --format="value(status)"
 }
 
+# Make sure a region has a NAT gateway. The machine has no public IP (some organizations
+# forbid them), so without a NAT it could not download the code's packages or the model.
+# The NAT only lets connections out; ssh comes in through Google's IAP tunnel.
+ensure_nat() {
+  local region="$1" regions
+  regions="$(query compute routers list --filter="name=nep-router" --format="value(region.basename())")"
+  if grep -qx "$region" <<<"$regions"; then
+    return 0
+  fi
+  run_cmd compute routers create nep-router --region "$region" --network default
+  run_cmd compute routers nats create nep-nat --router nep-router --region "$region" \
+    --auto-allocate-nat-external-ips --nat-all-subnet-ip-ranges
+}
+
+# Delete the NAT of every region, once no nep machine is left: it has an hourly cost.
+# More than one region has one if `create` moved on from a region without stock.
+delete_nat_if_unused() {
+  local machines region regions
+  machines="$(query compute instances list --filter="name~^nep-" --format="value(name)")"
+  if [ -n "$machines" ]; then
+    echo "another nep machine still exists; the NAT stays"
+    return 0
+  fi
+  regions="$(query compute routers list --filter="name=nep-router" --format="value(region.basename())")"
+  for region in $regions; do
+    run_cmd compute routers delete nep-router --region "$region"
+  done
+}
+
 # Make sure the machine is running and accepts ssh. Starts it if stopped, then
 # waits up to 5 minutes, because ssh needs the boot to finish.
 ensure_running() {
@@ -82,13 +111,13 @@ ensure_running() {
   if [ "$status" != "RUNNING" ]; then
     run_cmd compute instances start "$name" --zone "$zone"
   fi
-  echo "+ gcloud compute ssh $name --zone $zone -- true"
+  echo "+ gcloud compute ssh $name --zone $zone --tunnel-through-iap -- true"
   if [ "$DRY_RUN" = "1" ]; then
     return 0
   fi
   # SECONDS counts real elapsed time, so slow ssh attempts also count.
   SECONDS=0
-  until $GC compute ssh "$name" --zone "$zone" -- true; do
+  until $GC compute ssh "$name" --zone "$zone" --tunnel-through-iap -- true; do
     if [ "$SECONDS" -ge 300 ]; then
       echo "$name did not accept ssh within 5 minutes" >&2
       return 1
@@ -115,7 +144,7 @@ select_gpu() {
 # Quota lines read: [region,]metric,usage,limit.
 cmd_check() {
   echo "project: $(query config get-value project)"
-  run_cmd services enable compute.googleapis.com
+  run_cmd services enable compute.googleapis.com iap.googleapis.com
   local region quotas
   quotas="$(query compute project-info describe --flatten="quotas[]" \
     --format="csv[no-heading](quotas.metric,quotas.usage,quotas.limit)")"
@@ -161,10 +190,11 @@ cmd_create() {
     accel=(--accelerator "$ACCELERATOR")
   fi
   for zone in $ZONES; do
+    ensure_nat "${zone%-*}"  # before the machine, whose first boot downloads tools
     # ${accel[@]+...}: bash 3.2 (macOS) stops on an empty array under set -u otherwise.
     local create_args=(compute instances create "$NAME" --zone "$zone" --machine-type "$MACHINE"
       ${accel[@]+"${accel[@]}"}
-      --maintenance-policy=TERMINATE --restart-on-failure
+      --no-address --maintenance-policy=TERMINATE --restart-on-failure
       --image="$image" --image-project="$NEP_IMAGE_PROJECT"
       --boot-disk-size="${NEP_DISK_GB}GB" --boot-disk-type="$NEP_DISK_TYPE"
       --max-run-duration="$NEP_MAX_RUN_DURATION" --instance-termination-action=STOP
@@ -206,13 +236,15 @@ cmd_stop() {
   run_cmd compute instances stop "$NAME" --zone "$zone"
 }
 
-# Delete the machine and its disk. `instances delete` asks for confirmation itself.
+# Delete the machine and its disk, then the NAT if no machine is left.
+# `instances delete` asks for confirmation itself.
 cmd_delete() {
   select_gpu "${1:-}"
   local zone
   zone="$(require_zone "$NAME")"
   echo "pull the results first: gcp.sh pull $GPU <folder>"
   run_cmd compute instances delete "$NAME" --zone "$zone"
+  delete_nat_if_unused
 }
 
 # Print a command that runs on this computer, then run it unless GCP_DRY_RUN=1.
@@ -241,8 +273,8 @@ cmd_push_code() {
   run_local git bundle create data/.gcp/repo.bundle HEAD
   ensure_running "$NAME"
   zone="$(require_zone "$NAME")"
-  run_cmd compute scp data/.gcp/repo.bundle "$NAME:/tmp/nep-repo.bundle" --zone "$zone"
-  run_cmd compute ssh "$NAME" --zone "$zone" \
+  run_cmd compute scp data/.gcp/repo.bundle "$NAME:/tmp/nep-repo.bundle" --zone "$zone" --tunnel-through-iap
+  run_cmd compute ssh "$NAME" --zone "$zone" --tunnel-through-iap \
     --command "sudo mkdir -p ${VM_BUNDLE%/*} && sudo mv /tmp/nep-repo.bundle $VM_BUNDLE"
   run_cmd compute instances add-metadata "$NAME" --zone "$zone" \
     --metadata "nep-commit=$sha" --metadata-from-file startup-script=training/gcp/startup.sh
@@ -269,8 +301,8 @@ cmd_push_data() {
   run_local tar -czf data/.gcp/push.tgz -C "$src" .
   ensure_running "$NAME"
   zone="$(require_zone "$NAME")"
-  run_cmd compute scp data/.gcp/push.tgz "$NAME:/tmp/nep-push.tgz" --zone "$zone"
-  run_cmd compute ssh "$NAME" --zone "$zone" \
+  run_cmd compute scp data/.gcp/push.tgz "$NAME:/tmp/nep-push.tgz" --zone "$zone" --tunnel-through-iap
+  run_cmd compute ssh "$NAME" --zone "$zone" --tunnel-through-iap \
     --command "sudo mkdir -p $VM_STORAGE_ROOT/$dest && sudo tar -xzf /tmp/nep-push.tgz --no-same-owner -C $VM_STORAGE_ROOT/$dest"
 }
 
@@ -308,7 +340,7 @@ cmd_run() {
   if [ "$status" = "RUNNING" ]; then
     # The boot script leaves a live job alone (it never swaps code under it).
     echo "note: a job that is still running keeps running; the new job starts at the next boot after it ends" >&2
-    run_cmd compute ssh "$NAME" --zone "$zone" --command "sudo google_metadata_script_runner startup"
+    run_cmd compute ssh "$NAME" --zone "$zone" --tunnel-through-iap --command "sudo google_metadata_script_runner startup"
   else
     run_cmd compute instances start "$NAME" --zone "$zone"
   fi
@@ -334,7 +366,7 @@ cmd_status() {
   remote+='; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv'
   remote+='; echo finished runs: $(ls -d */runs/*/finished.json 2>/dev/null | wc -l)'
   remote+='; echo scored folders: $(ls -d */scoring/scored/*/* 2>/dev/null | wc -l)'
-  run_cmd compute ssh "$NAME" --zone "$zone" --command "$remote"
+  run_cmd compute ssh "$NAME" --zone "$zone" --tunnel-through-iap --command "$remote"
 }
 
 # Copy the storage root of the machine into a local folder that git ignores,
@@ -363,8 +395,8 @@ cmd_pull() {
   # job. That is acceptable, so 0 and 1 count as success, and chmod always runs.
   local remote="sudo tar -czf /tmp/nep-pull.tgz -C $VM_STORAGE_ROOT $exclude ."
   remote+='; rc=$?; sudo chmod 644 /tmp/nep-pull.tgz; [ $rc -le 1 ]'
-  run_cmd compute ssh "$NAME" --zone "$zone" --command "$remote"
-  run_cmd compute scp "$NAME:/tmp/nep-pull.tgz" data/.gcp/pull.tgz --zone "$zone"
+  run_cmd compute ssh "$NAME" --zone "$zone" --tunnel-through-iap --command "$remote"
+  run_cmd compute scp "$NAME:/tmp/nep-pull.tgz" data/.gcp/pull.tgz --zone "$zone" --tunnel-through-iap
   run_local mkdir -p "$folder"
   run_local tar -xzf data/.gcp/pull.tgz -C "$folder"
 }

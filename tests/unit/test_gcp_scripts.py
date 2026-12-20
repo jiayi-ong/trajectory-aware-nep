@@ -36,6 +36,13 @@ case "$*" in
   *"regions describe"*)
     printf '%s,CPUS,0.0,12.0\n%s,NVIDIA_T4_GPUS,0.0,1.0\n%s,PREEMPTIBLE_NVIDIA_T4_GPUS,0.0,1.0\n' "$4" "$4" "$4"
     exit 0 ;;
+  *"routers list"*)
+    [ -f "$STUB_DIR/routers" ] && cat "$STUB_DIR/routers"
+    exit 0 ;;
+  *"instances delete"*)
+    rm -f "$STUB_DIR/list"
+    [ -f "$STUB_DIR/list_after_delete" ] && mv "$STUB_DIR/list_after_delete" "$STUB_DIR/list"
+    exit 0 ;;
   *"images list"*)
     printf 'common-test-nvidia-580\ncommon-test-nvidia-580\n'
     exit 0 ;;
@@ -178,6 +185,54 @@ def test_create_dry_run_command(stub: dict[str, str]) -> None:
         assert part in out
     assert "--provisioning-model=SPOT" not in out
     assert "instances create" not in stub_log(stub)
+
+
+def test_create_makes_a_private_machine_with_a_way_out(stub: dict[str, str]) -> None:
+    """No public IP. The NAT of the region is created first, because the first boot downloads tools."""
+    result = run_gcp(["create", "t4"], stub)
+    assert result.returncode == 0, result.stderr
+    log = stub_log(stub)
+    assert "--no-address" in log
+    router = log.index("compute routers create nep-router --region us-central1 --network default")
+    nat = log.index("compute routers nats create nep-nat --router nep-router --region us-central1")
+    assert router < nat < log.index("instances create")
+
+
+def test_create_reuses_the_nat_of_a_region(stub: dict[str, str]) -> None:
+    Path(stub["STUB_DIR"], "routers").write_text("us-central1\n")
+    assert run_gcp(["create", "t4"], stub).returncode == 0
+    assert "routers create" not in stub_log(stub)
+    assert "nats create" not in stub_log(stub)
+
+
+@pytest.mark.parametrize("other_machine", [False, True])
+def test_delete_removes_the_nat_with_the_last_machine(stub: dict[str, str], other_machine: bool) -> None:
+    """The NAT has an hourly cost, so it goes with the last machine, in every region that has one."""
+    stub_dir = Path(stub["STUB_DIR"])
+    (stub_dir / "list").write_text("us-east1-c\n")
+    (stub_dir / "routers").write_text("us-central1\nus-east1\n")
+    if other_machine:
+        (stub_dir / "list_after_delete").write_text("nep-l4\n")
+    result = run_gcp(["delete", "t4"], stub)
+    assert result.returncode == 0, result.stderr
+    for region in ("us-central1", "us-east1"):
+        deleted = f"compute routers delete nep-router --region {region}" in stub_log(stub)
+        assert deleted is not other_machine
+
+
+@pytest.mark.parametrize("args", [
+    ["push-data", "t4", "training/configs", "data/x"], ["run", "t4", "train", "deepseek"],
+    ["status", "t4"], ["pull", "t4", "data/x"],
+])
+def test_every_ssh_and_scp_uses_the_iap_tunnel(stub: dict[str, str], args: list[str]) -> None:
+    """The machine has no public IP, so a direct connection is never possible."""
+    stub_dir = Path(stub["STUB_DIR"])
+    (stub_dir / "list").write_text("us-central1-a\n")
+    (stub_dir / "describe").write_text("RUNNING\n")
+    out = run_gcp(args, {**stub, "GCP_DRY_RUN": "1"}).stdout
+    calls = [line for line in out.splitlines() if re.search(r"gcloud compute (ssh|scp) ", line)]
+    assert calls
+    assert all("--tunnel-through-iap" in call for call in calls), calls
 
 
 def test_l4_has_no_accelerator_flag(stub: dict[str, str]) -> None:

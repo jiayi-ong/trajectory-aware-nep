@@ -16,11 +16,13 @@ No project ID, billing account or email is written in any file. `gcp.sh` reads t
 1. Install the Google Cloud SDK.
 2. `gcloud auth login`. If any `gcloud` command later says that re-authentication is needed, run this again.
 3. `gcloud config set project <your project>`.
-4. `training/gcp/gcp.sh check`. It enables the Compute Engine API, prints the GPU quotas, lists any `nep-*` machines, and lists the current image families with their NVIDIA driver version.
+4. `training/gcp/gcp.sh check`. It enables the Compute Engine API and the IAP API (for ssh), prints the GPU quotas, lists any `nep-*` machines, and lists the current image families with their NVIDIA driver version.
 5. Check that the family pinned as `NEP_IMAGE_FAMILY` in `gcp.env` is still in that list. If not, pin another one. Its driver must be 580 or newer, because the torch in `uv.lock` is built for CUDA 13.
 6. `training/gcp/gcp.sh budget`. It creates one budget, `nep-gpu`: $100, alerts at 50% and 80%, credits excluded so the alerts count spending before credits. If the budget already exists it does nothing. If any step fails, for example because your account does not allow budgets, it shows the gcloud error and prints the console steps. Afterwards, check once in the console that the alerts count spending before credits.
 
 On Windows, the first `gcloud compute ssh` installs the PuTTY tools and asks to cache the host key. Answer yes.
+
+The machine has no public IP address, because an organization can forbid them. It downloads through a NAT gateway, which only lets connections out, and ssh goes through Google's IAP tunnel. `create` makes the router `nep-router` and its NAT `nep-nat` in the region of the machine, and `delete` removes them with the last `nep-*` machine. To open a shell yourself: `gcloud compute ssh nep-<gpu> --tunnel-through-iap`.
 
 Only one GPU can run in the project at a time (`GPUS_ALL_REGIONS = 1`). `create` refuses while any `nep-*` machine is running.
 
@@ -46,7 +48,7 @@ If the GPU budget is used up before all main runs finish (spec 5.9):
 1. `gcp.sh stop <gpu>`, if the machine is running. A `run` does not stop a live job: without this, the train job keeps training and billing.
 2. `gcp.sh run <gpu> train <family> --stopped`. The job then runs `02_train` with `TRAINING_STOPPED = True`. It trains nothing more and writes `runs_complete.json` with the finished and the unfinished main runs. `--stopped` is for `train` jobs only.
 
-A later `run` without `--stopped` does not undo this: `runs_complete.json` stays, so the train job counts as complete. To train again, delete `/opt/nep/storage/<family>/runs_complete.json` on the machine with `sudo`, over ssh (`gcloud compute ssh nep-<gpu>`), then `run` without `--stopped`.
+A later `run` without `--stopped` does not undo this: `runs_complete.json` stays, so the train job counts as complete. To train again, delete `/opt/nep/storage/<family>/runs_complete.json` on the machine with `sudo`, over ssh (`gcloud compute ssh nep-<gpu> --tunnel-through-iap`), then `run` without `--stopped`.
 
 ## 3. What each event does
 
@@ -78,6 +80,7 @@ The code commit is part of every run's identity (spec 7). If you push a new comm
 
 - On-demand prices, as in spec 3: a T4 costs $0.35 per hour plus about $0.19 to $0.38 per hour for the host; an L4 machine costs about $0.71 per hour.
 - The 100 GB disk is billed while the machine is stopped, about $0.35 per day. `delete` ends it.
+- The NAT gateway costs at most $0.12 per day while it exists, plus $0.045 per GB downloaded: about $0.50 for the first install and model download of a new machine. `delete` ends it.
 - Every job exit (finished, failed, no progress) shuts the machine down.
 - A boot with nothing to do schedules a shutdown in 60 minutes.
 - `--max-run-duration=36h` stops the machine, counted from its latest start.
