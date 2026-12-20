@@ -210,6 +210,7 @@ The end-to-end test (`tests/integration/test_pipeline.py`) runs inference, scori
 - [`docs/llm-assisted-trajectory-analysis.md`](docs/llm-assisted-trajectory-analysis.md): the LLM-assisted trajectory analysis spec.
 - [`docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md`](docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md): its design. Code in `src/nep_traj_analysis/` cites its sections as "design N". Running it: [`llm-trajectory-analysis/README.md`](llm-trajectory-analysis/README.md).
 - [`docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md`](docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md): the design of the change-point labels that the data-engineering suite uses.
+- [`docs/superpowers/specs/2026-12-14-human-labelling-design.md`](docs/superpowers/specs/2026-12-14-human-labelling-design.md): the design of the batches in which people check those labels.
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): implementation and restructure records.
 
 ## Contributing

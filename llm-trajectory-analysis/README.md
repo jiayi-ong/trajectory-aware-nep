@@ -10,7 +10,7 @@ clean streams ──> 1. LLM run ──> 2. sheets ──> 3. people label ─�
                                  per person     file each           .csv           windows.csv
 ```
 
-**Where this stands:** the LLM's labels are stable, but not yet confirmed by people. The first batch with human labels, `v3_light` round 1, was rejected, because people did not agree with each other well enough. Data engineering therefore has no reviewed labels so far. See [the findings](findings/v3_light_r1.md).
+**Where this stands:** the LLM's labels are stable, but not yet confirmed by people. The first batch with human labels, `v3_light` round 1, was rejected, because people did not agree with each other well enough. Data engineering therefore has no reviewed labels so far. See [the findings](findings/v3_light_r1.md). Data engineering's first saved run uses the LLM's labels of `run_0007` as they are, and [its run note](../data_engineering/runs/de-v2.0-labels-run_0007/README.md) says what that limits.
 
 **On this page:** [what is labelled](#what-is-labelled) · [setup](#setup) · [the LLM run](#step-1-the-llm-run) · [the reviewed batch](#steps-2-to-5-a-reviewed-batch) · [the config](#the-batch-config) · [how the label is decided](#how-the-final-label-is-decided) · [files](#files-and-what-may-be-committed) · [how the design got here](#how-the-design-got-here) · [limits](#limits)
 
@@ -97,7 +97,7 @@ PYTHONUTF8=1 uv run --extra notebooks jupyter-execute --inplace llm-trajectory-a
 
 **About notebook 3.** It shows the settings applied, the labels received, skipped and missing, the agreement, and the number of good labels. Set `LIST = "contested"` to list steps by result, or `INSPECT = "H012"` to see one step with everyone's answers, the LLM's evidence and the diff. Set both back to `None` and run it again before committing, since they show dataset code.
 
-**Using the labels.** In data-engineering notebook 06, set `LABEL_RUNS = ["<batch>_r<round>"]`, then run 06 and the notebooks after it again.
+**Using the labels.** In data-engineering notebook 06, set `LABEL_RUNS = ["<batch>_r<round>"]`, then run 06 to 12 again. Notebook 13, which saves a finished run, needs a small change first: it copies the `run_metadata.yaml` of every label run, and a round has none.
 
 ## The batch config
 

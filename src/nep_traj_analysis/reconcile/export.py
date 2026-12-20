@@ -1,14 +1,15 @@
 """The reconciled labels in two forms.
 
 - For data engineering: the labels.csv and windows.csv of a labelling run. It lists label runs by folder name (notebook
-  06, LABEL_RUNS), so an accepted round is used by naming it there. No code changes on that side.
+  06, LABEL_RUNS), so an accepted round is used by naming it there. Notebooks 06 to 12 need no
+  code change; notebook 13 also copies a run's run_metadata.yaml, which a round does not have.
 - For the repository: every labeller's cut and the final one, by step number, without dataset IDs.
 """
 import pandas as pd
 
 from nep_traj_analysis.reconcile.rules import CUT, LABELLED, TOO_FEW
 
-# The columns nep_data.cut_labels reads from a run's labels.csv (data-engineering branch), and is_context.
+# The columns nep_data.cut_labels reads from a run's labels.csv, and is_context.
 DE_LABEL_COLUMNS = ["run_id", "window_id", "t", "stream_id", "pos", "source_key", "target_key", "is_context", "cut",
                     "intent_change", "file_identity", "edit_kind", "confidence", "prompt_sha"]
 

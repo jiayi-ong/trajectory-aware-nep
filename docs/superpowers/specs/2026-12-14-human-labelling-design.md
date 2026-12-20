@@ -118,7 +118,7 @@ The simulation takes the pilot's labels as the truth, assumes that people make m
 
 ## 7. The exports (`reconcile/export.py`)
 
-An accepted batch writes `labels.csv` and `windows.csv` in the format of a labelling run, with the round's name as `run_id`. Data engineering uses it by naming it in `LABEL_RUNS`, with no code change.
+An accepted batch writes `labels.csv` and `windows.csv` in the format of a labelling run, with the round's name as `run_id`. Data engineering's notebooks 06 to 12 use it by naming it in `LABEL_RUNS`, with no code change. Notebook 13, which saves a finished run, also copies a label run's `run_metadata.yaml`. A round has none, so notebook 13 needs a small change when the first batch is accepted.
 - Settled steps carry their label.
 - Contested steps carry `unclear`. Data engineering leaves them out of training, but counts them in the bounds on the cut rate. Dropping them would hide that hard steps exist.
 - Steps with too few votes are left out.
