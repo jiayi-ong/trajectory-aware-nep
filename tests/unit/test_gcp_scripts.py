@@ -236,7 +236,10 @@ def test_create_removes_the_nats_of_regions_without_stock(stub: dict[str, str]) 
     ["status", "t4"], ["pull", "t4", "data/x"],
 ])
 def test_every_ssh_and_scp_uses_the_iap_tunnel(stub: dict[str, str], args: list[str]) -> None:
-    """The machine has no public IP, so a direct connection is never possible."""
+    """The machine has no public IP, so a direct connection is never possible.
+
+    Every ssh also has --command. Without it, gcloud on Windows opens a PuTTY window and waits for it.
+    """
     stub_dir = Path(stub["STUB_DIR"])
     (stub_dir / "list").write_text("us-central1-a\n")
     (stub_dir / "describe").write_text("RUNNING\n")
@@ -244,6 +247,7 @@ def test_every_ssh_and_scp_uses_the_iap_tunnel(stub: dict[str, str], args: list[
     calls = [line for line in out.splitlines() if re.search(r"gcloud compute (ssh|scp) ", line)]
     assert calls
     assert all("--tunnel-through-iap" in call for call in calls), calls
+    assert all("--command" in call for call in calls if "compute ssh" in call), calls
 
 
 def test_l4_has_no_accelerator_flag(stub: dict[str, str]) -> None:

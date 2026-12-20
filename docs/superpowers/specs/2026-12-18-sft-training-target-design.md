@@ -452,12 +452,13 @@ entropy-rl is a separate repository, so the code is copied in and adapted, with 
 | Machine type | `n1-standard-4` with one `nvidia-tesla-t4` | `g2-standard-4` (one L4 built in) |
 
 - **Shared settings:**
-  - a Deep Learning VM PyTorch image, with `install-nvidia-driver=True`;
+  - a Deep Learning VM image with NVIDIA driver 580 or newer, with `install-nvidia-driver=True`;
+  - no public IP address. An organization can forbid them (`constraints/compute.vmExternalIpAccess`). Downloads go through a Cloud NAT gateway in the machine's region, which lets connections out only. ssh goes through Google's IAP tunnel;
   - a 100 GB balanced persistent disk;
   - on-demand pricing;
   - `--maintenance-policy=TERMINATE` and automatic restart. GPU machines cannot move during host maintenance, so Google stops them and restarts them.
 - **Run-time limit:** `--max-run-duration=36h` with `--instance-termination-action=STOP`. It is set when the machine is created, so it is one value: the longest job (32 hours of training) plus margin. It is a backstop; a finished job shuts the machine down long before. The limit counts from the latest start, and a stop caused by it is resumed with `gcp.sh start`.
-- **[Builder]** Pin the image family to a current PyTorch / CUDA 12 family listed by `gcloud compute images list --project deeplearning-platform-release`. `create` records the resolved image name as a label.
+- **[Builder]** Pin the image family to one listed by `gcp.sh check` whose name ends in `nvidia-580` or newer. The torch in `uv.lock` is built for CUDA 13, which needs that driver. The CUDA and torch of the image are not used. `create` records the resolved image name as a label.
 - **Paths on the machine:**
   - the code at `/opt/nep/repo`;
   - the storage root at `/opt/nep/storage`;
@@ -467,16 +468,16 @@ entropy-rl is a separate repository, so the code is copied in and adapted, with 
 
 | Command | What it does |
 |---|---|
-| `check` | Prints the active project, and enables the Compute Engine API if it is off. Prints the global GPU quota and each listed region's quota for the GPU model, and lists the `nep-*` machines with their state. |
+| `check` | Prints the active project, and enables the Compute Engine and IAP APIs if they are off. Prints the global GPU quota and each listed region's quota for the GPU model, and lists the `nep-*` machines with their state. |
 | `budget` | Creates, once, a budget on the project's billing account: amount $100, alerts at 50% and 80%, counting usage before credits, so that the credit does not hide spending. If the account does not allow it, it prints the console steps instead. |
-| `create <gpu>` | Refuses if any `nep-*` machine is running, because the quota is one GPU. Then tries the zones in `gcp.env` in order until one has the GPU in stock, and creates the machine with the settings above and `startup.sh` as its boot script. |
+| `create <gpu>` | Refuses if any `nep-*` machine is running, because the quota is one GPU. Then tries the zones in `gcp.env` in order until one has the GPU in stock, and creates the NAT gateway of that region and the machine, with the settings above and `startup.sh` as its boot script. Removes the NAT gateway of every region without a machine. |
 | `push-code <gpu>` | Refuses if the working tree has uncommitted changes, so a run's commit is real. Copies a `git bundle` of the current branch to the machine and records the commit in the machine's metadata. It also refreshes the boot script from that commit. No git credentials are ever needed on the machine. |
 | `push-data <gpu> <src> <dest>` | Copies a local folder into the storage root at `<dest>`: the data-engineering export, or a family's example tables with their `provenance.json`. |
 | `run <gpu> <train\|score> <family>` | Records the job, the family and a new job ID in the metadata, then runs the boot script again, which starts the job. A new job ID clears an earlier failure. |
 | `status <gpu>` | Shows the machine state; the job status and the last lines of its log; `nvidia-smi`; and the count of finished runs or scored models. |
 | `pull <gpu> <folder>` | Refuses a folder that git does not ignore. Starts the machine if it is stopped. On the machine, packs the storage root without `checkpoint-*` folders. Copies the archive back and unpacks it into the folder. `--with-checkpoints` keeps them. |
 | `start`, `stop <gpu>` | Starts or stops the machine. A start resumes the job. |
-| `delete <gpu>` | Deletes the machine after `gcloud`'s own confirmation. It reminds the user to `pull` first. |
+| `delete <gpu>` | Deletes the machine after `gcloud`'s own confirmation, and its NAT gateway. It reminds the user to `pull` first. |
 
 **What `startup.sh` does at every boot:**
 1. **Logging.** It writes to `logs/boot-<time>.log` and to the serial console.

@@ -39,9 +39,11 @@ run_cmd() {
 
 # Print and run a read-only command, also in a dry run, because later steps
 # need its answer. The printout goes to stderr so stdout stays the answer.
+# On Windows gcloud ends lines with \r\n. The \r would stay inside the names of a
+# list, and no comparison would match, so it is removed here. pipefail keeps a failure.
 query() {
   echo "+ gcloud $*" >&2
-  $GC "$@"
+  $GC "$@" | tr -d '\r'
 }
 
 # Machine name for a GPU kind: nep-t4 or nep-l4.
@@ -112,13 +114,14 @@ ensure_running() {
   if [ "$status" != "RUNNING" ]; then
     run_cmd compute instances start "$name" --zone "$zone"
   fi
-  echo "+ gcloud compute ssh $name --zone $zone --tunnel-through-iap -- true"
+  echo "+ gcloud compute ssh $name --zone $zone --tunnel-through-iap --command true"
   if [ "$DRY_RUN" = "1" ]; then
     return 0
   fi
   # SECONDS counts real elapsed time, so slow ssh attempts also count.
   SECONDS=0
-  until $GC compute ssh "$name" --zone "$zone" --tunnel-through-iap -- true; do
+  # --command, not `-- true`: without it, gcloud on Windows opens a PuTTY window and waits for it.
+  until $GC compute ssh "$name" --zone "$zone" --tunnel-through-iap --command true; do
     if [ "$SECONDS" -ge 300 ]; then
       echo "$name did not accept ssh within 5 minutes" >&2
       return 1
