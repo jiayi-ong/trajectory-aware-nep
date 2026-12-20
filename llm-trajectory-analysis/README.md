@@ -74,12 +74,16 @@ One config file controls the batch, and three notebooks run it. For a new batch,
 PYTHONUTF8=1 uv run --extra notebooks jupyter-execute --inplace llm-trajectory-analysis/notebooks/label_1_sheets.ipynb
 ```
 
-| Step | Who | What to do | Result, in `outputs/llm-trajectory-analysis/<batch>/` |
+| Step | Who | What to do | Result, in `outputs/llm-trajectory-analysis/` |
 |---|---|---|---|
-| 2 | you | Run `label_1_sheets.ipynb` | `sheets/sheet_L1.html`, `sheet_L2.html`, ... and `key/` |
-| 3 | each person | Open their page in a browser, label, click **Export labels**, send the file back | one JSON file each; you save it in `responses/` |
-| 4 | you | Run `label_2_collect.ipynb`, again whenever a file arrives | `all_labels.csv`: every label by everyone |
-| 5 | you | Run `label_3_reconcile.ipynb` | `reconciled.csv`, and `labels.csv` and `windows.csv` for data engineering |
+| 2 | you | Run `label_1_sheets.ipynb` | `<batch>/sheets/sheet_L1.html`, `sheet_L2.html`, ... and `<batch>/key/` |
+| 3 | each person | Open their page in a browser, label, click **Export labels**, send the file back | one JSON file each; you save it in `<batch>/responses/` |
+| 4 | you | Run `label_2_collect.ipynb`, again whenever a file arrives | `<batch>_r<round>/all_labels.csv`: every label by everyone |
+| 5 | you | Run `label_3_reconcile.ipynb` | `<batch>_r<round>/reconciled.csv`, and `labels.csv` and `windows.csv` for data engineering |
+
+**Rounds.** One collection of answers and its reconciliation is a round, such as `v3_light_r1`. `collect.round` in the config sets the number, and the round's name is used for its folders and its findings file. Once a round is reported, give new answers or new settings the next number. The notebooks refuse other answers or other settings under the same round, so an earlier result is never overwritten.
+
+**Someone did not take part?** List their code under `collect.skipped`. All their steps then count as skipped.
 
 **About the pages**
 - Each person gets their own page, with their code and only their windows. The answers stay in their browser until they export.
@@ -87,9 +91,11 @@ PYTHONUTF8=1 uv run --extra notebooks jupyter-execute --inplace llm-trajectory-a
 - **Skip this step** means "I make no judgement". `unclear` is a judgement: "I read it, and the code does not settle it". Skips are exported and counted, but they are not votes.
 - Pages contain dataset code. Send them only to the people who label, and never publish them.
 
-**About the last notebook.** It shows the settings applied, the labels received, skipped and missing, the agreement, and the number of good labels. Set `LIST = "contested"` to list steps by result, or `INSPECT = "H012"` to see one step with everyone's answers, the LLM's evidence and the diff. Set both back to `None` and run it again before committing, since they show dataset code.
+**About notebook 2.** It also counts answers that the code or the written rules contradict, such as "no text change" on a step whose text changed. The counts change no label. They show early who may have read the form differently.
 
-**Using the labels.** In data-engineering notebook 06, set `LABEL_RUNS = ["<batch>"]`, then run 06 and the notebooks after it again.
+**About notebook 3.** It shows the settings applied, the labels received, skipped and missing, the agreement, and the number of good labels. Set `LIST = "contested"` to list steps by result, or `INSPECT = "H012"` to see one step with everyone's answers, the LLM's evidence and the diff. Set both back to `None` and run it again before committing, since they show dataset code.
+
+**Using the labels.** In data-engineering notebook 06, set `LABEL_RUNS = ["<batch>_r<round>"]`, then run 06 and the notebooks after it again.
 
 ## The batch config
 
@@ -105,6 +111,8 @@ Two configs are ready. Use one of them, not both: `v3_light`'s windows are also 
 | `assign.human_steps` | `null` | 30 | **X** for each person, as a number: the most steps each labels. Set this or `human_share`, and the other one to `null`. |
 | `assign.min_labels` | 4 | 3 | **N:** the fewest labels per step, LLM and people together. |
 | `assign.rule` | `whole_windows` | same | How steps are dealt out. |
+| `collect.round` | 1 | 1 | Names the outputs of steps 4 and 5: `<batch>_r<round>`. |
+| `collect.skipped` | `[]` | `[L5]` | People who did not take part. All their steps count as skipped. |
 | `reconcile.rule` | `human_majority` | same | How one label is decided. |
 | `reconcile.min_human_votes` | 2 | same | With fewer people than this, a step gets no label. |
 | `reconcile.min_agreement` | 0.66 | same | The share of votes that settles a label: 2 of 3. |
@@ -122,7 +130,7 @@ Two configs are ready. Use one of them, not both: `v3_light`'s windows are also 
 The expected numbers come from a simulation in which people are right on 85 to 90 % of steps and skip 5 %.
 
 - **Why whole windows:** to judge one step, a person has to read the window from its start. Dealing single steps would make everyone read almost every window.
-- **Fixed once the pages are sent:** everything except `reconcile`. A changed sample or assignment needs a new `batch` name. `reconcile` can be changed at any time, and then only notebook 3 has to run again. Choose `min_alpha` before anyone labels, though, or the test means little.
+- **Fixed once the pages are sent:** everything except `collect` and `reconcile`. A changed sample or assignment needs a new `batch` name. `collect` and `reconcile` can be changed later, under a new round: run notebooks 2 and 3 again, and nobody has to label again. Choose `min_alpha` before anyone labels, though, or the test means little.
 - **To add a rule:** write one function and add it to `ASSIGNMENT_RULES` (`human/assign.py`) or `RECONCILE_RULES` (`reconcile/rules.py`), then name it in the config.
 
 ### Can the settings all hold?
@@ -154,6 +162,8 @@ The LLM can break a tie, but it can never outvote people who agree. A **good lab
 
 **The whole batch** is accepted if people agree with each other well enough on `cut`: Krippendorff's alpha of at least 0.5. Alpha is agreement beyond chance (1 is full agreement, 0 is chance), and it allows for skips and for steps that only some people labelled. A rejected batch writes no files for data engineering.
 
+Notebook 3 also shows alpha with each person left out. That is a side check: leaving someone out after seeing the result would make the test mean nothing.
+
 ## Files, and what may be committed
 
 | Location | Contents | Commit? |
@@ -161,15 +171,18 @@ The LLM can break a tie, but it can never outvote people who agree. A **good lab
 | `configs/`, `configs/batches/` | One file per LLM run, one per batch | yes |
 | `notebooks/label_1_sheets.ipynb`, `label_2_collect.ipynb`, `label_3_reconcile.ipynb` | The batch, step by step | yes, with `LIST` and `INSPECT` set to `None` |
 | `results/<run_id>/`, `results/<batch>/` | Aggregate tables | yes |
-| `findings/<run_id>.md` | What a run showed, and what we make of it | yes |
-| `../outputs/llm-trajectory-analysis/<run_id or batch>/` | Prompts, answers, pages, labels: row-level files and code | **never** (gitignored) |
+| `results/<batch>_r<round>/` | Aggregate tables, `metadata.yaml` (settings, git commit), the people's exports in `responses/`, and `step_labels.csv` | yes |
+| `findings/<run_id>.md`, `findings/<batch>_r<round>.md` | What a run or a round showed, and what we make of it | yes |
+| `../outputs/llm-trajectory-analysis/<run_id, batch or round>/` | Prompts, the LLM's answers, pages, the key, and labels with dataset IDs: row-level files and code | **never** (gitignored) |
+
+The exports and `step_labels.csv` are row-level, but they hold only step and window numbers (`H024`, `W04`), fixed choices and neutral codes. They are committed because people's answers cannot be made again, and because anyone can then recompute the agreement figures. The key that links the numbers to the dataset stays out, like the LLM's evidence notes.
 
 The code is in `../src/nep_traj_analysis/`:
 - `windows/`: the LLM run.
 - `human/`: gathering, which covers the sample, the assignment, the pages and reading the exports.
 - `reconcile/`: deciding the labels. It reads only `all_labels.csv` and imports nothing from `human/`, so either side can change alone.
 
-One committed table has a row per labelled transition: `results/<run_id>/boundary_points.csv`, from the older whole-group runs. It holds numeric features only, with no code.
+One more committed table has a row per labelled transition: `results/<run_id>/boundary_points.csv`, from the older whole-group runs. It holds numeric features only, with no code.
 
 The designs are in `docs/superpowers/specs/`: [the LLM run](../docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md) and [the reviewed batch](../docs/superpowers/specs/2026-12-14-human-labelling-design.md).
 

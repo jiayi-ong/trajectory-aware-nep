@@ -27,8 +27,12 @@ def test_the_first_batch_config_loads_and_places_the_folders(tmp_path: Path) -> 
                                             results_root=str(tmp_path / "results")))
     paths = batch_paths(config)
     assert paths.sheets_dir == tmp_path / "out" / "v3_b1" / "sheets"
-    assert paths.all_labels == tmp_path / "out" / "v3_b1" / "all_labels.csv"
     assert paths.results_dir == tmp_path / "results" / "v3_b1"
+    # What is sent belongs to the batch; what comes back belongs to a round of it.
+    assert paths.responses_dir == tmp_path / "out" / "v3_b1" / "responses"
+    assert paths.all_labels == tmp_path / "out" / "v3_b1_r1" / "all_labels.csv"
+    assert paths.round_dir == tmp_path / "out" / "v3_b1_r1"
+    assert paths.round_results_dir == tmp_path / "results" / "v3_b1_r1"
     assert config.labellers.codes == ["run_0007", "L1", "L2", "L3", "L4", "L5"]
     assert config.shares(141) == {"run_0007": 1.0, "L1": 0.6, "L2": 0.6, "L3": 0.6, "L4": 0.6, "L5": 0.6}
 
@@ -55,6 +59,10 @@ def with_assign(tmp_path: Path, assign: dict, min_steps: int) -> Path:
     ("assign", {"human_steps": 30}, "human_share or human_steps"),
     ("assign", {"human_share": None, "human_steps": 0}, "human_steps"),
     ("assign", {"min_labels": 2}, "min_human_votes"),                         # the LLM and one person per step
+    ("collect", {"round": 0}, "collect.round"),
+    ("collect", {"skipped": ["L9"]}, "collect.skipped"),                      # not one of the batch's people
+    ("collect", {"skipped": ["run_0007"]}, "collect.skipped"),
+    ("collect", {"skipped": ["L1", "L1"]}, "collect.skipped"),
     ("reconcile", {"rule": "by_magic"}, "by_magic"),
     ("reconcile", {"min_agreement": 0.5}, "min_agreement"),
     ("reconcile", {"min_human_votes": 0}, "min_human_votes"),

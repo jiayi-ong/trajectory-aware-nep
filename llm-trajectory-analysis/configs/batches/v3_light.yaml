@@ -15,6 +15,9 @@ assign:
   human_steps: 30              # X for each person, as a number: the most steps each labels
   min_labels: 3                # N: every step gets at least this many labels, LLM and people together
   seed: 20261217
+collect:
+  round: 1                     # names the outputs of steps 4 and 5: <batch>_r<round>. New answers or settings: next number
+  skipped: [L5]                # people who did not take part: all their steps count as skipped
 reconcile:
   rule: human_majority         # a name in RECONCILE_RULES (reconcile/rules.py)
   min_human_votes: 2           # fewer people than this: the step gets no label

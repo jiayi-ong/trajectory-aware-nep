@@ -27,7 +27,7 @@ def export(folder: Path, labeller: str, rows: list[tuple], name: str | None = No
 def test_every_assigned_item_gets_a_status(tmp_path: Path) -> None:
     export(tmp_path, "L1", [("H01", "yes", "high", False, True), ("H02", "no", "", False, False),
                             ("H03", "", "", True, False)])
-    answers, summary = read_responses(tmp_path, SHEET, ASSIGNED, FIELDS)
+    answers, summary = read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, [])
     assert answers.values.tolist() == [
         ["L1", "H01", "labelled", "yes", "high", True], ["L1", "H02", "incomplete", "", "", False],
         ["L1", "H03", "skipped", "", "", False],
@@ -38,7 +38,7 @@ def test_every_assigned_item_gets_a_status(tmp_path: Path) -> None:
 
 def test_a_skip_wins_over_answers_given_before_it(tmp_path: Path) -> None:
     export(tmp_path, "L2", [("H02", "yes", "high", True, False), ("H03", "yes", "low", False, False)])
-    answers, _ = read_responses(tmp_path, SHEET, {"L2": ["H02", "H03"]}, FIELDS)
+    answers, _ = read_responses(tmp_path, SHEET, {"L2": ["H02", "H03"]}, FIELDS, [])
     assert answers[["status", "intent_change"]].values.tolist() == [["skipped", ""], ["labelled", "yes"]]
 
 
@@ -51,7 +51,7 @@ def test_a_skip_wins_over_answers_given_before_it(tmp_path: Path) -> None:
 def test_refuses_a_file_of_another_kind(tmp_path: Path, changes: dict, match: str) -> None:
     export(tmp_path, "L1", [("H01", "yes", "high", False, False)], changes=changes)
     with pytest.raises(ValueError, match=match):
-        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS)
+        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, [])
 
 
 @pytest.mark.parametrize("labeller, rows", [
@@ -63,16 +63,31 @@ def test_refuses_a_file_of_another_kind(tmp_path: Path, changes: dict, match: st
 def test_refuses_bad_items(tmp_path: Path, labeller: str, rows: list[tuple]) -> None:
     export(tmp_path, labeller, rows)
     with pytest.raises(ValueError):
-        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS)
+        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, [])
 
 
 def test_refuses_two_files_of_one_labeller(tmp_path: Path) -> None:
     export(tmp_path, "L1", [("H01", "yes", "high", False, False)], name="a.json")
     export(tmp_path, "L1", [("H01", "no", "high", False, False)], name="b.json")
     with pytest.raises(ValueError, match="two files"):
-        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS)
+        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, [])
+
+
+def test_a_person_who_did_not_take_part_skipped_every_step(tmp_path: Path) -> None:
+    export(tmp_path, "L1", [("H01", "yes", "high", False, False)])
+    answers, summary = read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, ["L2"])
+    assert answers[answers["labeller"] == "L2"].values.tolist() == [
+        ["L2", "H02", "skipped", "", "", False], ["L2", "H03", "skipped", "", "", False]]
+    assert summary.set_index("labeller").loc["L2", ["file", "assigned", "labelled", "skipped", "not answered"]] \
+        .tolist() == ["did not take part", 2, 0, 2, 0]
+
+
+def test_refuses_a_file_from_a_person_who_did_not_take_part(tmp_path: Path) -> None:
+    export(tmp_path, "L2", [("H02", "yes", "high", False, False)])
+    with pytest.raises(ValueError, match="collect.skipped"):
+        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, ["L2"])
 
 
 def test_refuses_an_empty_folder(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
-        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS)
+        read_responses(tmp_path, SHEET, ASSIGNED, FIELDS, [])
