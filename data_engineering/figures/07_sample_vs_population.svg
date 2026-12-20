@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="320" fill="#ffffff"/>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Labelled steps are a weighted sample; SMD shows where they differ from the steps scored.</text>
+
+  <!-- Panel 1: weights -->
+  <text x="20" y="70" font-weight="600">weights w = 1/π</text>
+  <g fill="#fde2ec" stroke="#e64980" stroke-width="1.5">
+    <circle cx="60" cy="140" r="9"/><circle cx="96" cy="130" r="9"/><circle cx="84" cy="164" r="9"/><circle cx="120" cy="156" r="9"/>
+    <circle cx="200" cy="146" r="26"/>
+  </g>
+  <text x="90" y="200" font-size="12" text-anchor="middle" fill="#57606a">often-drawn window:</text>
+  <text x="90" y="216" font-size="12" text-anchor="middle" fill="#57606a">small weight each</text>
+  <text x="200" y="200" font-size="12" text-anchor="middle" fill="#57606a">rarely drawn:</text>
+  <text x="200" y="216" font-size="12" text-anchor="middle" fill="#57606a">large weight</text>
+  <text x="20" y="252" font-size="12" fill="#57606a">Weights estimate rates for all</text>
+  <text x="20" y="268" font-size="12" fill="#57606a">reserved steps; the fit ignores them.</text>
+
+  <line x1="290" y1="56" x2="290" y2="290" stroke="#eaeef2"/>
+
+  <!-- Panel 2: SMD of one feature -->
+  <text x="310" y="70" font-weight="600">one feature, two groups</text>
+  <line x1="320" y1="220" x2="790" y2="220" stroke="#8c959f" stroke-width="1.2"/>
+  <path d="M330,218 C380,216 420,110 480,108 C540,106 580,214 650,218" fill="none" stroke="#57606a" stroke-width="2"/>
+  <path d="M400,218 C450,216 500,96 560,96 C620,96 660,214 740,218" fill="#fde2ec" fill-opacity="0.6" stroke="#e64980" stroke-width="2"/>
+  <g stroke-width="1.5" stroke-dasharray="4 3"><line x1="482" y1="100" x2="482" y2="226" stroke="#57606a"/><line x1="562" y1="90" x2="562" y2="226" stroke="#e64980"/></g>
+  <text x="400" y="128" font-size="12" text-anchor="end" fill="#57606a">all non-test steps</text>
+  <text x="640" y="110" font-size="12">labelled, weighted</text>
+  <line x1="486" y1="244" x2="558" y2="244" stroke="#24292f" stroke-width="1.5"/>
+  <text x="522" y="262" font-size="12" text-anchor="middle">gap in means</text>
+  <text x="310" y="290" font-size="12" fill="#57606a">SMD: the gap in means over the pooled spread. Above |0.1|, the detector extrapolates.</text>
+</svg>

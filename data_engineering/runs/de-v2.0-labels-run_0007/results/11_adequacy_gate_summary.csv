@@ -1,0 +1,4 @@
+split,cells,adequate_h1,adequate_h4,anchors,anchors in adequate h1 cells
+test,12,1,1,4196,1698
+train,12,7,6,29005,27555
+validation,11,2,2,4076,2954

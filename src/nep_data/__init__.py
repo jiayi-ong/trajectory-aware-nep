@@ -1,1 +1,1 @@
-"""Data engineering: the stable steps that turn the raw DECODE rows into clean data (see data_engineering/README.md)."""
+"""Data engineering for DECODE: the stable steps that turn the raw rows into clean data, which the data_engineering/ notebooks run step by step (see data_engineering/README.md)."""

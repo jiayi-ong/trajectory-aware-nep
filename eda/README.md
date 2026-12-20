@@ -11,6 +11,7 @@ This area explores and validates the **raw coding sequences**, before any prepro
 | `notebooks/` | `NN_<topic>.ipynb`: one exploratory or validation step per notebook, committed with its outputs. |
 | `findings/` | `NN_<topic>.md`: the written findings of the notebook with the same prefix. |
 | `results/` | `NN_<topic>_<table>.csv`: small aggregate tables produced by that notebook. |
+| `figures/` | `NN_<name>.svg`: concept figures that the notebook with the same prefix links to. They explain a method and show no result. |
 
 The shared `NN_<topic>` prefix links a notebook to its findings and tables. Read `findings/` in order for the full record of the EDA.
 
@@ -50,6 +51,9 @@ These notebooks check the raw DECODE data directly. Each one reads the raw Parqu
 | `transitions` | `similarity`, `kept_pairs` (kept vs merge-created), `capture_flagged`, `return_steps` (A-B-A returns), `change_shape` |
 | `redaction` | `flip_kind`, `classify_change` (redaction flips between two texts), `choose_copy` (one text per snapshot) |
 | `results` | `save_table` (refuses long text and ID-shaped values), `assumption_status`, `save_provenance` |
+| `histograms` | `log_edges` (bars for whole numbers on a log axis), `draw_log_histogram`, `draw_histogram`, `mark_value` |
+
+**Histograms.** Wherever a notebook examines a distribution, a histogram stands next to its table, with bars narrow enough to show the features the text relies on. On a log axis, the area of a bar is its share of the values.
 
 **Running.** `PYTHONUTF8=1 uv run --extra notebooks --extra parsing jupyter-execute --inplace eda/notebooks/NN_<topic>.ipynb`. Most notebooks run in a few minutes on a laptop; 07, 09 and 12 take longest.
 

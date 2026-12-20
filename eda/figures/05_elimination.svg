@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 312" width="820" height="312" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="312" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .g { fill:#f6f8fa; stroke:#d0d7de; stroke-width:1.3 }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arrp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Take away the known values; what is left belongs to the unknown holder.</text>
+
+  <g class="m"><text x="180" y="62">values on the copies</text><text x="360" y="62">known holders</text><text x="530" y="62">left over</text></g>
+  <text x="20" y="102" class="h">snapshot 1</text><text x="20" y="192" class="h">snapshot 2</text>
+  <rect x="170" y="76" width="126" height="42" rx="20" class="g"/><rect x="170" y="166" width="126" height="42" rx="20" class="g"/>
+  <circle cx="198" cy="97" r="13" class="b"/><text x="198" y="102" class="c">b</text><circle cx="233" cy="97" r="13" class="p"/><text x="233" y="102" class="c">c</text><circle cx="268" cy="97" r="13" class="b"/><text x="268" y="102" class="c">a</text>
+  <circle cx="216" cy="187" r="13" class="o"/><text x="216" y="192" class="c">d</text><circle cx="250" cy="187" r="13" class="p"/><text x="250" y="192" class="c">c</text>
+  <g font-size="20" class="c"><text x="322" y="103">−</text><text x="486" y="103">=</text><text x="322" y="193">−</text><text x="486" y="193">=</text></g>
+  <circle cx="380" cy="97" r="13" class="b"/><text x="380" y="102" class="c">a</text><circle cx="416" cy="97" r="13" class="b"/><text x="416" y="102" class="c">b</text><circle cx="398" cy="187" r="13" class="p"/><text x="398" y="192" class="c">c</text>
+  <circle cx="548" cy="97" r="13" class="p"/><text x="548" y="102" class="c">c</text><circle cx="548" cy="187" r="13" class="o"/><text x="548" y="192" class="c">d</text>
+  <text x="580" y="102">the value of holder C</text><text x="580" y="192">the value of holder D</text>
+  <path d="M538,112 C510,142 440,140 408,168" class="lp" stroke-dasharray="5 4" marker-end="url(#arrp)"/>
+  <text x="500" y="148" class="s">C is now known</text>
+
+  <line x1="20" y1="232" x2="800" y2="232" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="256">Works only with exactly one unknown holder; with two, the snapshot gives no answer.</text>
+    <text x="20" y="276">A group whose answers disagree is a conflict and is not used.</text>
+    <text x="20" y="296">At the end, a recovered value that some shared snapshot cannot hold is dropped.</text>
+  </g>
+</svg>

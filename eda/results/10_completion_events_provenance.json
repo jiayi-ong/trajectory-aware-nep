@@ -14,7 +14,7 @@
     ],
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "dc42d92741034ae0c8bcae7d2550521a95b60786",
+  "git_commit": "b2e2a4341636f2a8842f6dfc898493d7f91a17ea",
   "git_dirty": true,
   "packages": {
     "matplotlib": "3.11.2",
@@ -44,11 +44,13 @@
     "LOW_SIM": 0.5,
     "NEAR_SIM": 0.9,
     "NOTEBOOK": "10_completion_events",
+    "PAIR_BINS_PER_DECADE": 4,
     "RAW_DIR": "data/raw/decode",
     "RESULTS_DIR": "eda/results",
     "SEED": 20261211,
+    "TIME_BINS_PER_DECADE": 8,
     "TRUNC_MIN_LINES": 5,
     "TRUNC_RESTORE_SHARE": 0.9
   },
-  "timestamp_utc": "2026-12-13T18:43:08.911176+00:00"
+  "timestamp_utc": "2026-12-20T00:56:51.794908+00:00"
 }

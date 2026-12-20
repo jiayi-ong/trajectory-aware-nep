@@ -1,0 +1,49 @@
+{
+  "dataset": {
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "91a8458555e1ecd1e2a2b7d7b0a2a2e6cb3233c6",
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "AUDIT_SEED": 20261215,
+    "AUDIT_SIZE": 30,
+    "CLEAN_DIR": "data/processed/clean_streams",
+    "LABEL_ROOT": "outputs/llm-trajectory-analysis",
+    "LABEL_RUNS": [
+      "run_0007"
+    ],
+    "LOW_SIM": 0.5,
+    "LOW_SIM_SENSITIVITY": [
+      0.4,
+      0.6
+    ],
+    "NOTEBOOK": "06_continuity",
+    "OUTPUT_DIR": "data/processed/continuity",
+    "REFERENCE_LABELS": [
+      "outputs/llm-trajectory-analysis/run_0007/blind_review/reviewer_labels.csv"
+    ],
+    "RESULTS_DIR": "data_engineering/results",
+    "RETURN_SIM": 0.9,
+    "STATES_DIR": "data/processed/states",
+    "STATUSES": [
+      "continues",
+      "uncertain",
+      "ends"
+    ],
+    "states_git_commit": "489d89a878ebf521c8b794af239cb215ce82f222"
+  },
+  "timestamp_utc": "2026-12-20T01:29:06.868508+00:00"
+}

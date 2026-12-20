@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="300" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <marker id="arr-pink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A return links both sides of an excursion; the stretch between stays unresolved.</text>
+
+  <!-- The excursion, shaded -->
+  <rect x="268" y="96" width="250" height="110" rx="10" fill="#fff0db" opacity="0.6"/>
+  <text x="393" y="224" font-size="12" text-anchor="middle" fill="#57606a">follow-up stays unresolved here</text>
+
+  <!-- States: A, then B and B' away from A, then A' back near A -->
+  <g stroke="#8c959f" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+    <line x1="134" y1="180" x2="234" y2="180"/>
+    <path d="M262,180 C290,180 300,128 326,124"/>
+    <line x1="356" y1="120" x2="424" y2="120"/>
+    <path d="M454,124 C480,128 500,180 548,180"/>
+    <line x1="580" y1="180" x2="664" y2="180"/>
+  </g>
+  <g fill="#ffffff" stroke="#57606a" stroke-width="1.5">
+    <rect x="106" y="166" width="28" height="28" rx="4"/><rect x="236" y="166" width="28" height="28" rx="4"/>
+    <rect x="426" y="106" width="28" height="28" rx="4"/>
+    <rect x="552" y="166" width="28" height="28" rx="4"/><rect x="668" y="166" width="28" height="28" rx="4"/>
+  </g>
+  <rect x="328" y="106" width="28" height="28" rx="4" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+  <g text-anchor="middle"><text x="250" y="185">A</text><text x="342" y="125">B</text><text x="440" y="125">B′</text><text x="566" y="185">A′</text></g>
+  <text x="296" y="106" font-size="12" text-anchor="end" fill="#e67700" font-weight="600">uncertain</text>
+
+  <!-- The return link -->
+  <path d="M250,164 C300,60 516,60 566,164" fill="none" stroke="#e64980" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr-pink)"/>
+  <text x="408" y="74" font-size="13" text-anchor="middle" font-weight="600">return_link</text>
+
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="262">A′ returns when similarity(A′, A) ≥ RETURN_SIM and A′ is closer to A than to B. The first such state is linked.</text>
+    <text x="20" y="280">The link says the file came back; it never says the file was watched without a break in between.</text>
+  </g>
+</svg>

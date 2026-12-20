@@ -1,0 +1,3 @@
+LLM flag,groups,share with a cut tail,share with an error away from the edit,share with a mid-edit state,median snapshots
+not flagged,22,0.0,0.545,0.636,4.0
+suspected_truncation,57,0.035,0.509,0.719,5.0

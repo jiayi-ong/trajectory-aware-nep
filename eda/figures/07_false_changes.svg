@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 342" width="820" height="342" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="342" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .t { stroke:#b1bac4; stroke-width:3; stroke-linecap:round }
+      .to { stroke:#e67700; stroke-width:3; stroke-linecap:round }
+      .tr { stroke:#9b1c1c; stroke-width:3; stroke-linecap:round }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A moved window or a cut puts edits in the diff that nobody made.</text>
+
+  <text x="20" y="64" class="h">the window moves down</text><text x="430" y="64" class="h">the file is cut short</text>
+  <rect x="40" y="78" width="84" height="80" rx="4" class="b"/>  <rect x="180" y="106" width="84" height="80" rx="4" class="b"/>  <rect x="450" y="78" width="84" height="136" rx="4" class="b"/>  <rect x="590" y="78" width="84" height="80" rx="4" class="b"/>
+  <g class="t"><line x1="50" y1="122" x2="90" y2="122"/><line x1="50" y1="136" x2="104" y2="136"/><line x1="50" y1="150" x2="112" y2="150"/><line x1="190" y1="122" x2="230" y2="122"/><line x1="190" y1="136" x2="244" y2="136"/><line x1="190" y1="150" x2="252" y2="150"/><line x1="460" y1="94" x2="508" y2="94"/><line x1="460" y1="108" x2="520" y2="108"/><line x1="460" y1="122" x2="500" y2="122"/><line x1="460" y1="136" x2="514" y2="136"/><line x1="600" y1="94" x2="648" y2="94"/><line x1="600" y1="108" x2="660" y2="108"/><line x1="600" y1="122" x2="640" y2="122"/><line x1="600" y1="136" x2="654" y2="136"/></g>
+  <g class="tr"><line x1="50" y1="94" x2="98" y2="94"/><line x1="50" y1="108" x2="110" y2="108"/><line x1="460" y1="150" x2="520" y2="150"/><line x1="460" y1="164" x2="494" y2="164"/><line x1="460" y1="178" x2="508" y2="178"/><line x1="460" y1="192" x2="516" y2="192"/></g>
+  <g class="to"><line x1="190" y1="164" x2="226" y2="164"/><line x1="190" y1="178" x2="240" y2="178"/></g>
+  <line x1="132" y1="134" x2="172" y2="134" class="l" marker-end="url(#arr)"/>  <line x1="542" y1="118" x2="582" y2="118" class="l" marker-end="url(#arr)"/>
+  <g class="s"><text x="284" y="138">the diff says:</text></g>
+  <g><line x1="284" y1="152" x2="296" y2="152" class="tr"/><line x1="284" y1="172" x2="296" y2="172" class="to"/><line x1="690" y1="152" x2="702" y2="152" class="tr"/></g>
+  <text x="690" y="138" class="s">the diff says:</text>
+  <g class="s"><text x="304" y="156">removed at the top</text><text x="304" y="176">added at the bottom</text><text x="710" y="156">removed</text><text x="710" y="172">at the end</text></g>
+
+  <line x1="20" y1="262" x2="800" y2="262" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="286">The developer did none of this: only the part of the file that was captured changed.</text>
+    <text x="20" y="306">The same happens on the way back, when the window moves again or the end returns.</text>
+    <text x="20" y="326">Between y₀ and S0 too, either text can be the window.</text>
+  </g>
+</svg>

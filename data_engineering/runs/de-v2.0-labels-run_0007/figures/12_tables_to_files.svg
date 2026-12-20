@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 310" width="820" height="310" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="310" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <style>.src{fill:#f6f8fa;stroke:#d0d7de}.file{fill:#ffffff;stroke:#9b1c1c;stroke-width:1.4}.m{font-family:Consolas,Menlo,monospace;font-size:13px;font-weight:700}.n{font-size:12px;fill:#57606a}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Three files in nep_eval's contract; anchors join trajectories on example_id.</text>
+
+  <!-- The suite's tables -->
+  <rect class="src" x="20" y="70" width="240" height="34" rx="6"/><text x="34" y="92">states and steps (01, 04)</text>
+  <rect class="src" x="20" y="114" width="240" height="34" rx="6"/><text x="34" y="136">syntax, continuity (05, 06)</text>
+  <rect class="src" x="20" y="158" width="240" height="34" rx="6"/><text x="34" y="180">segments and strata (09)</text>
+  <rect class="src" x="20" y="214" width="240" height="34" rx="6"/><text x="34" y="236">anchor manifest (10)</text>
+
+  <!-- The export folder -->
+  <rect x="320" y="52" width="480" height="212" rx="10" fill="none" stroke="#8c959f" stroke-dasharray="5 4"/>
+  <text x="334" y="74" font-family="Consolas, Menlo, monospace" font-size="12" fill="#57606a">nep_de_v2/&lt;version&gt;/</text>
+
+  <rect class="file" x="340" y="86" width="260" height="58" rx="6"/>
+  <text class="m" x="354" y="106">trajectories.jsonl</text>
+  <text class="n" x="354" y="124">one per stream with ≥ 2 distinct states;</text>
+  <text class="n" x="354" y="139">its steps are those states, in order</text>
+
+  <rect class="file" x="340" y="154" width="260" height="40" rx="6"/>
+  <text class="m" x="354" y="172">manifest.yaml</text>
+  <text class="n" x="354" y="187">dataset, version, policies</text>
+
+  <rect class="file" x="340" y="206" width="260" height="44" rx="6"/>
+  <text class="m" x="354" y="225">anchors.parquet</text>
+  <text class="n" x="354" y="242">one row per anchor</text>
+
+  <g stroke="#8c959f" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+    <path d="M260,87 C300,87 300,108 334,108"/><path d="M260,131 C300,131 300,116 334,116"/><path d="M260,175 C300,175 300,124 334,124"/>
+    <line x1="260" y1="231" x2="334" y2="228"/>
+  </g>
+
+  <!-- The join -->
+  <path d="M600,115 H650 V228 H600" fill="none" stroke="#e64980" stroke-width="1.8"/>
+  <text x="662" y="166" font-size="12" font-weight="700">joined on</text>
+  <text x="662" y="182" font-family="Consolas, Menlo, monospace" font-size="12">example_id</text>
+
+  <text class="n" x="20" y="292">The version hashes the content: the same content keeps the same version.</text>
+</svg>

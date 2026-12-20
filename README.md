@@ -74,11 +74,11 @@ You need Python 3.11 and [uv](https://docs.astral.sh/uv/).
 git clone <repository-url>
 cd trajectory-aware-nep
 
-uv sync --extra test              # CPU: tests, scoring, analysis and the dummy backend
-uv sync --extra hf --extra test   # adds torch and transformers for the Hugging Face backend
+uv sync --extra test --extra llm --extra parsing              # CPU: tests, scoring, analysis and the dummy backend
+uv sync --extra test --extra llm --extra parsing --extra hf   # adds torch and transformers for the Hugging Face backend
 ```
 
-Scoring, analysis and the test suite never import torch. They run on CPU without model weights. With plain pip, use `pip install -e ".[test]"` (add `hf` for the model backend).
+Scoring, analysis and the test suite never import torch. They run on CPU without model weights. With plain pip, use `pip install -e ".[test,llm,parsing]"` (add `hf` for the model backend).
 
 ## Quick start
 
@@ -162,14 +162,15 @@ src/nep_eval/          # reusable, tested logic
   inference/           # run directory, work accounting, workers, orchestration
   scoring/             # status resolution, per-example rows, output tables
   analysis/            # loading and checks, bootstrap, scores, comparisons, tables, figures
-src/nep_data/          # placeholder: stable data-transformation package
+src/nep_data/          # steps of the data-engineering suite: clean streams, states, splits, segments, manifest, export
+src/nep_eda/           # functions shared by the EDA notebooks
 src/nep_traj_analysis/  # package of llm-trajectory-analysis/
 notebooks/             # one notebook per stage (orchestration only)
 configs/               # example configs for real runs; ci/ configs for the fixture
 tests/                 # unit/, integration/, fixtures/ with hand-derived expected scores
 docs/                  # project context, iteration 1 design spec and plans
 eda/                   # EDA and validation of raw coding sequences: notebooks/, findings/, results/
-data_engineering/      # preprocessing studies (notebooks/, findings/, results/), pipeline configs/ and scripts/
+data_engineering/      # from DECODE to evaluation data: protocol.md, notebooks/, findings/, results/; saved runs/, discontinued rounds in archive/
 llm-trajectory-analysis/  # LLM-assisted trajectory analysis of raw DECODE data: configs/, scripts/, notebooks/, results/, findings/
 data/                  # gitignored: raw/ and processed/ data, never committed
 scripts/               # reserved for later work
@@ -203,8 +204,12 @@ The end-to-end test (`tests/integration/test_pipeline.py`) runs inference, scori
 
 - [`docs/project-context.md`](docs/project-context.md): research goals, requirements and metric definitions.
 - [`docs/superpowers/specs/2026-11-29-nep-eval-iteration1-design.md`](docs/superpowers/specs/2026-11-29-nep-eval-iteration1-design.md): the iteration 1 design. Code comments cite its sections as "spec N".
+- [`eda/README.md`](eda/README.md): the checks of the raw DECODE data, with the [findings and data-level decisions](eda/findings/consolidated_findings_and_decisions.md).
+- [`data_engineering/README.md`](data_engineering/README.md): how the evaluation data is built from DECODE, and its saved runs. Its rules: [`data_engineering/protocol.md`](data_engineering/protocol.md).
+- Guiding principles: [data engineering](docs/data-engineering.md), [trajectory normalization](docs/trajectory_normalization.md), [behavioral segmentation](docs/behavioral_segmentation.md) and [evaluation](docs/nep-evaluation.md).
 - [`docs/llm-assisted-trajectory-analysis.md`](docs/llm-assisted-trajectory-analysis.md): the LLM-assisted trajectory analysis spec.
 - [`docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md`](docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md): its design. Code in `src/nep_traj_analysis/` cites its sections as "design N". Running it: [`llm-trajectory-analysis/README.md`](llm-trajectory-analysis/README.md).
+- [`docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md`](docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md): the design of the change-point labels that the data-engineering suite uses.
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): implementation and restructure records.
 
 ## Contributing

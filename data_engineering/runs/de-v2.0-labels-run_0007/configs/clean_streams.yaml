@@ -1,0 +1,22 @@
+# The EDA's cleaning (decisions D1-D10), with the settings of eda/notebooks/12_cleaning_funnel.ipynb and of the
+# notebooks it cites. Read by data_engineering/notebooks/01_clean_streams.ipynb, which applies the cleaning step by step.
+raw_dir: data/raw/decode
+output_dir: data/processed/clean_streams
+expected_dataset_version: 881621221ba0
+trunc_min_lines: 5              # notebook 07's truncation rule
+trunc_restore_share: 0.9
+trunc_max_k: 7
+window_stream_share: 0.5        # notebook 07's window pieces: a stratum, not a drop
+family_per_stream: 5            # notebook 03's language vote
+large_file_chars: 10000         # notebook 07's size band: the stream's median snapshot length
+placeholders: ["<PRIVATE_PERSON>", "<SECRET>", "<PRIVATE_DATE>", "<KEY>", "<EMAIL>", "<PRIVATE_ADDRESS>",
+               "<ACCOUNT_NUMBER>", "<PRIVATE_URL>", "<PRIVATE_PHONE>", "<PRIVATE_EMAIL>"]  # notebook 11
+min_fixed_chars: 3              # notebook 11's flip rule
+low_sim: 0.5                    # notebook 08's dissimilar step
+return_sim: 0.9                 # notebook 08's A-B-A return
+shape_containment: 0.8          # notebook 08's change_shape
+near_sim: 0.9                   # notebook 10's excursion-like y0
+gap_valley_s: 25740             # notebook 03's gap valley, 7.15 h
+distinct_line_min_chars: 40     # notebook 03, section 9: developer clusters
+distinct_line_max_streams: 10
+dev_link_min_lines: 5

@@ -1,0 +1,5 @@
+h,windows crossing a primary cut,crossing a session boundary,"observed, crossing a cut","observed, no cut",observed windows crossing a cut
+1,0.1474,0.0646,0.8308,0.977,4566
+2,0.2459,0.1101,0.7375,0.8882,6760
+4,0.3687,0.1783,0.6143,0.7581,8443
+8,0.5005,0.2654,0.479,0.5733,8937

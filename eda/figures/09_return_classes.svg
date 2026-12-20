@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 334" width="820" height="334" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="334" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .r { fill:#ffffff; stroke:#9b1c1c; stroke-width:2 }
+      .g { fill:#f6f8fa; stroke:#d0d7de; stroke-width:1.3 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Each clear return goes to the first class that fits.</text>
+
+  <rect x="60" y="58" width="300" height="28" rx="4" class="b"/>
+  <text x="210" y="77" class="c">caused by a capture defect?</text>
+  <line x1="364" y1="72" x2="448" y2="72" class="l" marker-end="url(#arr)"/>
+  <text x="404" y="67" class="m c">yes</text>
+  <line x1="210" y1="86" x2="210" y2="99" class="l" marker-end="url(#arr)"/>
+  <text x="222" y="97" class="m">no</text>
+  <rect x="454" y="58" width="290" height="28" rx="4" class="r"/>
+  <text x="466" y="77">1 · capture fault</text>
+  <rect x="60" y="100" width="300" height="28" rx="4" class="b"/>
+  <text x="210" y="119" class="c">step back below LOW_SIM?</text>
+  <line x1="364" y1="114" x2="448" y2="114" class="l" marker-end="url(#arr)"/>
+  <line x1="210" y1="128" x2="210" y2="141" class="l" marker-end="url(#arr)"/>
+  <rect x="454" y="100" width="290" height="28" rx="4" class="p"/>
+  <text x="466" y="119">2 · back from a dissimilar text</text>
+  <rect x="60" y="142" width="300" height="28" rx="4" class="b"/>
+  <text x="210" y="161" class="c">pause ≥ LONG_PAUSE_S in the excursion?</text>
+  <line x1="364" y1="156" x2="448" y2="156" class="l" marker-end="url(#arr)"/>
+  <line x1="210" y1="170" x2="210" y2="183" class="l" marker-end="url(#arr)"/>
+  <rect x="454" y="142" width="290" height="28" rx="4" class="o"/>
+  <text x="466" y="161">3 · across a long pause</text>
+  <rect x="60" y="184" width="300" height="28" rx="4" class="b"/>
+  <text x="210" y="203" class="c">one state, undone within QUICK_S?</text>
+  <line x1="364" y1="198" x2="448" y2="198" class="l" marker-end="url(#arr)"/>
+  <path d="M210,212 V240 H448" class="l" marker-end="url(#arr)"/>
+  <rect x="454" y="184" width="290" height="28" rx="4" class="o"/>
+  <text x="466" y="203">4 · quick self-correction</text>
+  <rect x="454" y="226" width="290" height="28" rx="4" class="g"/>
+  <text x="466" y="245">5 · unexplained</text>
+
+  <line x1="20" y1="274" x2="800" y2="274" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="298">Step back: the step that returns. 2 splits into 2a, a block undone, and 2b, other text.</text>
+    <text x="20" y="318">Unexplained does not mean revert: reverts can also fall in 2a and 3.</text>
+  </g>
+</svg>

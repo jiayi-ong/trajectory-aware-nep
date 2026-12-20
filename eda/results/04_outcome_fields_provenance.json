@@ -14,7 +14,7 @@
     ],
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "2d2bb68a6265a49f5c45181ea1333b70c00c0b21",
+  "git_commit": "b2e2a4341636f2a8842f6dfc898493d7f91a17ea",
   "git_dirty": true,
   "packages": {
     "matplotlib": "3.11.2",
@@ -32,6 +32,8 @@
   "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
   "settings": {
     "EXPECTED_DATASET_VERSION": "881621221ba0",
+    "EXTRA_BIN_CHARS": 5,
+    "EXTRA_SHOWN_CHARS": 120,
     "GAP_EDGES_S": [
       0,
       10,
@@ -44,7 +46,8 @@
     "RAW_DIR": "data/raw/decode",
     "RESULTS_DIR": "eda/results",
     "SEAM_MIN_CHARS": 3,
-    "SEED": 20261211
+    "SEED": 20261211,
+    "TIME_BINS_PER_DECADE": 6
   },
-  "timestamp_utc": "2026-12-13T17:27:34.861181+00:00"
+  "timestamp_utc": "2026-12-20T00:55:24.243779+00:00"
 }

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="300" fill="#ffffff"/>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A pause at or above the valley starts a new session.</text>
+  <text x="20" y="52" font-size="17" font-weight="700">Sessions describe time; they never end follow-up.</text>
+
+  <!-- Inset: the gap distribution and its valley -->
+  <text x="560" y="74" font-size="12" fill="#57606a">gaps between captures</text>
+  <line x1="560" y1="170" x2="800" y2="170" stroke="#8c959f" stroke-width="1.2"/>
+  <path d="M562,168 C580,166 590,96 616,98 C640,100 650,150 672,156 C690,160 704,158 720,140 C736,122 748,126 762,150 C774,166 786,168 798,168" fill="#fff0db" stroke="#e67700" stroke-width="1.8"/>
+  <line x1="694" y1="100" x2="694" y2="172" stroke="#9b1c1c" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text x="694" y="94" font-size="12" text-anchor="middle" font-weight="600">valley</text>
+  <text x="564" y="188" font-size="12" fill="#57606a">short</text>
+  <text x="798" y="188" font-size="12" fill="#57606a" text-anchor="end">long (log scale)</text>
+
+  <!-- A stream on a time line, with two long pauses -->
+  <line x1="40" y1="128" x2="160" y2="128" stroke="#8c959f" stroke-width="1.5"/>
+  <line x1="246" y1="128" x2="340" y2="128" stroke="#8c959f" stroke-width="1.5"/>
+  <line x1="426" y1="128" x2="500" y2="128" stroke="#8c959f" stroke-width="1.5"/>
+  <g stroke="#9b1c1c" stroke-width="1.6" stroke-dasharray="4 4"><line x1="164" y1="128" x2="242" y2="128"/><line x1="344" y1="128" x2="422" y2="128"/></g>
+  <g fill="#ffffff" stroke="#57606a" stroke-width="1.5">
+    <rect x="40" y="118" width="20" height="20" rx="4"/><rect x="80" y="118" width="20" height="20" rx="4"/><rect x="140" y="118" width="20" height="20" rx="4"/>
+    <rect x="246" y="118" width="20" height="20" rx="4"/><rect x="290" y="118" width="20" height="20" rx="4"/><rect x="320" y="118" width="20" height="20" rx="4"/>
+    <rect x="426" y="118" width="20" height="20" rx="4"/><rect x="480" y="118" width="20" height="20" rx="4"/>
+  </g>
+  <g font-size="12" text-anchor="middle" font-weight="600"><text x="203" y="112">pause</text><text x="383" y="112">pause</text></g>
+
+  <!-- Sessions -->
+  <g fill="#fff0db" stroke="#e67700">
+    <rect x="36" y="156" width="128" height="26" rx="5"/><rect x="242" y="156" width="102" height="26" rx="5"/><rect x="422" y="156" width="82" height="26" rx="5"/>
+  </g>
+  <g font-size="12" text-anchor="middle"><text x="100" y="174">session 0</text><text x="293" y="174">session 1</text><text x="463" y="174">session 2</text></g>
+
+  <line x1="20" y1="214" x2="800" y2="214" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="240">session_id counts the pauses so far in the stream. The valley is where the gap distribution dips</text>
+    <text x="20" y="258">between working gaps and breaks. Its smoothing range is a sensitivity. A window of h states runs</text>
+    <text x="20" y="276">across session breaks: the follow-up of an edit does not stop there.</text>
+  </g>
+</svg>

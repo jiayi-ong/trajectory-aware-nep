@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 332" width="820" height="332" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="332" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .gh { fill:#ffffff; stroke:#8c959f; stroke-width:1.3; stroke-dasharray:4 3 }
+      .t { stroke:#b1bac4; stroke-width:3; stroke-linecap:round }
+      .tr { stroke:#9b1c1c; stroke-width:3; stroke-linecap:round }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .c { text-anchor:middle }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Not every "full file" is the whole file.</text>
+
+  <g class="h c"><text x="140" y="64">whole file</text><text x="400" y="64">window</text><text x="660" y="64">truncated</text></g>
+  <rect x="95" y="78" width="90" height="148" rx="4" class="b"/>
+  <rect x="355" y="78" width="90" height="148" rx="4" class="gh"/>  <rect x="355" y="120" width="90" height="64" rx="4" class="b"/>
+  <rect x="615" y="78" width="90" height="148" rx="4" class="gh"/>  <rect x="615" y="78" width="90" height="92" rx="4" class="b"/>
+  <g class="t"><line x1="105" y1="94" x2="153" y2="94"/><line x1="105" y1="108" x2="165" y2="108"/><line x1="105" y1="122" x2="145" y2="122"/><line x1="105" y1="136" x2="159" y2="136"/><line x1="105" y1="150" x2="167" y2="150"/><line x1="105" y1="164" x2="141" y2="164"/><line x1="105" y1="178" x2="155" y2="178"/><line x1="105" y1="192" x2="163" y2="192"/><line x1="105" y1="206" x2="149" y2="206"/><line x1="365" y1="136" x2="419" y2="136"/><line x1="365" y1="150" x2="427" y2="150"/><line x1="365" y1="164" x2="401" y2="164"/><line x1="625" y1="94" x2="673" y2="94"/><line x1="625" y1="108" x2="685" y2="108"/><line x1="625" y1="122" x2="665" y2="122"/><line x1="625" y1="136" x2="679" y2="136"/><line x1="625" y1="150" x2="687" y2="150"/></g>
+  <g class="tr"><line x1="365" y1="136" x2="391" y2="136"/><line x1="625" y1="164" x2="643" y2="164"/></g>
+  <text x="460" y="128" class="s">starts</text><text x="460" y="144" class="s">mid-line</text><text x="720" y="160" class="s">ends</text><text x="720" y="176" class="s">mid-line</text>
+
+  <line x1="20" y1="252" x2="800" y2="252" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="276">Dashed outline: the part of the file that the snapshot does not hold.</text>
+    <text x="20" y="296">Window: a view into a larger file; its start can move. Truncated: the end is lost and comes back later.</text>
+    <text x="20" y="316">Both make a diff show changes that nobody made. A cut at the start of the file is also tested; it is rare.</text>
+  </g>
+</svg>

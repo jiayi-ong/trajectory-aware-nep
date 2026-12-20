@@ -1,6 +1,6 @@
 # 03 · Groups, streams, ordering and language: findings
 
-Date: 2026-12-13. Notebook: [`notebooks/03_groups_and_streams.ipynb`](../notebooks/03_groups_and_streams.ipynb).
+Date: 2026-12-19. Notebook: [`notebooks/03_groups_and_streams.ipynb`](../notebooks/03_groups_and_streams.ipynb).
 Tables: `results/03_groups_and_streams_*.csv`. Assumptions: `results/03_groups_and_streams_assumptions.csv`.
 
 Numbers without a mark come from the notebook. **[P §n]** marks a published DECODE figure from
@@ -25,8 +25,8 @@ connected set of groups that share snapshots; notebook 10 joins some streams fur
   - `GAP_BANDWIDTH_FACTORS` = 0.5, 1, 2 (times Scott's bandwidth);
   - distinctive lines: at least 40 characters, in at most 10 streams; developer links at 1, 5, 20 and 100 shared lines,
     with 5 for the clusters and the assumption.
-- Parsers: tree-sitter 0.27 with the Python 0.25, JavaScript 0.25 and TypeScript 0.23 grammars. Runtime 4 to 6.5 min,
-  most of it spent parsing all snapshots (379 s in the slowest run).
+- Parsers: tree-sitter 0.27 with the Python 0.25, JavaScript 0.25 and TypeScript 0.23 grammars. Most of the
+  runtime is spent parsing all snapshots.
 
 ## 3. Observations
 
@@ -79,6 +79,8 @@ connected set of groups that share snapshots; notebook 10 joins some streams fur
 | 1 | 2 (30 s and 20.6 h) | **7.15 h** | 2,219 (6.5 %) |
 | 2 | 2 | 6.10 h | 2,282 (6.7 %) |
 
+- In the histogram, the upper mode is a peak near one day, followed by smaller peaks near two and three days.
+
 **File content shared across developers** (185,463 distinctive lines)
 
 | Shared distinctive lines | Developer pairs | Developers linked | Clusters (largest) | Rows of linked developers |
@@ -89,6 +91,8 @@ connected set of groups that share snapshots; notebook 10 joins some streams fur
 | ≥ 100 | 2 | 4 | 2 (2) | 115 |
 
 - Only 1 of the 93 pairs at 5 lines has IDs of different shapes.
+- **The pairs fall into two groups:** 1,875 share fewer than 10 lines and 49 share 18 or more. Only 4 lie between. Of
+  the 93 pairs at 5 lines, 40 share 5 to 9.
 
 ## 4. Interpretation
 
@@ -105,7 +109,9 @@ connected set of groups that share snapshots; notebook 10 joins some streams fur
    session cut would fall, not whether one is needed.
 5. **84 developers in 30 clusters share file content** at 5 or more distinctive lines. Teammates, a common source and
    one person under several IDs all fit; the data cannot separate them. Confidence: medium that the links are not
-   chance (a single shared line is often chance; five rarely are, but this is not tested).
+   chance (a single shared line is often chance; five rarely are, but this is not tested). The level of 5 is a reference
+   value: the pairs themselves break higher, between 10 and 17 lines, so the 40 pairs at 5 to 9 lines are the less
+   certain links.
 6. **The language family is fit for strata.** It is within 0.8 points of the published Python share, and the cheap
    5-per-stream vote is a faithful stand-in. Confidence: high. Snapshot-level families are unreliable on broken code
    and are not used alone.
@@ -115,7 +121,8 @@ connected set of groups that share snapshots; notebook 10 joins some streams fur
 - **Streams are the unit of the file's history** (joined further by request links in notebook 10).
 - **For splits (DE):** keep each developer cluster of section 9 on one side of a developer-disjoint split. At 5 shared
   lines that is 84 developers in 30 clusters, a fifth of the rows. The level is DE's choice: at 1 shared line, 551
-  developers fall into one cluster.
+  developers fall into one cluster; at 20, above the break in the pairs, 45 developers form 18 clusters (8,882 rows).
+  The lower level is the more cautious one for a split, because it keeps more linked developers together.
 - **For sessions (DE):** if streams are cut into sessions, the gap valley at 6–8 h (7.15 h at Scott's bandwidth) is
   where the data puts the break.
 - **Ties (for DE):** an exact repeat carries no edit; whether to collapse repeats is DE's choice. For the 102 tied

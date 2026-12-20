@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 310" width="820" height="310" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="310" fill="#ffffff"/>
+  <defs><style>.n{font-size:12px;fill:#57606a}</style></defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A cell is adequate when its worst-case 95 % half-width is at most 0.10.</text>
+
+  <!-- Regions either side of the crossing -->
+  <rect x="80" y="64" width="253.3" height="186" fill="#fff0db" opacity="0.7"/>
+  <rect x="333.3" y="64" width="186.7" height="186" fill="#fde2ec" opacity="0.7"/>
+  <text x="206" y="84" font-size="12" font-weight="700" text-anchor="middle">descriptive only</text>
+  <text x="426" y="84" font-size="12" font-weight="700" text-anchor="middle">adequate</text>
+
+  <!-- Axes -->
+  <line x1="80" y1="250" x2="520" y2="250" stroke="#8c959f" stroke-width="1.2"/>
+  <line x1="80" y1="64" x2="80" y2="250" stroke="#8c959f" stroke-width="1.2"/>
+  <g class="n" text-anchor="middle"><text x="153" y="268">10</text><text x="336.5" y="268">100</text><text x="520" y="268">1000</text></g>
+  <g stroke="#8c959f"><line x1="153" y1="250" x2="153" y2="255"/><line x1="336.5" y1="250" x2="336.5" y2="255"/><line x1="520" y1="250" x2="520" y2="255"/></g>
+  <text class="n" x="300" y="290" text-anchor="middle">n_eff, effective sample size of the cell (log scale)</text>
+  <text class="n" x="72" y="58">half-width</text>
+
+  <!-- Gate line at 0.10 -->
+  <line x1="80" y1="214" x2="520" y2="214" stroke="#9b1c1c" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text class="n" x="72" y="218" text-anchor="end">0.10</text>
+
+  <!-- Half-width curve: 1.96 * sqrt(0.25 / n_eff) -->
+  <path d="M80.0,73.6 L86.1,80.3 L92.3,86.7 L98.4,92.8 L104.5,98.8 L110.7,104.5 L116.8,110.0 L122.9,115.3 L129.1,120.3 L135.2,125.2 L141.3,129.9 L147.5,134.5 L153.6,138.8 L159.7,143.0 L165.9,147.1 L172.0,151.0 L178.1,154.7 L184.3,158.3 L190.4,161.8 L196.5,165.1 L202.7,168.3 L208.8,171.4 L214.9,174.3 L221.1,177.2 L227.2,179.9 L233.3,182.6 L239.5,185.1 L245.6,187.6 L251.7,189.9 L257.9,192.2 L264.0,194.4 L270.1,196.5 L276.3,198.5 L282.4,200.5 L288.5,202.3 L294.7,204.1 L300.8,205.9 L306.9,207.5 L313.1,209.1 L319.2,210.7 L325.3,212.2 L331.5,213.6 L337.6,215.0 L343.7,216.3 L349.8,217.6 L356.0,218.8 L362.1,220.0 L368.2,221.1 L374.4,222.2 L380.5,223.2 L386.6,224.2 L392.8,225.2 L398.9,226.2 L405.0,227.1 L411.2,227.9 L417.3,228.8 L423.4,229.6 L429.6,230.3 L435.7,231.1 L441.8,231.8 L448.0,232.5 L454.1,233.1 L460.2,233.8 L466.4,234.4 L472.5,235.0 L478.6,235.5 L484.8,236.1 L490.9,236.6 L497.0,237.1 L503.2,237.6 L509.3,238.1 L515.4,238.5" fill="none" stroke="#24292f" stroke-width="2"/>
+  <circle cx="333.3" cy="214" r="4.5" fill="#9b1c1c" stroke="#ffffff" stroke-width="2"/>
+  <text x="340" y="204" font-size="12">n_eff ≈ 96</text>
+
+  <!-- Reading -->
+  <g font-size="12">
+    <text x="560" y="84" font-weight="700">half-width = 1.96 √(0.25 / n_eff)</text>
+    <text class="n" x="560" y="102">the worst case for a proportion, p = 0.5</text>
+    <text class="n" x="560" y="138">n_eff falls with ρ and with unequal</text>
+    <text class="n" x="560" y="154">weights, so a cell with many anchors</text>
+    <text class="n" x="560" y="170">from few developers can still fail.</text>
+    <text class="n" x="560" y="206">Checked for h = 1 and h = 4, under</text>
+    <text class="n" x="560" y="222">the primary weight.</text>
+  </g>
+</svg>

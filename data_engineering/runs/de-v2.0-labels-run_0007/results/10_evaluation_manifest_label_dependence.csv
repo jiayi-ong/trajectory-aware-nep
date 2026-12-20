@@ -1,0 +1,13 @@
+split,h,anchors,observed,observed without labels,any status changed
+test,1,4196,3992,3992,0
+train,1,29005,27720,27717,5
+validation,1,4076,3905,3905,0
+test,2,4196,3604,3604,0
+train,2,29005,24623,24619,10
+validation,2,4076,3501,3501,0
+test,4,4196,3066,3066,0
+train,4,29005,20307,20302,18
+validation,4,4076,2910,2910,0
+test,8,4196,2399,2399,0
+train,8,29005,15020,15014,30
+validation,8,4076,2194,2194,0

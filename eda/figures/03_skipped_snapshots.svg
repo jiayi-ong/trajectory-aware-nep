@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 338" width="820" height="338" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="338" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arrp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">One step of a group can jump over snapshots that only other groups hold.</text>
+
+  <!-- Guides from the stream down to the groups -->
+  <g stroke="#eaeef2" stroke-width="1.3"><line x1="151" y1="94" x2="151" y2="150"/><line x1="231" y1="94" x2="231" y2="204"/><line x1="311" y1="94" x2="311" y2="204"/><line x1="391" y1="94" x2="391" y2="204"/><line x1="471" y1="94" x2="471" y2="204"/><line x1="551" y1="94" x2="551" y2="150"/><line x1="631" y1="94" x2="631" y2="150"/></g>
+  <text x="20" y="85" class="h">stream</text><text x="20" y="167" class="m">group A</text><text x="20" y="221" class="m">group B</text>
+  <line x1="140" y1="80" x2="642" y2="80" class="l"/>
+  <g class="b"><rect x="140" y="69" width="22" height="22" rx="4"/><rect x="220" y="69" width="22" height="22" rx="4"/><rect x="300" y="69" width="22" height="22" rx="4"/><rect x="380" y="69" width="22" height="22" rx="4"/><rect x="460" y="69" width="22" height="22" rx="4"/><rect x="540" y="69" width="22" height="22" rx="4"/><rect x="620" y="69" width="22" height="22" rx="4"/></g>
+  <g class="s c"><text x="151" y="84">0</text><text x="231" y="84">1</text><text x="311" y="84">2</text><text x="391" y="84">3</text><text x="471" y="84">4</text><text x="551" y="84">5</text><text x="631" y="84">6</text></g>
+  <!-- Group A jumps from 1 to 5 -->
+  <line x1="162" y1="162" x2="220" y2="162" class="l"/><line x1="562" y1="162" x2="620" y2="162" class="l"/>
+  <line x1="242" y1="162" x2="534" y2="162" class="lp" marker-end="url(#arrp)"/>
+  <g class="o"><rect x="140" y="151" width="22" height="22" rx="4"/><rect x="220" y="151" width="22" height="22" rx="4"/><rect x="540" y="151" width="22" height="22" rx="4"/><rect x="620" y="151" width="22" height="22" rx="4"/></g>
+  <text x="391" y="153" class="c h" stroke="#ffffff" stroke-width="6" paint-order="stroke">one step of group A, 3 skipped</text>
+  <line x1="242" y1="216" x2="460" y2="216" class="l"/>
+  <g class="b"><rect x="220" y="205" width="22" height="22" rx="4"/><rect x="300" y="205" width="22" height="22" rx="4"/><rect x="380" y="205" width="22" height="22" rx="4"/><rect x="460" y="205" width="22" height="22" rx="4"/></g>
+
+  <line x1="20" y1="258" x2="800" y2="258" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="282">Numbers are positions in the stream. Skipped = later position − earlier position − 1.</text>
+    <text x="20" y="302">The group's step spans several steps of the file, so a change measured on it mixes them all.</text>
+    <text x="20" y="322">A group is a selection from the file's history, not a complete record.</text>
+  </g>
+</svg>

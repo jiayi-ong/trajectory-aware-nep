@@ -1,6 +1,6 @@
 # Consolidated findings and decisions: is the raw DECODE data fit for next-edit prediction?
 
-Date: 2026-12-13. Branch `analysis/eda`. Dataset version `881621221ba0…` (two Parquet files, 53,614 rows, 5,831
+Date: 2026-12-19. Branch `analysis/eda`. Dataset version `881621221ba0…` (two Parquet files, 53,614 rows, 5,831
 groups, 37,740 snapshots, 1,141 developers). **All developers were read**; no split is applied. No rule in this
 document was tuned to a model score.
 
@@ -185,8 +185,8 @@ the snapshot's time, as far as the tests can see. Drop the rest, and do not reco
 - **Restored cuts at a line end** (560 snapshots) lose whole lines and get them back. They fit a deletion the
   developer undid as well as a cut, so they are kept as edits (07 §4).
 - **598 snapshots end mid-line against both neighbours** outside a truncation run (A07.5). 469 of them lack lines
-  that follow in a neighbour, which fits a cut the rule does not catch but cannot be told from an edit. They are
-  kept, and reported to DE.
+  that follow in a neighbour, which fits a cut the rule does not catch but cannot be told from an edit; the number of
+  missing lines does not separate the two. They are kept, and reported to DE.
 - **The neighbour test misses at most 2 window streams** by each of two searches (A07.9).
 - **Snapshots at the ends of a piece cannot be fully tested** (6,346 kept snapshots); steps touching them are
   flagged.
@@ -255,14 +255,14 @@ window stream (12 §3).
 | Pause at or above the gap valley | The gap density has a valley at 7.15 h (6.10–8.11 h by smoothing); 6.5 % of piece transitions are at or above it. A session cut is DE's choice. | 2,264 (6.6 %) | 03 §8, A10.8, A09.4 |
 | A-B-A excursions | 278 dissimilar steps are later undone. Kept steps return at about 17 % whatever their similarity, merge-created ones up to 36 %. The shape of the step out separates an undone block (deletion, insertion) from other text. | out steps 82 / 13 / 190 (deletion / insertion / other); return or inside 2,216 (6.4 %) | A08.3, A08.3b, A08.4 |
 | Whitespace only | The texts are equal once all whitespace is removed. | 1,323 (3.8 %) | 12 §3 |
-| Dissimilar | The dissimilar share rises with the gap, from under 1 % within a minute to a quarter or more beyond a day. `LOW_SIM` = 0.5 is a reference value. | 1,327 (3.9 %) below 0.5; 749 below 0.4; 1,870 below 0.6 | 08, 12 §3 |
+| Dissimilar | The dissimilar share rises with the gap, from under 1 % within a minute to a quarter or more beyond a day. `LOW_SIM` = 0.5 is a reference value: the similarities have no gap there. | 1,327 (3.9 %) below 0.5; 749 below 0.4; 1,870 below 0.6 | 08, 12 §3 |
 | Redaction flip and real change | A tag and its literal value swap, next to a real edit. | 731 (2.1 %); 4 steps are only a flip | A11.1, A11.2 |
 | Bridges a dropped snapshot | The step spans a dropped capture defect, so it holds two edits. | 541 (1.6 %) | 07, 12 §1 |
 | Crosses a stitch | Junction steps fit like steps inside a piece. | 272 (0.8 %) | 10 §1 |
 | Order unknown | Two snapshots with one timestamp and different texts. | 251 (0.7 %) | A03.4 |
 | Ends mid-line | 598 snapshots end mid-line against both neighbours, outside truncation runs; 998 piece steps touch them. | — | A07.5 |
 | Overlapping linked pieces | 253 request links join pieces that overlap in time; they are kept apart. | — | A10.1, A10.2 |
-| Developer clusters | 84 developers in 30 clusters share 5 or more distinctive lines, with 22.5 % of rows. A developer split should keep each cluster on one side. The level is DE's choice: at 1 shared line, 551 developers fall into one cluster. | — | A03.12, 03 §9 |
+| Developer clusters | 84 developers in 30 clusters share 5 or more distinctive lines, with 22.5 % of rows. A developer split should keep each cluster on one side. The level is DE's choice: at 1 shared line, 551 developers fall into one cluster; at 20, 45 developers form 18 clusters. The pairs break between 10 and 17 lines, above the level used: 40 pairs share 5 to 9 lines, 49 share 18 or more. | — | A03.12, 03 §9 |
 | Size band | Large files keep 11.2 points less. Report results by size band, and with and without window streams. | — | A12.3 |
 
 ## 9. Data adequacy
@@ -323,6 +323,8 @@ testable groups, not all (A04.10), so that would be imputation.
   is a privacy review, not a data-quality blocker.
 - **Questions that need reading code:** whether a return is a deliberate revert or retyping; whether a dissimilar
   step is a sibling file or one rewritten file (08, 09).
+- **Whether completions have a length limit.** The AI steps pile up at 19 to 21 added lines and are rare beyond (10 §6).
+  A limit would explain it; the completions themselves were not measured.
 - **The meaning of a snapshot ID that is not a group ID** beyond being a snapshot key.
 - **Not covered:** DE's choices (sessions, cuts, collapsing, targets, splits) and the LLM labels (run_0001 leads
   8–9).
@@ -343,7 +345,8 @@ testable groups, not all (A04.10), so that would be imputation.
 | [11 Redaction](11_redaction.md) | Redaction flips; one text per snapshot | A11.1–A11.4 |
 | [12 Cleaning funnel](12_cleaning_funnel.md) | The EDA's cleaning together; flag sizes by stratum | A12.1–A12.4 |
 
-**Leads credited.** These ideas came from the exploratory round of data engineering, which is to be archived. The
+**Leads credited.** These ideas came from the exploratory round of data engineering, now archived as
+[`de-exploration-v1`](../../data_engineering/archive/de-exploration-v1/README.md). The
 EDA measured each from the raw data; none is used as evidence:
 - joining groups that share snapshots into streams, and the excess of dissimilar steps where groups are joined;
 - a session cut at a valley of the gap distribution;

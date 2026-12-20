@@ -1,6 +1,6 @@
 # 08 · File identity in groups and streams: findings
 
-Date: 2026-12-13. Notebook: [`notebooks/08_file_identity.ipynb`](../notebooks/08_file_identity.ipynb). Tables:
+Date: 2026-12-19. Notebook: [`notebooks/08_file_identity.ipynb`](../notebooks/08_file_identity.ipynb). Tables:
 `results/08_file_identity_*.csv`. Assumptions: `results/08_file_identity_assumptions.csv`.
 
 Lead 2 is in `run_0001.md` §5 (branch `feat/llm-trajectory-analysis`). That merge-created steps are dissimilar more
@@ -41,6 +41,9 @@ Dissimilar share (similarity below 0.5):
 
 At `LOW_SIM` 0.4 and 0.6 the clean shares are 1.86 % and 4.68 % (kept) against 4.98 % and 11.62 % (merge-created).
 Capture-flagged transitions are dissimilar less often than clean ones.
+
+In the histograms of the clean similarities, the share of kept steps is nearly flat from 0.4 to 0.65, with no gap at
+`LOW_SIM`. Merge-created steps have a small second hump at 0.40 to 0.45 (2.5 % of them).
 
 **Signatures rarely break.** Among the 31,605 clean transitions with a defined Jaccard:
 - 1.5 % share no top-level name (460), and most of those are similar steps between small files.

@@ -1,6 +1,6 @@
 # 12 · Adequacy of the cleaned data: findings
 
-Date: 2026-12-13. Notebook: [`notebooks/12_cleaning_funnel.ipynb`](../notebooks/12_cleaning_funnel.ipynb). Tables:
+Date: 2026-12-19. Notebook: [`notebooks/12_cleaning_funnel.ipynb`](../notebooks/12_cleaning_funnel.ipynb). Tables:
 `results/12_cleaning_funnel_*.csv`. Assumptions: `results/12_cleaning_funnel_assumptions.csv`.
 
 ## 1. Question
@@ -87,7 +87,7 @@ This notebook cuts no sessions, collapses no states and chooses no targets: thos
 | **any flag** | **16,304** | **47.4 %** | 46.1 % | 50.7 % | 46.3 % | 52.6 % | 90.0 % | 842 |
 
 - **Similarity of changed developer steps:** 30,895 (89.8 %) are at least 0.8; 749 are below 0.4, 1,327 below 0.5
-  and 1,870 below 0.6.
+  and 1,870 below 0.6. The counts are nearly flat from 0.4 to 0.65, with no gap at `LOW_SIM`.
 
 **Retention and the bound** (`_retention.csv`)
 
@@ -105,6 +105,7 @@ This notebook cuts no sessions, collapses no states and chooses no targets: thos
 **Developers and streams** (`_developers.csv`, `_concentration.csv`)
 - 971 developers have a raw changed step. 8 of them keep no changed developer step apart from added ones; 294 keep
   no unflagged step. 163 developers have no raw changed step but get added steps.
+- 12 developers have a retention above 1, which is possible when a y₀ lies between two snapshots with the same text.
 - The median developer keeps 100 % (bound 40 %). The top developer holds 4.5 % of raw changed steps and 3.2 % of
   unflagged ones.
 - The 1 % of streams with the most flagged steps hold 23.5 % of flagged steps and 18.2 % of changed developer steps;
@@ -132,7 +133,8 @@ This notebook cuts no sessions, collapses no states and chooses no targets: thos
    keeps lies between the bound and the retention, depending on which flags it acts on.
 4. **The other flags are small, but uneven across strata.** Each covers under 8 % of changed developer steps. Large
    files and JS/TS streams hold more A-B-A excursions; large files more long pauses and dissimilar steps. The
-   notebook does not say why JS/TS differs. Confidence: high for the sizes.
+   notebook does not say why JS/TS differs. The size of the dissimilar flag follows the chosen `LOW_SIM`. Confidence:
+   high for the sizes.
 5. **No small set of streams holds most of the problems.** Flags are spread over streams roughly in proportion to
    their size, with a mild excess in the most-flagged 1 %. Dropping whole streams would not remove the flags
    cheaply. Confidence: high.

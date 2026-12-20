@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 402" width="820" height="402" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="402" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .gh { fill:#ffffff; stroke:#8c959f; stroke-width:1.3; stroke-dasharray:4 3 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .lo { stroke:#e67700; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .m { font-size:12px; fill:#57606a }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">The EDA's cleaning in five steps, on one toy stream.</text>
+
+  <g class="h"><text x="20" y="77">1 · one text per snapshot</text><text x="20" y="129">2 · drop capture defects</text><text x="20" y="181">3 · stitch pieces</text><text x="20" y="233">4 · insert y₀</text><text x="20" y="285">5 · label every step</text></g>
+  <!-- 1: copies become one -->
+  <line x1="286" y1="72" x2="670" y2="72" class="l" stroke-dasharray="3 5"/>
+  <g class="b"><rect x="282" y="56" width="20" height="20" rx="4"/><rect x="358" y="56" width="20" height="20" rx="4"/><rect x="434" y="56" width="20" height="20" rx="4"/><rect x="510" y="56" width="20" height="20" rx="4"/><rect x="586" y="56" width="20" height="20" rx="4"/><rect x="662" y="56" width="20" height="20" rx="4"/></g>  <g class="b"><rect x="278" y="60" width="20" height="20" rx="4"/><rect x="354" y="60" width="20" height="20" rx="4"/><rect x="430" y="60" width="20" height="20" rx="4"/><rect x="506" y="60" width="20" height="20" rx="4"/><rect x="582" y="60" width="20" height="20" rx="4"/><rect x="658" y="60" width="20" height="20" rx="4"/></g>  <g class="b"><rect x="274" y="64" width="20" height="20" rx="4"/><rect x="350" y="64" width="20" height="20" rx="4"/><rect x="426" y="64" width="20" height="20" rx="4"/><rect x="502" y="64" width="20" height="20" rx="4"/><rect x="578" y="64" width="20" height="20" rx="4"/><rect x="654" y="64" width="20" height="20" rx="4"/></g>
+  <!-- 2 -->
+  <line x1="284" y1="124" x2="512" y2="124" class="l"/><line x1="588" y1="124" x2="664" y2="124" class="l"/>
+  <g class="b"><rect x="274" y="114" width="20" height="20" rx="4"/><rect x="350" y="114" width="20" height="20" rx="4"/><rect x="502" y="114" width="20" height="20" rx="4"/><rect x="578" y="114" width="20" height="20" rx="4"/><rect x="654" y="114" width="20" height="20" rx="4"/></g>  <g class="gh"><rect x="426" y="114" width="20" height="20" rx="4"/></g>  <g stroke="#9b1c1c" stroke-width="2.5" stroke-linecap="round"><line x1="426" y1="114" x2="446" y2="134"/><line x1="446" y1="114" x2="426" y2="134"/></g>
+  <!-- 3 -->
+  <line x1="284" y1="176" x2="664" y2="176" class="l"/><line x1="522" y1="176" x2="578" y2="176" class="lo"/>
+  <g class="b"><rect x="274" y="166" width="20" height="20" rx="4"/><rect x="350" y="166" width="20" height="20" rx="4"/><rect x="502" y="166" width="20" height="20" rx="4"/><rect x="578" y="166" width="20" height="20" rx="4"/><rect x="654" y="166" width="20" height="20" rx="4"/></g>
+  <!-- 4 -->
+  <line x1="284" y1="228" x2="664" y2="228" class="l"/>
+  <g class="b"><rect x="274" y="218" width="20" height="20" rx="4"/><rect x="350" y="218" width="20" height="20" rx="4"/><rect x="502" y="218" width="20" height="20" rx="4"/><rect x="578" y="218" width="20" height="20" rx="4"/><rect x="654" y="218" width="20" height="20" rx="4"/></g>  <g class="p"><rect x="540" y="218" width="20" height="20" rx="4"/></g>
+  <!-- 5 -->
+  <g class="l"><line x1="294" y1="280" x2="350" y2="280"/><line x1="370" y1="280" x2="502" y2="280"/><line x1="560" y1="280" x2="654" y2="280"/></g><line x1="522" y1="280" x2="540" y2="280" class="lp"/>
+  <g class="b"><rect x="274" y="270" width="20" height="20" rx="4"/><rect x="350" y="270" width="20" height="20" rx="4"/><rect x="502" y="270" width="20" height="20" rx="4"/><rect x="578" y="270" width="20" height="20" rx="4"/><rect x="654" y="270" width="20" height="20" rx="4"/></g>  <g class="p"><rect x="540" y="270" width="20" height="20" rx="4"/></g>
+  <g class="m"><text x="700" y="77">copies</text><text x="700" y="129">dropped</text><text x="700" y="181">request link</text><text x="700" y="233">y₀ in pink</text><text x="700" y="277">AI insertion</text><text x="700" y="293">in pink</text></g>
+
+  <line x1="20" y1="322" x2="800" y2="322" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="346">Only capture defects are dropped. Everything else doubtful is flagged, not removed.</text>
+    <text x="20" y="366">A y₀ that is stale, unresolved or differs in capture from a neighbour is not inserted.</text>
+    <text x="20" y="386">No sessions are cut, no repeats collapsed and no targets chosen here.</text>
+  </g>
+</svg>
