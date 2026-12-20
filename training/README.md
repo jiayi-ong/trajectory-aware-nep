@@ -17,6 +17,7 @@ training/
                02_train.ipynb                     GPU: smoke test, search, budget E, the six main runs
                03_score.ipynb                     GPU: inference and scoring of the base model and the main runs
   decisions/   <family>/                          committed copies of each family's decision files
+  findings/    findings-gpu-test-run.md           measurements before the real training, and the open decisions
 ```
 
 ## 1. Run order
@@ -83,6 +84,6 @@ These points must be settled before any real budget is spent: the DeepSeek point
 
 - [ ] **Merging the adapter for scoring (spec 9), Qwen.** Scoring merges each adapter into the bf16 base weights (`merge_and_unload` in `nep_eval`), which rounds the merged weights to bf16. On one finished Qwen search trial, compute the validation NLL twice: with the adapter merged into the bf16 weights, as scoring does, and with the adapter unmerged, as training measured it. If the two differ materially, scoring must load the adapter unmerged. Spec 9 allows merging only if it is harmless.
 - [ ] **The worst-case smoke test, Qwen on the L4.** Run the smoke test on the family's GPU. Its training probe is the worst microbatch (the longest row padded with copies of the shortest prompt), and its validation probe is each arm's full validation set. Set `microbatch` in the family config from these measurements.
-- [x] **The worst-case smoke test, DeepSeek on the T4** (2026-12-20). The limit is 90% of the GPU, 14.1 GB. A microbatch of 2 peaks at 10.9 GB. A microbatch of 4 peaks at 14.5 GB and is refused. Training takes 1.54 s per example and validation 0.47 s per example, which is about 2,030 examples per hour with the real validation settings.
+- [x] **The worst-case smoke test, DeepSeek on the T4** (2026-12-20). The limit is 90% of the GPU, 14.1 GB. A microbatch of 2 peaks at 10.9 GB. A microbatch of 4 peaks at 14.5 GB and is refused. Training takes about 1.72 s per example and validation 0.47 s, which is about 1,840 examples per hour with the real validation settings. All measurements are in [`findings/findings-gpu-test-run.md`](findings/findings-gpu-test-run.md).
 - [x] **The DeepSeek tokenizer** (2026-12-19). Deletions in the middle, at the top and at the end of a file, and after non-ASCII text, all mark exactly the right token. It must load as a fast tokenizer, and its character offsets must place the deletion marker correctly: `changed_spans` marks a deletion with a one-character span at the first label character after the deleted lines. Run `changed_spans`, then `encode_example`, on one example whose label deletes lines, and check that `changed_mask` marks the token that holds that character.
 - [ ] **The fp16 gradient scaler, over a long run.** The test run was too short to show it (6 steps per run). Check it in the first real search trial. In the DeepSeek (fp16) run's `metrics.jsonl`, check that `loss_scale` settles instead of falling step after step, and that `skipped` is true only on rare steps. Many skipped steps stop the run at `max_skipped_steps`.
