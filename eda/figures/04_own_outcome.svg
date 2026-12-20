@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 306" width="820" height="306" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="306" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .r { fill:#ffffff; stroke:#9b1c1c; stroke-width:2 }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A group's own outcome is read only from rows that no other group holds.</text>
+
+  <text x="20" y="91" class="m">group A</text><text x="20" y="171" class="m">group B</text>
+  <g stroke="#e64980" stroke-width="1.8"><line x1="230" y1="97" x2="230" y2="155"/><line x1="290" y1="97" x2="290" y2="155"/></g>
+  <g class="b"><rect x="100" y="76" width="20" height="20" rx="4"/><rect x="160" y="76" width="20" height="20" rx="4"/></g>
+  <g class="p"><rect x="220" y="76" width="20" height="20" rx="4"/><rect x="280" y="76" width="20" height="20" rx="4"/></g>
+  <g class="p"><rect x="220" y="156" width="20" height="20" rx="4"/><rect x="280" y="156" width="20" height="20" rx="4"/></g>
+  <g class="b"><rect x="340" y="156" width="20" height="20" rx="4"/><rect x="400" y="156" width="20" height="20" rx="4"/></g>
+  <!-- The outcome stored on each row -->
+  <g class="o"><circle cx="110" cy="114" r="10"/><circle cx="170" cy="114" r="10"/><circle cx="310" cy="114" r="10"/><circle cx="250" cy="194" r="10"/></g>
+  <g class="r"><circle cx="250" cy="114" r="10"/><circle cx="310" cy="194" r="10"/><circle cx="350" cy="194" r="10"/><circle cx="410" cy="194" r="10"/></g>
+  <g class="s c"><text x="110" y="118">a</text><text x="170" y="118">a</text><text x="310" y="118">a</text><text x="250" y="118">b</text><text x="250" y="198">a</text><text x="310" y="198">b</text><text x="350" y="198">b</text><text x="410" y="198">b</text></g>
+  <g class="m c"><text x="140" y="66">unshared</text><text x="260" y="66">shared</text></g>
+  <!-- The three cases -->
+  <line x1="460" y1="62" x2="460" y2="206" stroke="#eaeef2"/>
+  <g class="h"><text x="490" y="89">unique</text><text x="490" y="139">multiple</text><text x="490" y="189">undefined</text></g>
+  <g class="o"><circle cx="590" cy="84" r="10"/><circle cx="618" cy="84" r="10"/><circle cx="590" cy="134" r="10"/><circle cx="618" cy="134" r="10"/></g>
+  <g class="s c"><text x="590" y="88">a</text><text x="618" y="88">a</text><text x="590" y="138">a</text><text x="618" y="138">a′</text></g>
+  <g class="m"><text x="642" y="88">unshared rows agree</text><text x="642" y="138">they differ</text><text x="580" y="189">no unshared row at all</text></g>
+
+  <line x1="20" y1="226" x2="800" y2="226" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="250">Box: one row, for one snapshot. Circle: the outcome stored on that row.</text>
+    <text x="20" y="270">Shared rows often carry another group's outcome, so they are not read here.</text>
+    <text x="20" y="290">Notebook 05 tries to recover the undefined ones from the shared rows.</text>
+  </g>
+</svg>
