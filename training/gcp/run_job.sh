@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Job runner on the GPU machine: runs one notebook again and again until its
 # completion file exists, records progress in logs/job_status.json, then shuts down.
+# If another job was queued meanwhile (`gcp.sh run` during this one), a complete job
+# reboots the machine instead, and the boot script starts the queued job. A reboot keeps
+# the GPU; a shutdown gives it back, and the zone may have none left at the next start.
 #
 # Usage: run_job.sh <train|score> <family>
 #
@@ -11,11 +14,13 @@
 #   NEP_EXECUTE_CMD     notebook runner, default "uv run --frozen python -m nep_train.run_notebook".
 #                       It is a command plus arguments and is split on spaces on purpose.
 #   NEP_SHUTDOWN_CMD    default "shutdown -h now"
+#   NEP_REBOOT_CMD      default "shutdown -r now"
+#   NEP_METADATA_DIR    read nep-job-id from this folder, not the metadata server (tests set it)
 #   NEP_SYSTEM_STATE_CMD  default "systemctl is-system-running"; prints "stopping" while
 #                       the machine shuts down (tests set it)
 #   NEP_PYTHON_BIN      python used to write the JSON, default python3 (tests set it)
 #
-# Whatever happens, an EXIT trap shuts the machine down exactly once (startup.sh cancels
+# Whatever happens, an EXIT trap shuts the machine down (or reboots it) exactly once (startup.sh cancels
 # any pending shutdown before starting this script, so a missed shutdown would bill for up to 36 h).
 #
 # A stop of the machine is an interruption, not a failure. `gcp.sh stop`, host maintenance
@@ -30,6 +35,7 @@
 set -euo pipefail
 
 SHUTDOWN_CMD="${NEP_SHUTDOWN_CMD:-shutdown -h now}"  # defined first: the trap needs it
+REBOOT_CMD="${NEP_REBOOT_CMD:-shutdown -r now}"
 SYSTEM_STATE_CMD="${NEP_SYSTEM_STATE_CMD:-systemctl is-system-running}"
 PYTHON_BIN="${NEP_PYTHON_BIN:-python3}"
 JOB="${1:-}"
@@ -38,6 +44,7 @@ STORAGE="${NEP_STORAGE_ROOT:-}"
 LOGS=""             # set once the storage root is known
 STATUS_FINAL=0      # 1 once a final state (complete or failed) has been written
 INTERRUPTED=""      # what interrupted the job (a signal, or the machine stopping); empty if nothing
+QUEUED=""           # the ID of a queued job, looked up only after a complete job
 n=0                 # notebook executions started; the EXIT trap records it
 last_notebook=""    # the executed copy of the latest execution; the EXIT trap records it
 
@@ -77,6 +84,22 @@ system_state() {
   $SYSTEM_STATE_CMD 2>/dev/null || true
 }
 
+# Print the ID of a queued job, or nothing. A job is queued when the instance metadata
+# names another job than the one this script ran. An own ID that cannot be read prints
+# nothing: a reboot would then not be safe to decide.
+queued_job_id() {
+  local queued own
+  if [ -n "${NEP_METADATA_DIR:-}" ]; then
+    queued="$(cat "$NEP_METADATA_DIR/nep-job-id" 2>/dev/null || true)"
+  else
+    queued="$(curl -sf --max-time 10 -H "Metadata-Flavor: Google" \
+      "http://metadata.google.internal/computeMetadata/v1/instance/attributes/nep-job-id" || true)"
+  fi
+  own="$("$PYTHON_BIN" -c 'import json, sys; print(json.load(open(sys.argv[1]))["job_id"])' \
+    "$LOGS/job_status.json" 2>/dev/null | tr -d '\r' || true)"
+  if [ -n "$queued" ] && [ -n "$own" ] && [ "$queued" != "$own" ]; then echo "$queued"; fi
+}
+
 # Runs on every exit path, once. After an interruption the status is left as it is
 # ("running"), so the next boot resumes the job. Otherwise, if no final state was
 # written, it tries to record runner_error (best effort). Then it shuts the machine
@@ -92,7 +115,12 @@ on_exit() {
     if [ "$STATUS_FINAL" -eq 0 ] && [ -n "$LOGS" ] && [ -d "$LOGS" ]; then
       write_status failed runner_error "$n" "$last_notebook" || true
     fi
-    echo "$(date -u +%FT%TZ) exit code $rc; shutting down"
+    if [ -n "$QUEUED" ]; then
+      echo "$(date -u +%FT%TZ) exit code $rc; job $QUEUED is queued, so the machine reboots to start it"
+      SHUTDOWN_CMD="$REBOOT_CMD"
+    else
+      echo "$(date -u +%FT%TZ) exit code $rc; shutting down"
+    fi
   fi
   # Word splitting is intended: the command and its arguments are in one string.
   $SHUTDOWN_CMD || true
@@ -159,4 +187,5 @@ while [ ! -f "$COMPLETE_FILE" ]; do
 done
 write_status complete "" "$n" "$last_notebook"
 STATUS_FINAL=1
+QUEUED="$(queued_job_id)"
 exit 0

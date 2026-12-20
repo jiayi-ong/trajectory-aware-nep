@@ -146,11 +146,24 @@ def _check_arms(contents: list[str]) -> tuple[dict, dict, str]:
 
 
 def test_arm_b_drops_transient_block() -> None:
-    _, b_row, label_text = _check_arms(["a\nb\n", "a\nX\nb\n", "a\nb\n"])
-    assert label_text == "a\nb\n"
-    assert b_row["n_blocks"] == 1 and b_row["n_kept"] == 0
+    # X is inserted and undone at y_2; Y is inserted and kept.
+    _, b_row, label_text = _check_arms(["a\nb\nc\n", "a\nX\nb\nY\nc\n", "a\nb\nY\nc\n"])
+    assert label_text == "a\nb\nY\nc\n"
+    assert b_row["n_blocks"] == 2 and b_row["n_kept"] == 1
     assert b_row["label_equals_next"] is False
-    assert b_row["label_equals_current"] is True
+    assert b_row["label_equals_current"] is False
+
+
+def test_anchor_without_a_durable_edit_is_excluded_for_both_arms() -> None:
+    t = make_trajectory("tn", ["a\nb\n", "a\nX\nb\n", "a\nb\n"])  # the only edit is undone at y_2
+    assert anchor_examples(t, 0, SETTINGS, len, ("A", "B")) == ([], "no_durable_edit")
+
+
+def test_anchor_without_a_durable_edit_stays_in_an_arm_a_table() -> None:
+    # The test population is built with arm A alone, so later states must not filter it.
+    t = make_trajectory("tn", ["a\nb\n", "a\nX\nb\n", "a\nb\n"])
+    rows, reason = anchor_examples(t, 0, SETTINGS, len, ("A",))
+    assert reason is None and len(rows) == 1
 
 
 def test_arm_b_equals_arm_a_when_all_blocks_retained() -> None:

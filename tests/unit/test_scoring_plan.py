@@ -58,9 +58,10 @@ def test_scoring_settings_defaults() -> None:
         12.0, 0.15, 100, "stop")
 
 
-def test_committed_scoring_yaml_leaves_the_four_settings_unset() -> None:
+def test_committed_scoring_yaml_holds_the_decided_settings() -> None:
     settings = load_config(REPO / "training" / "configs" / "scoring.yaml", ScoringSettings)
-    assert settings == ScoringSettings(None, None, None, None)
+    assert settings == ScoringSettings(
+        "stable_f1_k4", "edit_f1", 4, "per_developer", hours_budget=6.0, on_overflow="subset")
 
 
 def test_require_settings_refuses_unset_and_uncommitted(tmp_path: Path) -> None:

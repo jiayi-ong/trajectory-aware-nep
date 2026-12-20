@@ -492,6 +492,10 @@ SHUTDOWN_STUB = r"""#!/usr/bin/env bash
 echo called >> "$RUN_DIR/shutdown_calls"
 """
 
+REBOOT_STUB = r"""#!/usr/bin/env bash
+echo called >> "$RUN_DIR/reboot_calls"
+"""
+
 # Stub for `systemctl is-system-running`: prints $SYSTEM_STATE, "running" by default.
 SYSTEM_STATE_STUB = r"""#!/usr/bin/env bash
 echo "${SYSTEM_STATE:-running}"
@@ -526,7 +530,8 @@ def run_job(
     """Run run_job.sh with a stubbed runner, shutdown and system state. Returns (result, state).
 
     NEP_SHUTDOWN_CMD is always set to a stub: on Windows a bare `shutdown -h now`
-    would hibernate the test machine. NEP_SYSTEM_STATE_CMD is always a stub too.
+    would hibernate the test machine. NEP_REBOOT_CMD and NEP_SYSTEM_STATE_CMD are always
+    stubs too, and NEP_METADATA_DIR always replaces the metadata server.
 
     signal_to sends SIGTERM once the runner has started (set HANG_ON): "script" signals
     run_job.sh alone; "group" signals its whole process group, notebook included, as a
@@ -537,6 +542,7 @@ def run_job(
     (storage / "qwen").mkdir(exist_ok=True)
     runner = write_stub(tmp_path / "runner.sh", RUNNER_STUB)
     shutdown = write_stub(tmp_path / "shutdown.sh", SHUTDOWN_STUB)
+    reboot = write_stub(tmp_path / "reboot.sh", REBOOT_STUB)
     system_state = write_stub(tmp_path / "system_state.sh", SYSTEM_STATE_STUB)
     if job_id is not None:
         old_status = f'{{"job_id": "{job_id}"}}'
@@ -546,7 +552,8 @@ def run_job(
         **os.environ,
         "NEP_STORAGE_ROOT": storage.as_posix(), "NEP_REPO": tmp_path.as_posix(),
         "NEP_MAX_EXECUTIONS": "5", "NEP_EXECUTE_CMD": runner.as_posix(),
-        "NEP_SHUTDOWN_CMD": shutdown.as_posix(),
+        "NEP_SHUTDOWN_CMD": shutdown.as_posix(), "NEP_REBOOT_CMD": reboot.as_posix(),
+        "NEP_METADATA_DIR": (tmp_path / "metadata").as_posix(),
         "NEP_SYSTEM_STATE_CMD": system_state.as_posix(),
         "NEP_PYTHON_BIN": Path(sys.executable).as_posix(),
         "RUN_DIR": tmp_path.as_posix(),
@@ -556,6 +563,7 @@ def run_job(
     for name in drop:
         env.pop(name, None)
     assert env.get("NEP_SHUTDOWN_CMD"), "tests must never run the real shutdown"
+    assert env.get("NEP_REBOOT_CMD"), "tests must never run the real reboot"
     assert env.get("NEP_SYSTEM_STATE_CMD"), "tests must stub the system state"
     command = [bash_path(), (GCP_DIR / "run_job.sh").as_posix(), *args]
     if signal_to is not None:
@@ -613,6 +621,25 @@ def test_run_job_stops_without_progress(tmp_path: Path) -> None:
 def test_run_job_keeps_job_id(tmp_path: Path) -> None:
     _, state = run_job(tmp_path, {"COMPLETE_ON": "1"}, job_id="J1")
     assert state["job_id"] == "J1" and state["state"] == "complete"
+
+
+@pytest.mark.parametrize(
+    ("metadata_job_id", "outcome", "calls"),
+    [
+        ("J2", {"COMPLETE_ON": "1"}, (0, 1)),  # a queued job: reboot, which keeps the GPU
+        ("J1", {"COMPLETE_ON": "1"}, (1, 0)),  # no other job: shut down
+        ("J2", {"FAIL_ON": "1"}, (1, 0)),  # a failed job never hands over
+    ],
+)
+def test_run_job_reboots_only_for_a_queued_job(
+    tmp_path: Path, metadata_job_id: str, outcome: dict[str, str], calls: tuple[int, int]
+) -> None:
+    (tmp_path / "metadata").mkdir()
+    (tmp_path / "metadata" / "nep-job-id").write_text(metadata_job_id)
+    result, _ = run_job(tmp_path, outcome, job_id="J1")
+    reboots = tmp_path / "reboot_calls"
+    reboot_count = len(reboots.read_text().splitlines()) if reboots.exists() else 0
+    assert (shutdown_count(tmp_path), reboot_count) == calls, result.stderr
 
 
 def test_run_job_skips_when_already_complete(tmp_path: Path) -> None:

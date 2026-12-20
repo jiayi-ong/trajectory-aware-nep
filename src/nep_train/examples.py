@@ -3,6 +3,11 @@
 Arm A learns y_1, the next state. Arm B learns the durable next state. Both
 arms use the prompt that nep_eval inference renders, so training and scoring
 see identical inputs. Budgets come from the scoring inference config.
+
+Both arms use only anchors whose arm B label keeps at least one edit block
+(training/decisions/2026-12-19-twenty-hour-design.md). Otherwise about half of
+arm B's labels would be the unchanged file, and arm B would mostly learn to make
+no edit.
 """
 
 import hashlib
@@ -68,8 +73,11 @@ def anchor_examples(
 
     Checks run in this order and the first failure names the reason:
     prompt_overflow, then target_too_long for any arm, then round_trip for any
-    arm. If one arm fails, the anchor gives no rows, so both arms train on the
-    same anchors.
+    arm, then no_durable_edit if arm B is built and its label keeps no block. If
+    one arm fails, the anchor gives no rows, so both arms train on the same
+    anchors. A table of arm A alone has no arm B label, so no_durable_edit never
+    applies to it. The test population is built that way, so it is not filtered
+    by what happens after y_1.
 
     Args:
         trajectory: The trajectory of the anchor.
@@ -112,6 +120,10 @@ def anchor_examples(
     for arm in arms:
         if parse_fenced_v1(targets[arm], rendered.fence).state != labels[arm][0]:
             return [], "round_trip"
+    # Last, so its count reads as "of the anchors that fit". Keeping no block is the
+    # same as a label equal to the unchanged file x.
+    if "B" in labels and labels["B"][2] == 0:
+        return [], "no_durable_edit"
 
     rows: list[dict] = []
     for arm in arms:

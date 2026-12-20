@@ -9,16 +9,16 @@ tokenizer_id: "deepseek-ai/deepseek-coder-1.3b-base"
 tokenizer_revision: "c919139c3a9b4070729c8b2cca4847ab29ca8d94"
 precision: float16
 device: "cuda:0"
-export_dir: "data/de-v2.0-dedb4b9b020f"  # the pilot export (provisional); the production export replaces it
+export_dir: "data/de-v2.0-dedb4b9b020f"  # built from the data-engineering run de-v2.0-labels-run_0007
 scoring_inference_config: "training/configs/inference_deepseek.yaml"
 
 label_window_k: 2
 arms: [A, B]
 seeds: [0, 1, 2]
 effective_batch: 16
-microbatch: 2                    # measured on a T4: 2 peaks at 10.9 GB reserved, 4 at 14.5 GB, above the 14.1 GB limit
+microbatch: 1                    # one sequence at a time: no padding, and the least memory. The update does not depend on it
 
-validation_anchors: 500
+validation_anchors: 250
 validation_seed: 0
 validation_interval_examples: 1000
 
@@ -38,15 +38,15 @@ optimizer:
   eps: 1.0e-8
   weight_decay: 0.0
   max_grad_norm: 1.0
-  warmup_steps: 30
+  warmup_steps: 10
 
 search:
-  lr_grid: [1.0e-5, 3.0e-5, 1.0e-4]
+  lr_grid: [3.0e-5, 1.0e-4]
   lr_extra: 3.0e-4
-  examples: 2000
+  examples: 1000
   tie_decimals: 4
 
 budget:
-  gpu_hours: 32.0
-  margin_hours: 2.5
+  gpu_hours: 13.0                # of the 20 hours; scoring has 6 (scoring.yaml), and 1 is spare
+  margin_hours: 1.5
   pass_cap: 2

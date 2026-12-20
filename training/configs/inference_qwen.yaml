@@ -24,7 +24,7 @@ model:
 decoding:
   strategy: greedy
 
-batch_size: 4
+batch_size: 16
 devices: ["cuda:0"]
 max_attempts: 2
 expected_exceptions:

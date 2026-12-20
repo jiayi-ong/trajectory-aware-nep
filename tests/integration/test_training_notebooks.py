@@ -78,7 +78,7 @@ def prepared(tmp_path_factory: pytest.TempPathFactory) -> Prepared:
 
     text = (REPO / "training/configs/qwen.yaml").read_text(encoding="utf-8")
     for old, new in (('export_dir: "data/de-v2.0-dedb4b9b020f"', 'export_dir: "data/ci"'),
-                     ("validation_anchors: 500", "validation_anchors: 2"),
+                     ("validation_anchors: 250", "validation_anchors: 2"),
                      ('scoring_inference_config: "training/configs/inference_qwen.yaml"',
                       f'scoring_inference_config: "{inference_path.as_posix()}"')):  # absolute, so REPO / it is itself
         assert text.count(old) == 1, old
@@ -113,8 +113,9 @@ def test_prepare_notebook_writes_the_example_table(prepared: Prepared) -> None:
     provenance = json.loads((prepared.examples_dir / "provenance.json").read_text(encoding="utf-8"))
     assert provenance["export_dir"] == "data/ci"
     assert provenance["retention_version"] == "retention_v1"
-    assert provenance["rows"]["train"] == {"A": 12, "B": 12}
-    assert provenance["exclusions"]["train"] == {"follow_up": 6}
+    assert provenance["rows"]["train"] == {"A": 9, "B": 9}
+    # t1:1 and t1:2 repeat a state and t3:0 is undone at y_2, so arm B keeps no block of them.
+    assert provenance["exclusions"]["train"] == {"follow_up": 6, "no_durable_edit": 3}
     assert len(provenance["table_sha256"]) == 64
     assert provenance["example_settings"] == {"prompt": "basic_diffs_v1", "context_cap": 3, "max_input_tokens": 4096,
                                               "max_new_tokens": 128, "label_window_k": 2}
@@ -149,7 +150,8 @@ def _tiny_configs(root: Path, model_dir: Path, inference_path: Path) -> Path:
     """Writes a tiny family config that reads `inference_path`; returns its path.
 
     The family config is qwen.yaml with the tiny local model on CPU in float32, small
-    batches and a large GPU budget, so E is set by the pass cap (2 x 12 anchors = 24),
+    batches and a large GPU budget, so E is set by the pass cap (2 x 9 anchors = 18,
+    rounded down to 16),
     not by the CPU throughput. The search trials (8 examples) are a multiple of the
     validation interval (8), as a continued run requires.
     """
@@ -223,9 +225,9 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
         assert (runs / f"qwen-{arm}-s0-lr3e-02" / "finished.json").exists()
         winners[arm] = decision["winner"]
     budget = json.loads((decisions / "budget.json").read_text(encoding="utf-8"))
-    assert budget["E"] == 24  # the pass cap: 2 passes x 12 train anchors
+    assert budget["E"] == 16  # the pass cap: 2 passes x 9 train anchors, rounded down to whole steps of 4
     assert budget["table_sha256"] == table_sha256
-    assert (budget["n_runs"], budget["n_anchors"], budget["minimum"]) == (6, 12, 8)
+    assert (budget["n_runs"], budget["n_anchors"], budget["minimum"]) == (6, 9, 8)
     trial_seconds = sum(json.loads((folder / "finished.json").read_text(encoding="utf-8"))["elapsed_seconds"]
                         for folder in runs.glob("qwen-*-s0-lr*"))
     assert budget["hours_used"] == pytest.approx(smoke["elapsed_hours"] + trial_seconds / 3600)
@@ -234,8 +236,8 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
         for seed in SEEDS:
             run = runs / f"qwen-{arm}-s{seed}"
             finished = json.loads((run / "finished.json").read_text(encoding="utf-8"))
-            assert (finished["steps"], finished["examples_seen"]) == (6, 24)
-            assert [line["step"] for line in _lines(run / "metrics.jsonl")] == list(range(6))
+            assert (finished["steps"], finished["examples_seen"]) == (4, 16)
+            assert [line["step"] for line in _lines(run / "metrics.jsonl")] == list(range(4))
             assert (run / "final" / "adapter_sha256.txt").exists()
         # The seed-0 run continued its winning trial: it holds the trial's two steps and its check.
         main = runs / f"qwen-{arm}-s0"
@@ -248,7 +250,7 @@ def test_train_notebook_end_to_end(trained: Trained) -> None:
     complete = json.loads((family_dir / "runs_complete.json").read_text(encoding="utf-8"))
     assert complete["runs"] == [f"qwen-{arm}-s{seed}" for seed in SEEDS for arm in ARMS]
     assert (complete["unfinished"], complete["budget_exhausted"]) == ([], False)
-    assert (complete["E"], complete["table_sha256"]) == (24, table_sha256)
+    assert (complete["E"], complete["table_sha256"]) == (16, table_sha256)
 
     # A third execution after completion only reads back: no decision or completion file changes.
     written = [*sorted(decisions.glob("*.json")), family_dir / "runs_complete.json"]
@@ -279,7 +281,7 @@ def test_train_notebook_with_the_budget_exhausted_lists_the_unfinished_runs(trai
         "runs": ["qwen-A-s0", "qwen-B-s0", "qwen-A-s1", "qwen-B-s1", "qwen-A-s2"],
         "unfinished": ["qwen-B-s2"],
         "budget_exhausted": True,
-        "E": 24,
+        "E": 16,
         "commit": trained_complete["commit"],
         "table_sha256": trained_complete["table_sha256"],
     }
@@ -315,14 +317,11 @@ def test_train_and_score_notebooks_refuse_other_example_settings(trained: Traine
 
 
 def _settings_repo(root: Path) -> Path:
-    """Commits a scoring.yaml with the four deferred settings set into a new git repository."""
+    """Commits a scoring.yaml that fits the small test export into a new git repository."""
     repo = root / "settings_repo"
     repo.mkdir()
     text = (REPO / "training/configs/scoring.yaml").read_text(encoding="utf-8")
-    for old, new in (("primary_trajectory_metric: null", "primary_trajectory_metric: stable_f1_k4"),
-                     ("primary_end_state_metric: null", "primary_end_state_metric: edit_f1"),
-                     ("min_follow_up: null", "min_follow_up: 2"),
-                     ("subset_rule: null", "subset_rule: per_developer"),
+    for old, new in (("min_follow_up: 4", "min_follow_up: 2"),
                      ("timing_examples: 100", "timing_examples: 2")):
         assert text.count(old) == 1, old
         text = text.replace(old, new)
