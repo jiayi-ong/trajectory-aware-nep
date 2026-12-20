@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 318" width="820" height="318" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="318" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <style>.q{fill:#f6f8fa;stroke:#d0d7de}.chip{font-family:Consolas,Menlo,monospace;font-size:13px}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Each distinct step gets a continuity status. The checks run in this order.</text>
+
+  <rect class="q" x="20" y="54" width="330" height="34" rx="6"/><text x="34" y="76">the teacher labels it different_file?</text>
+  <rect class="q" x="20" y="116" width="330" height="34" rx="6"/><text x="34" y="138">its order is unknown at a tie?</text>
+  <rect class="q" x="20" y="178" width="330" height="34" rx="6"/><text x="34" y="200">similarity below LOW_SIM, and no same_file?</text>
+  <g stroke="#8c959f" stroke-width="1.5" marker-end="url(#arr)">
+    <line x1="350" y1="71" x2="398" y2="71"/><line x1="350" y1="133" x2="398" y2="133"/><line x1="350" y1="195" x2="398" y2="195"/>
+    <line x1="80" y1="88" x2="80" y2="112"/><line x1="80" y1="150" x2="80" y2="174"/><line x1="80" y1="212" x2="80" y2="240"/>
+  </g>
+  <g font-size="12" fill="#57606a"><text x="364" y="64">yes</text><text x="364" y="126">yes</text><text x="364" y="188">yes</text><text x="88" y="104">no</text><text x="88" y="166">no</text><text x="88" y="230">no</text></g>
+  <g class="chip">
+    <rect x="404" y="58" width="64" height="26" rx="13" fill="#9b1c1c"/><text x="436" y="76" text-anchor="middle" fill="#ffffff">ends</text>
+    <rect x="404" y="120" width="96" height="26" rx="13" fill="#fff0db" stroke="#e67700"/><text x="452" y="138" text-anchor="middle">uncertain</text>
+    <rect x="404" y="182" width="96" height="26" rx="13" fill="#fff0db" stroke="#e67700"/><text x="452" y="200" text-anchor="middle">uncertain</text>
+    <rect x="30" y="244" width="96" height="26" rx="13" fill="#eaeef2" stroke="#8c959f"/><text x="78" y="262" text-anchor="middle">continues</text>
+  </g>
+
+  <g font-size="12" fill="#57606a">
+    <text x="540" y="70">Only a labelled step can end.</text>
+    <text x="540" y="132">A same_file label cannot rescue a tie.</text>
+    <text x="540" y="194">The teacher's same_file keeps a</text>
+    <text x="540" y="210">dissimilar step as continues.</text>
+  </g>
+
+  <text x="20" y="300" font-size="12" fill="#57606a">Stitches, bridged drops and y₀ steps keep their flags; they never change the status.</text>
+</svg>

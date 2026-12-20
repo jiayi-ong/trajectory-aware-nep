@@ -1,0 +1,16 @@
+grouping,group,steps,continues,uncertain,ends
+family,js_ts,9465,0.9677,0.0323,0.0
+family,python,27756,0.9513,0.0486,0.0001
+family,unknown,56,0.9643,0.0357,0.0
+size_band,< 10k chars,31071,0.9584,0.0416,0.0
+size_band,>= 10k chars,6206,0.9409,0.0588,0.0003
+split,test,4196,0.9514,0.0486,0.0
+split,train,29005,0.9557,0.0442,0.0001
+split,validation,4076,0.958,0.042,0.0
+size_bin,1,979,0.9918,0.0082,0.0
+size_bin,2-5,18613,0.9894,0.0106,0.0
+size_bin,6-20,10374,0.9923,0.0077,0.0
+size_bin,21-100,4569,0.9466,0.0534,0.0
+size_bin,>100,2742,0.5879,0.4114,0.0007
+reversal,False,34616,0.9695,0.0304,0.0001
+reversal,True,2661,0.773,0.227,0.0

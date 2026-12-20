@@ -1,0 +1,5 @@
+field,snapshots,also an edit_full_file conflict,missing values at line work 2
+outcome,2,0,2
+outcome_snippet,0,0,0
+outcome_full_snippet,0,0,0
+outcome_full_file,27,14,31

@@ -1,0 +1,7 @@
+acceptance time minus snapshot time,snapshots
+< 0 s,0
+0-9 s,1387
+10-59 s,713
+1-9 min,148
+10-59 min,18
+>= 1 h,4

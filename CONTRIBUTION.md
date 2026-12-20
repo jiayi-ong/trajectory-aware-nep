@@ -18,8 +18,8 @@ Thank you for contributing. This is a research codebase: every change must keep 
 ## Development setup
 
 ```bash
-uv sync --extra test                  # CPU development: everything except the Hugging Face backend
-uv sync --extra hf --extra test       # also install torch and transformers
+uv sync --extra test --extra llm --extra parsing              # CPU development: everything except the Hugging Face backend
+uv sync --extra test --extra llm --extra parsing --extra hf   # also install torch and transformers
 uv run pytest -m "not hf"             # the CI suite; it must pass before you open a pull request
 ```
 
@@ -38,12 +38,13 @@ The project targets Python 3.11 (`requires-python = ">=3.11,<3.12"`). Add depend
 | Location | Contents |
 |---|---|
 | `src/nep_eval/` | Reusable, tested logic: data contract, prompts, generators, inference, parsing, diffs, matching, metrics, scoring and analysis steps. |
-| `src/nep_data/` | Placeholder for the stable data-transformation package. Code moves here from data-engineering notebooks once its method is stable. |
+| `src/nep_data/` | The steps of the data-engineering suite. Code moves here from data-engineering notebooks once its method is stable. |
 | `notebooks/` | Evaluation orchestration and display only, one notebook per stage. No methodology is defined here. |
 | `configs/` | YAML configs. `configs/<stage>/example.yaml` are commented templates; `configs/ci/` drive the fixture. |
 | `tests/` | `unit/`, `integration/` and `fixtures/`. |
-| `eda/` | EDA and validation of raw coding sequences: `notebooks/`, `findings/`, `results/`. See [`eda/README.md`](eda/README.md). |
-| `data_engineering/` | Preprocessing studies (`notebooks/`, `findings/`, `results/`) and the pipeline's `configs/` and `scripts/`. See [`data_engineering/README.md`](data_engineering/README.md). |
+| `eda/` | EDA and validation of raw coding sequences: `notebooks/`, `findings/`, `results/`. Functions that two or more of its notebooks use are in `src/nep_eda/`. See [`eda/README.md`](eda/README.md). |
+| `data_engineering/` | The suite that builds the evaluation data from DECODE: `protocol.md` (its rules), `notebooks/`, `findings/`, `results/`, `figures/` and `configs/`. `runs/` holds saved runs and `archive/` discontinued rounds; neither is developed further. See [`data_engineering/README.md`](data_engineering/README.md). |
+| `llm-trajectory-analysis/` | LLM-assisted trajectory analysis of raw DECODE data: `configs/`, `scripts/`, `notebooks/`, `results/`, `findings/`; its package is `src/nep_traj_analysis/`. Results and notebook outputs: aggregates only, with three exceptions: a table of numeric features per transition, people's answers to the labelling pages, and the labels by step number. Its README says [what may be committed](llm-trajectory-analysis/README.md#files-and-what-may-be-committed). |
 | `scripts/` | Reserved for later work. |
 
 Inside `src/`, group files by functional area, one folder per area, as in `inference/`, `scoring/` and `analysis/`. Each file holds one focused responsibility. A helper that another module imports is public, so it has no leading underscore.
@@ -99,13 +100,13 @@ Record each methodological decision in the design spec or a plan document. Label
   uv run --with nbclient --with ipykernel jupyter-execute --inplace notebooks/01_inference.ipynb
   ```
   Then run 02 and 03 the same way, in that order.
-- Notebooks in `eda/` and `data_engineering/` run on real data, so they can't be re-run on the fixture. Re-run them top to bottom before committing, and check that their saved outputs show aggregates only: no code text and no raw developer or user IDs.
+- Notebooks in `eda/`, `data_engineering/` and `llm-trajectory-analysis/` run on real data, so they can't be re-run on the fixture. Re-run them top to bottom before committing, and check that their saved outputs show aggregates only: no code text and no raw developer or user IDs.
 
 ## Data and outputs
 
 - Don't commit datasets, model weights, credentials or generated outputs. Every config's `output_root` must sit under a folder listed in `.gitignore` (`outputs/` or `out/`). `test_output_roots_are_gitignored` enforces this.
 - Raw and processed datasets live in `data/` (`data/raw/`, `data/processed/`), which is gitignored.
-- The only data in the repository is the small simulated fixture under `tests/`, plus small aggregate CSVs in `eda/results/` and `data_engineering/results/`. These hold counts, distributions and summary statistics only: no code text and no raw developer or user IDs.
+- The only data in the repository is the small simulated fixture under `tests/`, plus small result files in `eda/results/`, `data_engineering/` (`results/` and the saved `runs/`) and `llm-trajectory-analysis/results/`. These hold counts, distributions and summary statistics only, apart from the [exceptions of `llm-trajectory-analysis/`](llm-trajectory-analysis/README.md#files-and-what-may-be-committed). None holds code text or raw developer or user IDs.
 - Seed every source of randomness explicitly through config (`generation_seed`, `bootstrap_seed`), and keep data, generation and resampling randomness separate.
 
 ## Commit messages

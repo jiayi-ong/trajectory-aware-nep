@@ -1,0 +1,4 @@
+bandwidth_factor,modes,modes_s,valley_h,stream_transitions_at_or_above,share_at_or_above
+0.5,7,"2, 29, 4,770, 77,220, 174,188, 256,186, 6,916,883",8.11,2179,0.0637
+1.0,2,"30, 74,049",7.15,2219,0.0649
+2.0,2,"33, 77,220",6.1,2282,0.0667

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="400" fill="#ffffff"/>
+  <defs>
+    <!-- The same toy file, drawn once and used twice: headers as text, other lines as strokes -->
+    <g id="code">
+      <g stroke="#afb8c1" stroke-width="3" stroke-linecap="round">
+        <line x1="40" y1="86" x2="120" y2="86"/>
+        <line x1="40" y1="106" x2="100" y2="106"/>
+        <line x1="64" y1="166" x2="160" y2="166"/>
+        <line x1="64" y1="226" x2="110" y2="226"/>
+        <line x1="88" y1="266" x2="170" y2="266"/>
+        <line x1="88" y1="306" x2="150" y2="306"/>
+        <line x1="40" y1="346" x2="90" y2="346"/>
+      </g>
+      <g font-family="Consolas, Menlo, monospace" font-size="13">
+        <text x="40" y="150">def load():</text>
+        <text x="40" y="210">class Store:</text>
+        <text x="64" y="250">def add():</text>
+        <text x="64" y="290">def get():</text>
+      </g>
+    </g>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">One file, two levels of units: member level gives each class method its own unit.</text>
+
+  <!-- Top level -->
+  <text x="20" y="62" font-weight="600">top level</text>
+  <use href="#code" x="20" y="0"/>
+  <rect x="36" y="78" width="6" height="36" rx="3" fill="#afb8c1"/>
+  <rect x="36" y="138" width="6" height="36" rx="3" fill="#e64980"/>
+  <rect x="36" y="198" width="6" height="116" rx="3" fill="#9b1c1c"/>
+  <rect x="36" y="338" width="6" height="16" rx="3" fill="#afb8c1"/>
+  <g font-size="13">
+    <text x="236" y="100" fill="#57606a">block</text>
+    <text x="236" y="160">load</text>
+    <text x="236" y="260">Store</text>
+    <text x="236" y="350" fill="#57606a">block</text>
+  </g>
+
+  <line x1="400" y1="48" x2="400" y2="360" stroke="#eaeef2"/>
+
+  <!-- Member level -->
+  <text x="420" y="62" font-weight="600">member level</text>
+  <use href="#code" x="420" y="0"/>
+  <rect x="436" y="78" width="6" height="36" rx="3" fill="#afb8c1"/>
+  <rect x="436" y="138" width="6" height="36" rx="3" fill="#e64980"/>
+  <rect x="436" y="198" width="6" height="36" rx="3" fill="#9b1c1c"/>
+  <rect x="436" y="238" width="6" height="36" rx="3" fill="#e67700"/>
+  <rect x="436" y="278" width="6" height="36" rx="3" fill="#e67700"/>
+  <rect x="436" y="338" width="6" height="16" rx="3" fill="#afb8c1"/>
+  <g font-size="13">
+    <text x="636" y="100" fill="#57606a">block</text>
+    <text x="636" y="160">load</text>
+    <text x="636" y="220">Store: header, fields</text>
+    <text x="636" y="260">Store.add</text>
+    <text x="636" y="300">Store.get</text>
+    <text x="636" y="350" fill="#57606a">block</text>
+  </g>
+
+  <text x="20" y="386" font-size="12" fill="#57606a">block: a run of top-level statements between definitions. A step touches the units holding its changed lines.</text>
+</svg>

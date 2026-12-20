@@ -1,0 +1,5 @@
+side,mid-line signature required,snapshots,runs,streams
+tail,True,974,493,176
+tail,False,1534,731,262
+head,True,9,5,4
+head,False,15,10,9

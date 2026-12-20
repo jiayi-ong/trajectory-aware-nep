@@ -1,0 +1,16 @@
+rule,stratum,n_transitions,both,rule_only,llm_only,neither
+fmt_trailing,"[2,4)",9,0,0,3,6
+fmt_trailing,"[4,9)",41,0,0,1,40
+fmt_trailing,"[9,22)",49,0,0,2,47
+fmt_trailing,"[22,inf)",73,0,0,6,67
+fmt_trailing,all,172,0,0,12,160
+fmt_intraline,"[2,4)",9,1,0,2,6
+fmt_intraline,"[4,9)",41,0,0,1,40
+fmt_intraline,"[9,22)",49,0,0,2,47
+fmt_intraline,"[22,inf)",73,0,0,6,67
+fmt_intraline,all,172,1,0,11,160
+fmt_all_ws,"[2,4)",9,2,0,1,6
+fmt_all_ws,"[4,9)",41,1,0,0,40
+fmt_all_ws,"[9,22)",49,2,0,0,47
+fmt_all_ws,"[22,inf)",73,2,0,4,67
+fmt_all_ws,all,172,7,0,5,160

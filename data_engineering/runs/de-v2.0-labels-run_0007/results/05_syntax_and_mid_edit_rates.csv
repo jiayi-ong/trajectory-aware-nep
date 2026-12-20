@@ -1,0 +1,14 @@
+family,size_band,steps,mid_edit,error_elsewhere,by,step_label,size_bin
+js_ts,< 10k chars,8040,0.2413,0.0429,"family, size band",,
+js_ts,>= 10k chars,1425,0.4912,0.0281,"family, size band",,
+python,< 10k chars,22980,0.2361,0.0617,"family, size band",,
+python,>= 10k chars,4776,0.3392,0.0819,"family, size band",,
+,,2189,0.4349,0.0827,step label,AI insertion seen,
+,,240,0.3042,0.0958,step label,AI insertion unseen,
+,,34353,0.2493,0.0574,step label,developer step,
+,,439,0.2164,0.0364,step label,possible AI insertion,
+,,979,0.1747,0.096,size bin,,1
+,,18587,0.244,0.0667,size bin,,2-5
+,,10362,0.256,0.0595,size bin,,6-20
+,,4553,0.2697,0.0409,size bin,,21-100
+,,2740,0.4007,0.0208,size bin,,>100

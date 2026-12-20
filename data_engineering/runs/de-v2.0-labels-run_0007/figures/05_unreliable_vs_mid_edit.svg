@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 316" width="820" height="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="316" fill="#ffffff"/>
+  <defs>
+    <g id="page">
+      <rect x="0" y="0" width="170" height="150" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+      <g stroke="#afb8c1" stroke-width="3" stroke-linecap="round">
+        <line x1="12" y1="16" x2="90" y2="16"/><line x1="22" y1="30" x2="130" y2="30"/><line x1="22" y1="44" x2="80" y2="44"/>
+        <line x1="12" y1="58" x2="112" y2="58"/><line x1="22" y1="72" x2="140" y2="72"/><line x1="22" y1="86" x2="100" y2="86"/>
+        <line x1="22" y1="100" x2="76" y2="100"/><line x1="12" y1="114" x2="120" y2="114"/><line x1="22" y1="128" x2="94" y2="128"/>
+      </g>
+    </g>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Two flags, two different questions about a step.</text>
+
+  <!-- Unreliable location (notebook 02) -->
+  <text x="20" y="66" font-weight="600">unreliable location · notebook 02</text>
+  <text x="20" y="84" font-size="12" fill="#57606a">Is a changed line inside a top-level ERROR node?</text>
+  <use href="#page" x="40" y="100"/>
+  <rect x="44" y="148" width="162" height="60" rx="4" fill="#9b1c1c" opacity="0.18" stroke="#9b1c1c"/>
+  <rect x="48" y="166" width="154" height="14" rx="3" fill="#e64980" opacity="0.45"/>
+  <text x="230" y="176" font-size="12">a broken definition</text>
+  <text x="230" y="192" font-size="12">holds the change</text>
+
+  <line x1="410" y1="56" x2="410" y2="264" stroke="#eaeef2"/>
+
+  <!-- mid_edit (notebook 05) -->
+  <text x="430" y="66" font-weight="600">mid_edit · notebook 05</text>
+  <text x="430" y="84" font-size="12" fill="#57606a">Is any error near a changed block, in the target?</text>
+  <use href="#page" x="450" y="100"/>
+  <rect x="458" y="152" width="154" height="14" rx="3" fill="#e64980" opacity="0.45"/>
+  <rect x="458" y="182" width="120" height="12" rx="3" fill="#9b1c1c" opacity="0.8"/>
+  <text x="640" y="176" font-size="12">error near the change:</text>
+  <text x="640" y="192" font-size="12">mid_edit, yet mapped</text>
+
+  <line x1="20" y1="268" x2="800" y2="268" stroke="#eaeef2"/>
+  <text x="20" y="290" font-size="12" fill="#57606a">pink: changed line · red: syntax error. unreliable looks at both states of the step; mid_edit only at the target.</text>
+  <text x="20" y="306" font-size="12" fill="#57606a">So either flag can hold without the other.</text>
+</svg>

@@ -1,0 +1,4 @@
+size_band,raw snapshots,kept snapshots,clean states,distinct states,anchors,exported anchors,streams,streams exported
+< 10k chars,30875,30456,35035,33833,31071,31071,2762,2745
+>= 10k chars,6865,6023,6799,6708,6206,6206,503,467
+all,37740,36479,41834,40541,37277,37277,3265,3212

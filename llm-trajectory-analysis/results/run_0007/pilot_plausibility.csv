@@ -1,0 +1,14 @@
+fact,label,"steps, run_0007","rate with fact, run_0007","rate without, run_0007","steps, run_0008","rate with fact, run_0008","rate without, run_0008"
+exact repeat,edit kind no_text_change,16,1.0,0.0,16,1.0,0.0
+exact repeat,intent no,16,1.0,0.745,16,1.0,0.745
+whitespace only,edit kind presentation_only,10,0.8,0.014,10,0.9,0.014
+whitespace only,intent no,10,1.0,0.75,10,1.0,0.75
+anonymization flip only,edit kind anonymization_only,0,,0.0,0,,0.0
+dissimilar (sim < 0.5),file different or unclear,5,0.4,0.0,5,0.4,0.0
+dissimilar (sim < 0.5),cut yes,5,0.8,0.131,5,0.8,0.135
+merge-created,file different or unclear,43,0.0,0.008,43,0.0,0.008
+merge-created,cut yes,43,0.209,0.131,43,0.233,0.131
+A-B-A out step,cut yes,0,,0.142,0,,0.146
+pause >= gap valley (7.15 h),cut yes,25,0.44,0.116,25,0.44,0.119
+pause >= gap valley (7.15 h),intent unclear,25,0.36,0.076,25,0.32,0.076
+AI insertion seen (shown),cut yes,13,0.0,0.149,13,0.0,0.152

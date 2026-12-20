@@ -1,0 +1,17 @@
+measure,value,n
+phases_per_trajectory,1,4
+phases_per_trajectory,2,2
+phases_per_trajectory,3,10
+phases_per_trajectory,4,1
+phases_per_trajectory,5,1
+phases_per_trajectory,6,3
+snapshots_per_phase,1,10
+snapshots_per_phase,2,21
+snapshots_per_phase,3,17
+snapshots_per_phase,4,6
+snapshots_per_phase,5,2
+snapshots_per_phase,6,3
+snapshots_per_phase,7,2
+snapshots_per_phase,9,1
+snapshots_per_phase,10,1
+snapshots_per_phase,11,2

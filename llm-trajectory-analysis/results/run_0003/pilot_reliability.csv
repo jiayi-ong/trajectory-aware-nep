@@ -1,0 +1,11 @@
+measure,estimate,lower 95%,upper 95%
+steps,219.0,,
+windows,25.0,,
+boundary agreement,0.9315,0.8924,0.9726
+boundary kappa,0.7775,0.6593,0.8994
+change vs none agreement,0.9543,0.9206,0.9875
+change vs none kappa,0.844,0.7182,0.9545
+change points within 1 step,0.9362,0.8424,1.0
+file identity agreement,0.9954,0.9843,1.0
+file identity kappa,0.8982,0.7483,1.0
+tag Jaccard (mean),0.8594,0.8267,0.8904

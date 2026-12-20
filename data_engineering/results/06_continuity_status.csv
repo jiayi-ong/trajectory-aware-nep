@@ -1,0 +1,6 @@
+continuity,continuity_reason,steps,share
+continues,,35617,0.9555
+ends,teacher different_file,2,0.0001
+uncertain,low similarity,1386,0.0372
+uncertain,low similarity and tie,4,0.0001
+uncertain,tie of unknown order,268,0.0072

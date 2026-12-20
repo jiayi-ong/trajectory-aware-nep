@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 312" width="820" height="312" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="312" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arrp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Linked pieces are joined only when one follows the other in time.</text>
+
+  <text x="20" y="64" class="h">one carries on from the other</text><text x="430" y="64" class="h">they overlap in time</text>
+  <g class="m"><text x="20" y="135">piece 1</text><text x="290" y="160">piece 2</text><text x="430" y="105">piece 1</text><text x="430" y="163">piece 2</text></g>
+  <line x1="90" y1="130" x2="190" y2="130" class="l"/><line x1="252" y1="130" x2="380" y2="130" class="l"/>
+  <g class="b"><rect x="80" y="120" width="20" height="20" rx="4"/><rect x="130" y="120" width="20" height="20" rx="4"/></g>  <g class="p"><rect x="180" y="120" width="20" height="20" rx="4"/></g>  <g class="o"><rect x="242" y="120" width="20" height="20" rx="4"/><rect x="306" y="120" width="20" height="20" rx="4"/><rect x="366" y="120" width="20" height="20" rx="4"/></g>
+  <path d="M192,116 C206,94 236,94 250,114" class="lp" stroke-dasharray="5 4" marker-end="url(#arrp)"/>
+  <text x="221" y="92" class="c s">request link</text><text x="190" y="158" class="c s">S</text>
+  <line x1="504" y1="100" x2="744" y2="100" class="l"/><line x1="594" y1="158" x2="784" y2="158" class="l"/>
+  <g class="p"><rect x="494" y="90" width="20" height="20" rx="4"/></g>  <g class="b"><rect x="614" y="90" width="20" height="20" rx="4"/><rect x="734" y="90" width="20" height="20" rx="4"/></g>  <g class="o"><rect x="584" y="148" width="20" height="20" rx="4"/><rect x="674" y="148" width="20" height="20" rx="4"/><rect x="774" y="148" width="20" height="20" rx="4"/></g>
+  <path d="M508,114 C516,150 548,158 578,158" class="lp" stroke-dasharray="5 4" marker-end="url(#arrp)"/>
+  <rect x="584" y="80" width="170" height="98" rx="8" fill="none" stroke="#9b1c1c" stroke-width="1.3" stroke-dasharray="4 4"/>
+  <text x="200" y="206" class="c h">stitched into one stream</text><text x="640" y="206" class="c h">kept apart</text>
+
+  <line x1="20" y1="232" x2="800" y2="232" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="256">Piece: groups joined by shared snapshots. Request link: S, the request, is in one piece and its group in the other.</text>
+    <text x="20" y="276">Overlap may be one file recorded twice, or two copies of it; the data cannot tell.</text>
+    <text x="20" y="296">Linked pieces are joined all together or not at all.</text>
+  </g>
+</svg>

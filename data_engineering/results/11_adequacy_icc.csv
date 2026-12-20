@@ -1,0 +1,4 @@
+split,anchors,icc
+train,29005,0.1379
+validation,4076,0.1831
+test,4196,0.1877

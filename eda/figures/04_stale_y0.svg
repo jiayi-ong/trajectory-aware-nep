@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 342" width="820" height="342" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="342" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .t { stroke:#b1bac4; stroke-width:3; stroke-linecap:round }
+      .tp { stroke:#e64980; stroke-width:3; stroke-linecap:round }
+      .to { stroke:#e67700; stroke-width:3; stroke-linecap:round }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A y₀ is stale when the developer kept typing after the request.</text>
+
+  <g class="m c"><text x="205" y="64">request S</text><text x="365" y="64">snapshot in between</text><text x="525" y="64">y₀, at the acceptance</text></g>
+  <text x="20" y="114" class="h">not stale</text><text x="20" y="208" class="h">stale</text>
+  <g class="l" marker-end="url(#arr)"><line x1="238" y1="109" x2="490" y2="109"/><line x1="238" y1="203" x2="330" y2="203"/><line x1="398" y1="203" x2="490" y2="203"/></g>
+  <rect x="180" y="78" width="50" height="64" rx="4" class="b"/>  <rect x="500" y="78" width="50" height="64" rx="4" class="b"/>  <rect x="180" y="172" width="50" height="64" rx="4" class="b"/>  <rect x="340" y="172" width="50" height="64" rx="4" class="b"/>  <rect x="500" y="172" width="50" height="64" rx="4" class="b"/>
+  <g class="t"><line x1="188" y1="90" x2="216" y2="90"/><line x1="188" y1="100" x2="222" y2="100"/><line x1="188" y1="110" x2="210" y2="110"/><line x1="508" y1="90" x2="536" y2="90"/><line x1="508" y1="100" x2="542" y2="100"/><line x1="508" y1="110" x2="530" y2="110"/><line x1="188" y1="184" x2="216" y2="184"/><line x1="188" y1="194" x2="222" y2="194"/><line x1="188" y1="204" x2="210" y2="204"/><line x1="348" y1="184" x2="376" y2="184"/><line x1="348" y1="194" x2="382" y2="194"/><line x1="348" y1="204" x2="370" y2="204"/><line x1="508" y1="184" x2="536" y2="184"/><line x1="508" y1="194" x2="542" y2="194"/><line x1="508" y1="204" x2="530" y2="204"/></g>
+  <g class="tp"><line x1="508" y1="120" x2="540" y2="120"/><line x1="508" y1="130" x2="532" y2="130"/><line x1="508" y1="214" x2="540" y2="214"/><line x1="508" y1="224" x2="532" y2="224"/></g>
+  <g class="to"><line x1="348" y1="214" x2="378" y2="214"/></g>
+  <g><line x1="580" y1="104" x2="592" y2="104" class="tp"/><line x1="580" y1="198" x2="592" y2="198" class="to"/></g>
+  <text x="602" y="108" class="s">the completion</text><text x="602" y="202" class="s">typed while waiting:</text><text x="602" y="218" class="s">missing from y₀</text>
+
+  <line x1="20" y1="262" x2="800" y2="262" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="286">A stale y₀ was never a state of the file, so it is not used as one.</text>
+    <text x="20" y="306">Stale: a snapshot with another text lies between S and the acceptance.</text>
+    <text x="20" y="326">Identical repeats of S in between do not make y₀ stale.</text>
+  </g>
+</svg>

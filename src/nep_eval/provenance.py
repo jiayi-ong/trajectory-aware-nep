@@ -54,14 +54,13 @@ def collect_provenance(repo_dir: Path) -> dict:
     """Collect code and environment details for a run.
 
     `git_commit` is None when it cannot be read (for example, no commits yet or
-    not a repository); `git_commit_reason` then holds git's stderr. `git_dirty`
-    is None when `git status` itself fails.
+    not a repository); `git_commit_reason` then holds git's stderr.
 
     Args:
         repo_dir: Directory in which git commands are run.
 
     Returns:
-        A dict with git state, Python and platform strings, package versions
+        A dict with the git commit, Python and platform strings, package versions
         (None when not installed) and a UTC ISO 8601 timestamp.
     """
     info: dict = {}
@@ -71,9 +70,6 @@ def collect_provenance(repo_dir: Path) -> dict:
     else:
         info["git_commit"] = None
         info["git_commit_reason"] = err.strip() or "git rev-parse failed with no message"
-
-    code, out, _ = _git(repo_dir, "status", "--porcelain")
-    info["git_dirty"] = bool(out.strip()) if code == 0 else None
 
     info["python_version"] = sys.version
     info["platform"] = platform.platform()

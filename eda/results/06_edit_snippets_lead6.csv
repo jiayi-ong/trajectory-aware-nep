@@ -1,0 +1,7 @@
+category,first row,later row,all
+1 exact,2937,16425,19362
+2 a subset of the hunks,153,2277,2430
+3 fewer changed lines,169,3390,3559
+4 overlapping,50,483,533
+5 no shared line,20,56,76
+all,3329,22631,25960

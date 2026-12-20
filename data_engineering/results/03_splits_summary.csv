@@ -1,0 +1,4 @@
+split,developers,units,clusters,reserved developers,labelled developers,streams,states,changed steps,share of developers,share of states
+train,913,863,26,143,34,2605,32542,29005,0.8,0.778
+validation,114,112,2,10,1,344,4543,4076,0.1,0.109
+test,114,112,2,0,0,316,4749,4196,0.1,0.114
