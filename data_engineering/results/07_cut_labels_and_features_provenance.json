@@ -2,7 +2,7 @@
   "dataset": {
     "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
   },
-  "git_commit": "2ebe8150879601cedee01f863dd567f1022e24f8",
+  "git_commit": "91a8458555e1ecd1e2a2b7d7b0a2a2e6cb3233c6",
   "packages": {
     "matplotlib": "3.11.2",
     "numpy": "2.4.6",
@@ -60,7 +60,7 @@
     "SPLITS_DIR": "data/processed/splits",
     "STATES_DIR": "data/processed/states",
     "SYNTAX_DIR": "data/processed/syntax",
-    "states_git_commit": "e873b4f606aa856f12cc3a2d3a922c47c0b27867"
+    "states_git_commit": "489d89a878ebf521c8b794af239cb215ce82f222"
   },
-  "timestamp_utc": "2026-12-14T08:49:42.750176+00:00"
+  "timestamp_utc": "2026-12-20T01:31:22.005235+00:00"
 }
