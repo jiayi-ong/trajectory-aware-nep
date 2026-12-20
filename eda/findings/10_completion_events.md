@@ -1,6 +1,6 @@
 # 10 · Accepted completions inside streams: findings
 
-Date: 2026-12-13. Notebook: [`notebooks/10_completion_events.ipynb`](../notebooks/10_completion_events.ipynb).
+Date: 2026-12-19. Notebook: [`notebooks/10_completion_events.ipynb`](../notebooks/10_completion_events.ipynb).
 Tables: `results/10_completion_events_*.csv`. Assumptions: `results/10_completion_events_assumptions.csv`.
 
 "Own value", "holder" and "copy" are defined as in [04](04_outcome_fields.md) and [05](05_cross_group_outcomes.md).
@@ -100,6 +100,9 @@ another stream (a), and 457 that are no group's request (c).
 | (b) developer steps out of a request, before its acceptance | 98 | 12.2 % | 1 | 4 |
 | ordinary developer steps | 30,386 | 5.2 % | 3 | 35 |
 
+- **The AI steps pile up at 19 to 21 added lines** (136 of 2,040) and are rare beyond. Ordinary developer steps have no
+  such edge. The (c) steps are too few there to show whether they share it.
+
 ## 4. Interpretation
 
 1. **Stitching a clean continuation is proven by the data; joining overlapping pieces is not.** A stitched junction
@@ -120,6 +123,9 @@ another stream (a), and 457 that are no group's request (c).
    as a request state. The steps out of requests whose acceptance lies in an overlapping piece do not look like AI
    steps; their label rests on the mark too. Confidence: high for the labels' definitions, medium for the share of
    "possible" steps that truly hold an AI insertion.
+6. **The edge at about 20 added lines fits a limit on the length of a completion.** This is a hypothesis: the notebook
+   does not measure the completions themselves. It does not change point 5, because most AI steps are shorter
+   (median 3 lines). Confidence: high for the edge, low for its cause.
 
 ## 5. Implications
 
@@ -135,3 +141,6 @@ another stream (a), and 457 that are no group's request (c).
 - **For targets (DE):** steps labelled AI insertion seen, unseen or possible are not developer edits. Whether to
   exclude them, or to model them, is DE's choice.
 - **For sessions (DE):** for 385 events, the next snapshot after y₀ comes after notebook 03's gap valley.
+- **Open question for the researcher:** do completions have a length limit? The lengths of the resolved `outcome` texts,
+  by model, would show it. If they do, an AI insertion of about 20 lines may stop before its block is finished, and
+  the developer's next edit may complete it rather than correct it.

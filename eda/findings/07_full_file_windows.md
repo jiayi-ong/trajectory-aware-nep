@@ -1,6 +1,6 @@
 # 07 · Windows and truncated snapshots in the "full" files: findings
 
-Date: 2026-12-13. Notebook: [`notebooks/07_full_file_windows.ipynb`](../notebooks/07_full_file_windows.ipynb).
+Date: 2026-12-19. Notebook: [`notebooks/07_full_file_windows.ipynb`](../notebooks/07_full_file_windows.ipynb).
 Tables: `results/07_full_file_windows_*.csv`. Assumptions: `results/07_full_file_windows_assumptions.csv`.
 
 Lead 4 is in `run_0001.md` §5 (branch `feat/llm-trajectory-analysis`). Snapshots that lose their end and get it back
@@ -75,6 +75,9 @@ characters and 1,687 lines.
 | 1–4 | 158 | 92 |
 | 5 or more | 311 | 157 |
 
+- The number of missing lines has no break at `TRUNC_MIN_LINES`. On a log axis it spreads evenly from 1 to about 200,
+  and 86 snapshots lack 100 or more.
+
 **Truncated at the start:** 9 snapshots in 4 streams; 8 also start mid-line, 2 are in window streams.
 
 **Steps that show changes that never happened** (34,194 stream steps)
@@ -100,7 +103,8 @@ characters and 1,687 lines.
    as an edit (560 snapshots); cuts that are never restored are not seen at all. The count of capture cuts is
    therefore conservative.
 4. **469 snapshots that lack lines after a shortened last line** fit a cut the rule does not catch, but they cannot
-   be told from an edit. Confidence: medium.
+   be told from an edit. The number of missing lines does not separate the two either: the border at 5 lines is a
+   setting, not a break in the data. Confidence: medium.
 5. **Truncation at the start is negligible** (9 snapshots, nearly all of them windows). Confidence: high under this
    rule.
 6. **Capture defects create changes that never happened in about 5 % of stream steps** (1,805): lines added or removed

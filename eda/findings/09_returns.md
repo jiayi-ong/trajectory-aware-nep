@@ -1,6 +1,6 @@
 # 09 · Returns: findings
 
-Date: 2026-12-13. Notebook: [`notebooks/09_returns.ipynb`](../notebooks/09_returns.ipynb). Tables:
+Date: 2026-12-19. Notebook: [`notebooks/09_returns.ipynb`](../notebooks/09_returns.ipynb). Tables:
 `results/09_returns_*.csv`. Assumptions: `results/09_returns_assumptions.csv`.
 
 Lead 7 is in `run_0001.md` §5 (branch `feat/llm-trajectory-analysis`). Tagging rollbacks with a near-return margin,
@@ -32,6 +32,8 @@ from another text, a return after a long pause, a quick self-correction, or some
 
 - 30,066 states have a margin. 7,896 (26.3 %) are positive and **2,630 (8.7 %) are clear returns.**
 - **Only 55 states return exactly to an earlier text, and only 5 clear returns are exact.**
+- **No gap in the margins separates returns from other states.** The counts fall steeply, from 3,766 margins between 0
+  and 0.01 to 234 between 0.04 and 0.05, and slowly from there.
 
 **Classes of clear returns** (first that fits)
 
@@ -64,7 +66,8 @@ from another text, a return after a long pause, a quick self-correction, or some
 
 1. **Clear returns mix at least five kinds of event**, and a margin alone cannot tell them apart. Lead 7 is
    confirmed. Confidence: high for the mix; the split moves by a few points with the margin and does not depend on
-   the pause.
+   the pause. How many returns are clear is set by `CLEAR_MARGIN`: the value sits where the fall of the counts levels
+   off, not at a break.
 2. **About a fifth of clear returns undo a capture defect** (notebook 07): a window move or truncation changes much of
    the file, and the next good capture "returns". Confidence: high.
 3. **About 31 % come back from a dissimilar text.** Nearly three quarters of these replace most of the text, which fits the
