@@ -20,9 +20,11 @@ No project ID, billing account or email is written in any file. `gcp.sh` reads t
 5. Check that the family pinned as `NEP_IMAGE_FAMILY` in `gcp.env` is still in that list. If not, pin another one. Its driver must be 580 or newer, because the torch in `uv.lock` is built for CUDA 13.
 6. `training/gcp/gcp.sh budget`. It creates one budget, `nep-gpu`: $100, alerts at 50% and 80%, credits excluded so the alerts count spending before credits. If the budget already exists it does nothing. If any step fails, for example because your account does not allow budgets, it shows the gcloud error and prints the console steps. Afterwards, check once in the console that the alerts count spending before credits.
 
-On Windows, the first `gcloud compute ssh` installs the PuTTY tools and asks to cache the host key. Answer yes.
+On Windows, run the commands from Git Bash. From a Command Prompt, `bash` is WSL's shell, so give the full path: `"C:\Program Files\Git\bin\bash.exe" training/gcp/gcp.sh status t4`. The first `gcloud compute ssh` creates an ssh key and accepts the host key by itself. Ignore a question about the host key in the output.
 
 The machine has no public IP address, because an organization can forbid them. It downloads through a NAT gateway, which only lets connections out, and ssh goes through Google's IAP tunnel. `create` makes the router `nep-router` and its NAT `nep-nat` in the region of the machine. `create` and `delete` both remove them from every region that has no `nep-*` machine. To open a shell yourself: `gcloud compute ssh nep-<gpu> --tunnel-through-iap`.
+
+T4 machines can be out of stock in most US zones at once (on 2026-12-20, 16 of 17 zones). A stopped machine gives its GPU back, so a later `start` can fail for the same reason. Then try again later, or `delete` the machine and `create` it in another zone.
 
 Only one GPU can run in the project at a time (`GPUS_ALL_REGIONS = 1`). `create` refuses while any `nep-*` machine is running.
 
@@ -89,25 +91,26 @@ The code commit is part of every run's identity (spec 7). If you push a new comm
 
 ## 6. GPU test run checklist
 
-Run once, on the pilot export, with the outputs discarded (spec 8, about 5 hours). It must find the bugs before any real budget is spent. The training side has its own checklist, which belongs to the same run: [`training/README.md`, section 5](../README.md#5-gpu-test-run-checklist).
+Run once, on the pilot export, with very small runs of the DeepSeek family and the outputs discarded (spec 8, about 2 hours). It must find the bugs before any real budget is spent. The training side has its own checklist: [`training/README.md`, section 5](../README.md#5-gpu-test-run-checklist). A ticked item was seen on the T4 machine on 2026-12-20.
 
 **The cycle**
-- [ ] The whole cycle on a T4: `create`, `push-code`, `push-data`, `run`, `status`, `pull`, `delete`.
-- [ ] `stop` in the middle of a run, then `start`. The `run_job` log says `interrupted by`, not `failed`, and the job resumes by itself.
-- [ ] The smoke test of each family on its own GPU type: T4 for DeepSeek, L4 for Qwen.
-- [ ] The first steps of one search trial per arm.
+- [x] `create`, `push-code`, `push-data`, `run`, `status` and `pull` on a T4.
+- [x] All of `02_train`: the smoke test, six search trials, both decisions, the budget, six main runs and `runs_complete.json`.
+- [x] A notebook that fails (the smoke test refused a microbatch of 4) shuts the machine down with `failed` and `notebook_error`. The next start does not retry it, and a new `run` does.
+- [x] A reboot in the middle of a main run. The `run_job` log says `interrupted by`, not `failed`, and the job resumes by itself within about a minute.
+- [x] The finished job shuts the machine down, and `pull` starts it again.
 - [ ] `delete`, and `gcp.sh check` shows no `nep-*` machine.
 
 **Machine facts that the unit tests cannot check**
-- [ ] The pinned image family installs the driver on first boot, and the `uv` environment's torch sees the T4 and the L4.
-- [ ] The driver is ready within 10 minutes of the first boot.
-- [ ] `google_metadata_script_runner` runs `startup.sh`, so that `main` runs.
-- [ ] The `tmux` job survives the end of the boot unit and the end of the `gcp.sh run` ssh session.
-- [ ] `gcp.sh run` on a running machine returns when the boot script ends: the job's `tmux` session does not keep it waiting.
-- [ ] The bundle clone checks out the pinned commit.
-- [ ] `uv` lands in `/usr/local/bin`.
-- [ ] `tmux` is present, or the boot installs it.
-- [ ] While the job runs, `sudo fuser -v /opt/nep/startup.lock` over ssh lists no process. Only a running `startup.sh` may hold the lock, never `tmux`.
-- [ ] `gcloud compute ssh` and `scp` work from Git Bash on Windows, and `gcp.sh status` shows the job status.
+- [x] The driver of the pinned image (580.196) is ready at the first boot, and the torch of the `uv` environment (2.15, CUDA 13.2) sees the T4.
+- [x] `google_metadata_script_runner` runs `startup.sh`, so that `main` runs.
+- [x] The `tmux` job survives the end of the boot unit and the end of the `gcp.sh run` ssh session.
+- [x] `gcp.sh run` on a running machine returns when the boot script ends: the job's `tmux` session does not keep it waiting.
+- [x] The bundle clone checks out the pinned commit.
+- [x] `uv` lands in `/usr/local/bin`, and the first `uv sync` takes about 2 minutes.
+- [x] `tmux` is present, or the boot installs it.
+- [x] While the job runs, `sudo fuser -v /opt/nep/startup.lock` over ssh lists no process. Only a running `startup.sh` may hold the lock, never `tmux`.
+- [x] `gcloud compute ssh` and `scp` work from Git Bash on Windows, and `gcp.sh status` shows the job status.
+- [ ] The L4 machine. It is only the fallback for scoring Qwen (spec 5.10).
 - [ ] A stopped machine releases the GPU quota: `create` of the other GPU works while one machine is stopped. (`create` refuses only a running machine.)
 - [ ] After the first day, the console shows that the budget alerts count spending before credits (`exclude-all-credits`).

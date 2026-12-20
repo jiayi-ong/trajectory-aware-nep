@@ -16,7 +16,7 @@ label_window_k: 2
 arms: [A, B]
 seeds: [0, 1, 2]
 effective_batch: 16
-microbatch: 4                    # placeholder; reset after the smoke test
+microbatch: 2                    # measured on a T4: 2 peaks at 10.9 GB reserved, 4 at 14.5 GB, above the 14.1 GB limit
 
 validation_anchors: 500
 validation_seed: 0

@@ -67,7 +67,7 @@ A secondary, descriptive use of the same models: do the two metric families orde
 
     | Use | GPU hours | Cost |
     |---|---|---|
-    | GPU test run on the pilot export, before any real run (§8) | ≈ 5 | ≈ $4 |
+    | GPU test run on the pilot export, before any real run (§8) | ≈ 2 | ≈ $2 |
     | T4 family training (§5.9) | ≈ 32 | $18–24 |
     | T4 family scoring | ≤ 12 | $7–9 |
     | Reserve: more T4 hours if throughput is lower than estimated (§5.9) | | ≈ $15 |
@@ -578,11 +578,12 @@ entropy-rl is a separate repository, so the code is copied in and adapted, with 
 
 A model that fails is replaced by the reserve (§5.2). Its failure is recorded.
 
-**The GPU test run [Decided].** About 5 hours on a GCP GPU, on the pilot export, while training waits for the production export (§3). Its outputs are discarded. It runs:
-- the smoke test of both families on their own GPU types: T4 for DeepSeek, L4 for Qwen;
-- the first steps of one search trial per arm;
-- `gcp.sh stop` in the middle of a run, then `gcp.sh start`. The job must resume by itself;
-- the whole `gcp.sh` cycle: `create`, `push-code`, `push-data`, `run`, `status`, `pull`, `delete`.
+**The GPU test run [Decided].** About 2 hours on the GCP T4, with the DeepSeek family, which is the family that trains there (§3). It uses the pilot export and very small runs, and its outputs are discarded. It runs:
+- all of `02_train`: the smoke test, the search and its decision, the budget, the six main runs and the completion file;
+- a restart of the machine in the middle of a main run. The job must resume by itself;
+- the `gcp.sh` cycle: `create`, `push-code`, `push-data`, `run`, `status`, `pull`.
+
+The Qwen family has its smoke test and its adapter merge check on its Colab L4, at the start of its training.
 
 It exists to find bugs before any real budget is spent, because the budgets leave no room for a second round. It does not replace the smoke test on each real machine, which measures the throughput that sets E.
 
