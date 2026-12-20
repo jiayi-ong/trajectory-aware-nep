@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" width="820" height="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="270" fill="#ffffff"/>
+  <defs>
+    <style>
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .h { font-weight:600 }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">On a shared snapshot, each outcome field is dealt to the copies separately.</text>
+
+  <text x="88" y="64" class="h">own values</text><text x="500" y="64" class="h">stored on the shared rows</text>
+  <g class="m"><text x="20" y="111">group A</text><text x="20" y="151">group B</text><text x="434" y="111">group A</text><text x="434" y="151">group B</text></g>
+  <g class="m c" style="font-size:11px"><text x="113" y="84">text</text><text x="169" y="84">snippet</text><text x="225" y="84">full sn.</text><text x="281" y="84">file</text><text x="525" y="84">text</text><text x="581" y="84">snippet</text><text x="637" y="84">full sn.</text><text x="693" y="84">file</text></g>
+  <rect x="88" y="90" width="50" height="32" rx="4" class="p"/><text x="113" y="111" class="c">a</text><rect x="144" y="90" width="50" height="32" rx="4" class="p"/><text x="169" y="111" class="c">a</text><rect x="200" y="90" width="50" height="32" rx="4" class="p"/><text x="225" y="111" class="c">a</text><rect x="256" y="90" width="50" height="32" rx="4" class="p"/><text x="281" y="111" class="c">a</text><rect x="88" y="130" width="50" height="32" rx="4" class="o"/><text x="113" y="151" class="c">b</text><rect x="144" y="130" width="50" height="32" rx="4" class="o"/><text x="169" y="151" class="c">b</text><rect x="200" y="130" width="50" height="32" rx="4" class="o"/><text x="225" y="151" class="c">b</text><rect x="256" y="130" width="50" height="32" rx="4" class="o"/><text x="281" y="151" class="c">b</text>
+  <line x1="324" y1="126" x2="420" y2="126" class="l" marker-end="url(#arr)"/>
+  <g class="m c"><text x="370" y="104">a coin toss</text><text x="370" y="118">per field</text></g>
+  <rect x="500" y="90" width="50" height="32" rx="4" class="p"/><text x="525" y="111" class="c">a</text><rect x="556" y="90" width="50" height="32" rx="4" class="o"/><text x="581" y="111" class="c">b</text><rect x="612" y="90" width="50" height="32" rx="4" class="o"/><text x="637" y="111" class="c">b</text><rect x="668" y="90" width="50" height="32" rx="4" class="p"/><text x="693" y="111" class="c">a</text><rect x="500" y="130" width="50" height="32" rx="4" class="o"/><text x="525" y="151" class="c">b</text><rect x="556" y="130" width="50" height="32" rx="4" class="p"/><text x="581" y="151" class="c">a</text><rect x="612" y="130" width="50" height="32" rx="4" class="p"/><text x="637" y="151" class="c">a</text><rect x="668" y="130" width="50" height="32" rx="4" class="o"/><text x="693" y="151" class="c">b</text>
+
+  <line x1="20" y1="190" x2="800" y2="190" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="214">Each field keeps exactly the holders' own values; only their owner is lost.</text>
+    <text x="20" y="234">So one shared row can mix several completions.</text>
+    <text x="20" y="254">Every shared snapshot is tossed anew. Tested where exactly two groups hold the snapshot.</text>
+  </g>
+</svg>

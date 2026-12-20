@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 316" width="820" height="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="316" fill="#ffffff"/>
+  <defs>
+    <style>
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lr { stroke:#9b1c1c; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A stream suddenly holds a very different text. Two explanations fit.</text>
+
+  <text x="20" y="64" class="h">(a) two files take turns</text><text x="430" y="64" class="h">(b) one file changed a lot</text>
+  <g class="m"><text x="20" y="109">file 1</text><text x="20" y="173">file 2</text><text x="430" y="141">one file</text></g>
+  <g stroke="#eaeef2" stroke-width="1.5"><line x1="70" y1="104" x2="390" y2="104"/><line x1="70" y1="168" x2="390" y2="168"/></g>
+  <path d="M100,104 L150,104 L200,168 L250,104 L300,168 L350,168" class="l"/>
+  <g class="p"><rect x="90" y="94" width="20" height="20" rx="4"/><rect x="140" y="94" width="20" height="20" rx="4"/><rect x="240" y="94" width="20" height="20" rx="4"/></g>
+  <g class="o"><rect x="190" y="158" width="20" height="20" rx="4"/><rect x="290" y="158" width="20" height="20" rx="4"/><rect x="340" y="158" width="20" height="20" rx="4"/></g>
+  <line x1="510" y1="136" x2="622" y2="136" class="l"/><line x1="644" y1="136" x2="790" y2="136" class="l"/><line x1="580" y1="136" x2="664" y2="136" class="lr"/>
+  <g class="p"><rect x="500" y="126" width="20" height="20" rx="4"/><rect x="560" y="126" width="20" height="20" rx="4"/></g>
+  <g class="o"><rect x="664" y="126" width="20" height="20" rx="4"/><rect x="724" y="126" width="20" height="20" rx="4"/><rect x="780" y="126" width="20" height="20" rx="4"/></g>
+  <text x="622" y="112" class="c s">a large change</text><text x="622" y="172" class="c m">no group saw both sides</text>
+  <g class="m c"><text x="220" y="210">the old text comes back</text><text x="640" y="210">the old text stays away</text></g>
+
+  <line x1="20" y1="236" x2="800" y2="236" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="260">Colour: which text a snapshot resembles.</text>
+    <text x="20" y="280">So the test looks for returns (section 3) and for strangers inside a group (section 4).</text>
+    <text x="20" y="300">Neither proves a second file: an undo also brings an old text back.</text>
+  </g>
+</svg>

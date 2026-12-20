@@ -1,0 +1,10 @@
+statistic,count
+stream steps,34194
+across a moved window start,359
+into or out of a truncated snapshot,1479
+either (counted once),1805
+into or out of a snapshot of section 5,998
+groups with an own y0,4661
+y0 starts mid-line relative to S0,48
+S0 starts mid-line relative to y0,48
+either (groups),74

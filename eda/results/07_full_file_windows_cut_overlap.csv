@@ -1,0 +1,5 @@
+flag,start_cut,end_cut_both,trunc_tail,trunc_head
+start_cut,291,10,5,8
+end_cut_both,10,1159,561,0
+trunc_tail,5,561,974,0
+trunc_head,8,0,0,9

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" width="820" height="330" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="330" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .gh { fill:#ffffff; stroke:#8c959f; stroke-width:1.3; stroke-dasharray:4 3 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lo { stroke:#e67700; stroke-width:2; fill:none }
+      .s { font-size:12px }
+      .c { text-anchor:middle }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A flag marks a step that data engineering may want to treat apart.</text>
+
+  <line x1="60" y1="152" x2="770" y2="152" class="l"/>
+  <line x1="350" y1="152" x2="420" y2="152" class="lo"/><line x1="530" y1="152" x2="590" y2="152" stroke="#ffffff" stroke-width="4"/><line x1="530" y1="152" x2="590" y2="152" class="l" stroke-dasharray="3 5"/>
+  <g class="b"><rect x="50" y="142" width="20" height="20" rx="4"/><rect x="230" y="142" width="20" height="20" rx="4"/><rect x="320" y="142" width="20" height="20" rx="4"/><rect x="410" y="142" width="20" height="20" rx="4"/><rect x="500" y="142" width="20" height="20" rx="4"/><rect x="680" y="142" width="20" height="20" rx="4"/><rect x="760" y="142" width="20" height="20" rx="4"/></g>  <g class="p"><rect x="140" y="142" width="20" height="20" rx="4"/></g>  <g class="o"><rect x="590" y="142" width="20" height="20" rx="4"/></g>
+  <g class="gh"><rect x="275" y="142" width="20" height="20" rx="4"/></g>  <g stroke="#9b1c1c" stroke-width="2.5" stroke-linecap="round"><line x1="277" y1="144" x2="293" y2="160"/><line x1="293" y1="144" x2="277" y2="160"/></g>
+  <line x1="105" y1="142" x2="105" y2="96" stroke="#9b1c1c" stroke-width="1.3"/><text x="105" y="90" class="s c">untestable for capture</text>
+  <line x1="195" y1="162" x2="195" y2="202" stroke="#9b1c1c" stroke-width="1.3"/><text x="195" y="216" class="s c">from y₀</text>
+  <line x1="285" y1="142" x2="285" y2="118" stroke="#9b1c1c" stroke-width="1.3"/><text x="285" y="112" class="s c">bridges a dropped snapshot</text>
+  <line x1="375" y1="162" x2="375" y2="202" stroke="#9b1c1c" stroke-width="1.3"/><text x="375" y="216" class="s c">crosses a stitch</text>
+  <line x1="465" y1="142" x2="465" y2="96" stroke="#9b1c1c" stroke-width="1.3"/><text x="465" y="90" class="s c">merge-created</text>
+  <line x1="555" y1="162" x2="555" y2="202" stroke="#9b1c1c" stroke-width="1.3"/><text x="555" y="216" class="s c">long pause</text>
+  <line x1="645" y1="142" x2="645" y2="118" stroke="#9b1c1c" stroke-width="1.3"/><text x="645" y="112" class="s c">dissimilar</text>
+  <line x1="735" y1="162" x2="735" y2="202" stroke="#9b1c1c" stroke-width="1.3"/><text x="735" y="216" class="s c">order unknown</text>
+
+  <line x1="20" y1="250" x2="800" y2="250" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="274">Every flagged step is kept. A step can carry several flags, and a developer step often carries none.</text>
+    <text x="20" y="294">"Untestable" and "from y₀" show the reach of a method, not a fault.</text>
+    <text x="20" y="314">Not drawn: redaction flips, whitespace-only changes and returns.</text>
+  </g>
+</svg>

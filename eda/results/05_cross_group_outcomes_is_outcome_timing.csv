@@ -1,0 +1,8 @@
+time_range,"marked, a request","marked, not a request",unmarked,all
+0-9 s,1076,1,302,1379
+10-59 s,552,34,1370,1956
+1-9 min,108,64,3052,3224
+10-59 min,24,25,2768,2817
+>=1 h,27,26,4515,4568
+no later event,483,307,23006,23796
+all,2270,457,35013,37740

@@ -1,0 +1,9 @@
+stratum,value,streams,raw changed steps,changed developer steps (not added),added,retention,unflagged,bound
+all,all,3265,33108,31254,3155,0.944,18105,0.5468
+family,js_ts,880,8394,7977,850,0.9503,4351,0.5183
+family,python,2358,24680,23245,2281,0.9419,13748,0.5571
+family,unknown,27,34,32,24,0.9412,6,0.1765
+size_band,< 10k chars,2762,26863,25926,2720,0.9651,15374,0.5723
+size_band,>= 10k chars,503,6245,5328,435,0.8532,2731,0.4373
+window,False,3224,32818,31194,3145,0.9505,18098,0.5515
+window,True,41,290,60,10,0.2069,7,0.0241

@@ -1,0 +1,3 @@
+diff,exact,sample rows
+git diff --histogram,217,300
+difflib,216,300

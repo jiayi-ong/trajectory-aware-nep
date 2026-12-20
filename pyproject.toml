@@ -12,6 +12,10 @@ dependencies = ["numpy", "pandas", "pyarrow", "scipy", "rapidfuzz", "pyyaml", "p
 [project.optional-dependencies]
 hf = ["torch", "transformers"]
 test = ["pytest"]
+# Runs the eda/ and data_engineering/ notebooks top to bottom: `uv run --extra notebooks jupyter-execute --inplace <nb>`.
+notebooks = ["ipykernel", "nbclient"]
+# Error-tolerant parsing of Python, JavaScript and TypeScript (data_engineering notebook 02).
+parsing = ["tree-sitter>=0.23", "tree-sitter-python", "tree-sitter-javascript", "tree-sitter-typescript"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
