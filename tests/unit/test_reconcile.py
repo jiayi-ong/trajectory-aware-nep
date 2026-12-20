@@ -12,7 +12,7 @@ import pytest
 import nep_traj_analysis.reconcile
 from nep_traj_analysis.reconcile.agreement import (cohen_kappa, krippendorff_alpha, pairwise_agreement, vote_counts,
                                                    window_interval)
-from nep_traj_analysis.reconcile.export import DE_LABEL_COLUMNS, de_tables
+from nep_traj_analysis.reconcile.export import DE_LABEL_COLUMNS, de_tables, step_table
 from nep_traj_analysis.reconcile.rules import (CONTESTED, PEOPLE, TOO_FEW, WITH_LLM, ReconcileConfig, human_majority,
                                                reconcile)
 
@@ -77,6 +77,18 @@ def test_the_export_is_what_data_engineering_reads() -> None:
     assert set(DE_LABEL_COLUMNS) <= set(labels.columns) and not labels["is_context"].any()
     assert (labels["run_id"] == "b1").all()
     assert windows.values.tolist() == [["w0", "a", 0.25], ["w1", "a", 0.25], ["w2", "a", 0.25]]
+
+
+def test_the_step_table_shows_every_cut_and_no_dataset_ids() -> None:
+    labels = long_table(VOTES)
+    table = step_table(labels, reconcile(labels, ["cut", "file_identity"], CONFIG))
+    assert table.columns.tolist() == ["item_id", "window", "stratum", "R1", "L1", "L2", "L3", "final_cut", "result",
+                                      "good"]
+    assert table["window"].tolist() == ["W01", "W01", "W02", "W02", "W03"]                # the numbers on the pages
+    assert table.loc[3, ["R1", "L1", "L2", "L3", "final_cut", "result"]].tolist() == \
+        ["yes", "yes", "skipped", "skipped", "", TOO_FEW]
+    assert table.loc[4, "L3"] == ""                                                       # L3 was not asked for H5
+    assert table["good"].tolist() == [True, True, False, False, False]
 
 
 def test_krippendorff_alpha_matches_the_published_example() -> None:

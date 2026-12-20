@@ -1,8 +1,8 @@
 """The config of one label batch, and the folders it uses.
 
-One YAML file holds every choice of a batch: its size, its labellers, who labels how much, and how the labels are
-reconciled. It is loaded with nep_eval.config.load_config, which refuses unknown and missing keys. No field has a
-default.
+One YAML file holds every choice of a batch: its size, its labellers, who labels how much, which answers are collected,
+and how the labels are reconciled. It is loaded with nep_eval.config.load_config, which refuses unknown and missing
+keys. No field has a default.
 """
 import math
 import re
@@ -71,11 +71,25 @@ class AssignConfig:
 
 
 @dataclass(frozen=True)
+class CollectConfig:
+    """Which answers are read.
+
+    Attributes:
+        round: Numbers one collection of answers and its reconciliation, from 1. The outputs are named
+            <batch>_r<round>, so new answers or new settings get a new round and never replace an earlier result.
+        skipped: The people who did not take part. All their steps count as skipped.
+    """
+
+    round: int
+    skipped: list[str]
+
+
+@dataclass(frozen=True)
 class BatchConfig:
     """One label batch.
 
     Attributes:
-        batch: Names the batch's folders, and is its run ID in data engineering; letters, digits, "_" and "-" only.
+        batch: Names the batch's folders; letters, digits, "_" and "-" only.
         description: One line on what the batch is for.
         output_root: The raw folder of the labelling runs; the batch's raw folder goes beside them.
         results_root: The results folder of the runs; the batch's aggregate tables go beside theirs.
@@ -87,10 +101,16 @@ class BatchConfig:
     sample: SampleConfig
     labellers: LabellersConfig
     assign: AssignConfig
+    collect: CollectConfig
     reconcile: ReconcileConfig
     output_root: str
     results_root: str
     clean_streams_dir: str
+
+    @property
+    def round_name(self) -> str:
+        """Names the outputs of one round, and is their run ID in data engineering."""
+        return f"{self.batch}_r{self.collect.round}"
 
     def shares(self, n_steps: int) -> dict[str, float]:
         """Each labeller's share of a batch with n_steps steps."""
@@ -114,25 +134,30 @@ class BatchConfig:
 
 @dataclass(frozen=True)
 class BatchPaths:
-    """The files of one batch. Everything but results_dir is gitignored.
+    """The files of one batch and of one round of it. Everything but the two results folders is gitignored.
 
     Attributes:
-        root: The batch's raw folder.
+        root: The batch's raw folder: what was sent, and what came back.
         sheets_dir: One page per person; send each person theirs.
         key_dir: The items, the assignment and the provenance; keep this folder from the people who label.
         responses_dir: Where the exported files are collected by hand.
+        results_dir: Aggregate tables on the batch, safe to commit.
+        round_dir: The round's raw folder, beside the batch's and the labelling runs'.
         all_labels: Every labeller's labels in one table: the only file that passes from gathering to reconciling.
         reconciled: One row per step after the reconciliation.
-        results_dir: Aggregate tables, safe to commit.
+        round_results_dir: The round's results, safe to commit: the exports it read, its settings, the labels by step
+            number, and aggregate tables.
     """
 
     root: Path
     sheets_dir: Path
     key_dir: Path
     responses_dir: Path
+    results_dir: Path
+    round_dir: Path
     all_labels: Path
     reconciled: Path
-    results_dir: Path
+    round_results_dir: Path
 
 
 def _require(condition: bool, message: str) -> None:
@@ -186,6 +211,11 @@ def load_batch_config(path: Path) -> BatchConfig:
                  f"{config.sample.min_steps}; this needs human_steps of at least "
                  f"{math.ceil(per_person * config.sample.min_steps - 1e-9)}")
 
+    _require(config.collect.round >= 1, f"collect.round: at least 1, got {config.collect.round}")
+    skipped = config.collect.skipped
+    _require(set(skipped) <= set(who.human) and len(set(skipped)) == len(skipped),
+             f"collect.skipped: codes from labellers.human, each once, got {skipped}")
+
     _require(rec.rule in RECONCILE_RULES, f"reconcile.rule: one of {sorted(RECONCILE_RULES)}, got {rec.rule!r}")
     _require(rec.min_human_votes >= 1, f"reconcile.min_human_votes: at least 1, got {rec.min_human_votes}")
     _require(assign.min_labels - len(who.llm) >= rec.min_human_votes,
@@ -197,8 +227,10 @@ def load_batch_config(path: Path) -> BatchConfig:
 
 
 def batch_paths(config: BatchConfig) -> BatchPaths:
-    """The batch's files, below <output_root>/<batch>/, and its results folder."""
-    root = resolve(config.output_root) / config.batch
+    """The files of the batch, in folders named <batch>, and of the round, in folders named <batch>_r<round>."""
+    raw, results = resolve(config.output_root), resolve(config.results_root)
+    root, round_dir = raw / config.batch, raw / config.round_name
     return BatchPaths(root=root, sheets_dir=root / "sheets", key_dir=root / "key", responses_dir=root / "responses",
-                      all_labels=root / "all_labels.csv", reconciled=root / "reconciled.csv",
-                      results_dir=resolve(config.results_root) / config.batch)
+                      results_dir=results / config.batch, round_dir=round_dir,
+                      all_labels=round_dir / "all_labels.csv", reconciled=round_dir / "reconciled.csv",
+                      round_results_dir=results / config.round_name)

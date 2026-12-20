@@ -19,7 +19,7 @@ from nep_traj_analysis.human.sheet import (form_fields, labelling_rules, make_sh
                                            window_view)
 from nep_traj_analysis.prompts import load_prompt
 from nep_traj_analysis.reconcile.agreement import krippendorff_alpha, vote_counts
-from nep_traj_analysis.reconcile.export import de_tables
+from nep_traj_analysis.reconcile.export import de_tables, step_table
 from nep_traj_analysis.reconcile.rules import CONTESTED, PEOPLE, TOO_FEW, WITH_LLM, ReconcileConfig, reconcile
 from nep_traj_analysis.run_files import read_csv, write_csv
 from nep_traj_analysis.windows.answers_v3 import cut_label
@@ -29,7 +29,7 @@ from test_traj_windows_pipeline import CONFIG_V3, answer_v3, make_config
 from traj_helpers import FakeClient
 
 RUN = "test_v3"
-SHARES = {RUN: 1.0, "L1": 1.0, "L2": 1.0, "L3": 1.0}
+SHARES = {RUN: 1.0, "L1": 1.0, "L2": 1.0, "L3": 1.0, "L4": 1.0}
 
 
 def test_a_batch_from_a_run_to_the_labels_for_data_engineering(tmp_path: Path) -> None:
@@ -46,7 +46,7 @@ def test_a_batch_from_a_run_to_the_labels_for_data_engineering(tmp_path: Path) -
     windows = read_csv(raw / "windows.csv")
     items = draw_items(step_frame({RUN: llm}), windows, min_steps=26, seed=5)
     assert len(items) == 26 and items["window_id"].nunique() == 4
-    assignment = assign_items(items, SHARES, 4, "whole_windows", seed=5)
+    assignment = assign_items(items, SHARES, 5, "whole_windows", seed=5)
     own = {code: ids for code, ids in items_by_labeller(assignment).items() if code != RUN}
 
     shown, by_id = read_csv(raw / "steps.csv").astype({"t": int}), windows.set_index("window_id")
@@ -69,7 +69,7 @@ def test_a_batch_from_a_run_to_the_labels_for_data_engineering(tmp_path: Path) -
     assert data["labeller"] == "L1" and [item["item_id"] for item in data["items"]] == own["L1"]
     assert not any(window_id in page for window_id in by_id.index)   # blind: no window IDs on the page
 
-    # L1 and L2 answer, L3 sends nothing. They repeat the LLM's labels, except on the three steps it calls "yes":
+    # L1 and L2 answer, L3 sends nothing, and L4 is listed as not taking part. L1 and L2 repeat the LLM's labels, except on the three steps it calls "yes":
     # a tie that the LLM's vote settles, a step that L2 skips, and a step that people settle against the LLM.
     model = items[["item_id", "window_id", "t"]].merge(llm, on=["window_id", "t"], validate="one_to_one")
     tie, skip, against = model.loc[model["intent_change"] == "yes", "item_id"]
@@ -88,23 +88,28 @@ def test_a_batch_from_a_run_to_the_labels_for_data_engineering(tmp_path: Path) -
         (folder / f"{code}.json").write_text(json.dumps(export), encoding="utf-8")
 
     # Notebook 2: one table of every labeller's labels, through a file.
-    answers, summary = read_responses(folder, sheet_id, own, fields)
-    assert summary[["labelled", "skipped", "not answered"]].values.tolist() == [[26, 0, 0], [25, 1, 0], [0, 0, 26]]
+    answers, summary = read_responses(folder, sheet_id, own, fields, skipped=["L4"])
+    assert summary[["labelled", "skipped", "not answered"]].values.tolist() == [[26, 0, 0], [25, 1, 0], [0, 0, 26],
+                                                                              [0, 26, 0]]
     write_csv(tmp_path / "all_labels.csv",
               all_labels(items, assignment, {RUN: llm}, answers, names, cut_label, spec.sha256))
 
     # Notebook 3 reads only that file.
     labels = read_csv(tmp_path / "all_labels.csv")
-    assert len(labels) == 4 * 26
+    assert len(labels) == 5 * 26
     rule = ReconcileConfig("human_majority", min_human_votes=2, min_agreement=0.66, min_alpha=0.5, target_labels=20)
     steps = reconcile(labels, ["cut", "intent_change", "file_identity", "edit_kind"], rule).set_index("item_id")
     assert steps.loc[tie, ["cut", "outcome"]].tolist() == ["yes", WITH_LLM]
-    assert steps.loc[skip, ["cut", "outcome", "people_skipped"]].tolist() == ["", TOO_FEW, 1]
+    assert steps.loc[skip, ["cut", "outcome", "people_skipped"]].tolist() == ["", TOO_FEW, 2]
     assert steps.loc[against, ["cut", "outcome"]].tolist() == ["no", PEOPLE]
     assert CONTESTED not in set(steps["outcome"])
     assert steps["good"].sum() == 26 - 3 - 1                         # 3 settled as "unclear", 1 with too few votes
     people = labels[(labels["kind"] == "human") & (labels["status"] == "labelled")]
     assert 0.5 < krippendorff_alpha(vote_counts(people, "cut")) < 1   # one disagreement in 25 shared steps
+
+    shown_steps = step_table(labels, steps.reset_index())                # the table that may be committed
+    ids = set(llm["source_key"]) | set(llm["target_key"]) | set(llm["window_id"]) | set(llm["evidence"])
+    assert len(shown_steps) == 26 and not ids & set(shown_steps.astype(str).to_numpy().ravel())
 
     out, out_windows = de_tables(steps.reset_index(), "test")
     assert len(out) == 25 and set(out["window_id"]) == set(out_windows["window_id"])

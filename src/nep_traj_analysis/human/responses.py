@@ -62,8 +62,8 @@ def _status(row: dict, names: list[str]) -> str:
     return LABELLED if answered == len(names) else INCOMPLETE if answered else NOT_ANSWERED
 
 
-def read_responses(folder: Path, sheet_id: str, assigned: dict[str, list[str]],
-                   fields: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
+def read_responses(folder: Path, sheet_id: str, assigned: dict[str, list[str]], fields: list[dict],
+                   skipped: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Reads every exported file. Every assigned step gets a row, also for people who have not sent a file.
 
     Args:
@@ -71,6 +71,7 @@ def read_responses(folder: Path, sheet_id: str, assigned: dict[str, list[str]],
         sheet_id: The batch's sheet_id.
         assigned: Each person's item IDs.
         fields: The form's fields.
+        skipped: The people who did not take part (`collect.skipped`). All their steps count as skipped.
 
     Returns:
         The answers: one row per person and assigned step, with labeller, item_id, status (one of STATUSES), one
@@ -79,7 +80,8 @@ def read_responses(folder: Path, sheet_id: str, assigned: dict[str, list[str]],
 
     Raises:
         FileNotFoundError: If the folder holds no JSON file.
-        ValueError: If a file fails read_export, or two files carry the same code.
+        ValueError: If a file fails read_export, two files carry the same code, or a file comes from someone in
+            `skipped`.
     """
     paths = sorted(folder.glob("*.json"))
     if not paths:
@@ -90,16 +92,20 @@ def read_responses(folder: Path, sheet_id: str, assigned: dict[str, list[str]],
         labeller, rows = read_export(path, sheet_id, assigned, fields)
         if labeller in files:
             raise ValueError(f"labeller {labeller!r} has two files, {files[labeller][0]} and {path.name}; keep one")
+        if labeller in skipped:
+            raise ValueError(f"{path.name} comes from {labeller!r}, who is listed in collect.skipped")
         files[labeller] = path.name, rows
 
     blank = {**dict.fromkeys(names, ""), "skipped": False, FLAG: False}
     answers, summary = [], []
     for labeller, item_ids in assigned.items():
-        name, rows = files.get(labeller, ("no file yet", pd.DataFrame(columns=["item_id"])))
+        absent = labeller in skipped
+        name, rows = files.get(labeller, ("did not take part" if absent else "no file yet",
+                                          pd.DataFrame(columns=["item_id"])))
         given = {row["item_id"]: row for row in rows.to_dict("records")}
         statuses = []
         for item_id in sorted(item_ids):
-            row = {**blank, **given.get(item_id, {})}
+            row = {**blank, "skipped": absent, **given.get(item_id, {})}
             statuses.append(_status(row, names))
             labelled = statuses[-1] == LABELLED
             answers.append({"labeller": labeller, "item_id": item_id, "status": statuses[-1],

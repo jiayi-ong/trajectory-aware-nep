@@ -1,6 +1,6 @@
 # Reviewed label batches: design
 
-Date: 2026-12-14, updated 2026-12-17. Status: approved. How to run it: [`llm-trajectory-analysis/README.md`](../../../llm-trajectory-analysis/README.md).
+Date: 2026-12-14, updated 2026-12-19. Status: approved. How to run it: [`llm-trajectory-analysis/README.md`](../../../llm-trajectory-analysis/README.md).
 
 ## 1. Intent
 
@@ -73,7 +73,11 @@ With shares instead, the size does not matter: the labels per step, averaged ove
 
 The files are collected by hand, one per person. A file is refused if its format, sheet ID, code, fields, items or values do not fit the batch, or if two files carry the same code.
 
-Each assigned step gets a status: `labelled` (every field answered), `skipped`, `incomplete` or `not answered`. Only `labelled` steps count.
+Each assigned step gets a status: `labelled` (every field answered), `skipped`, `incomplete` or `not answered`. Only `labelled` steps count. For a person listed in `collect.skipped`, who did not take part, every step is `skipped`, and a file from them is refused.
+
+**Rounds.** One collection of answers and its reconciliation is a round, named `<batch>_r<round>`. The batch's folders hold what was sent and what came back. The round's folders hold everything made from it, so a later round never replaces an earlier result. `metadata.yaml` records the round's config, and the notebooks refuse to go on with other settings or other answers under the same round.
+
+**Checks on the answers.** Notebook 2 counts, per labeller, the answers that can be wrong without any judgement: `no_text_change` on a step whose text changed, another kind on a step whose text did not, an excluded edit kind whose `intent_change` is not `no`, and `unclear` with high or medium confidence. The last two use the prompt's own rule checks. The counts change no label and leave nobody out.
 
 **`all_labels.csv` is the only link between gathering and reconciling.** It has one row per labeller and assigned step: the step's keys, stratum and inclusion probability, the labeller and its kind (`llm` or `human`), the status, the fields, `cut`, and the LLM's evidence. `cut` is derived by the prompt's own function for people and LLM alike. Any other way of gathering labels only has to write the same columns.
 
@@ -102,18 +106,24 @@ The package imports nothing from `human/`; a test checks this.
 | Batch accepted at 0.5 | 9 % | 62 % | 99 % |
 | Batch accepted at 0.667 | 0 % | 2 % | 41 % |
 
+Alpha is also shown with each person left out. That is a side check, read after the result, and it never decides acceptance.
+
 The simulation takes the pilot's labels as the truth, assumes that people make mistakes independently and skip 5 % of their steps, and takes the LLM as right on 90 %. It was run once to choose the settings, and its code is not in the repository. People who share a misreading of the rules would make the real figures worse. The threshold is fixed before anyone labels.
 
 **Expected yield** of `v3_b1`, from the same simulation: 120 to 124 good labels if all five people reply, 115 to 118 if four do, and about 80 if three do.
 
 **`v3_light`** gives about 50 good labels if all five reply and about 35 if four do. It is accepted in 19 %, 67 % and 98 % of cases if people are right on 80 %, 85 % and 90 %. Its alpha is less certain, because it rests on 60 steps: at 85 %, 90 % of the simulated values lie between 0.39 and 0.68, against 0.44 to 0.60 for `v3_b1`.
 
-## 7. The export for data engineering (`reconcile/export.py`)
+**Round 1 of `v3_light`** had four people and gave 36 good labels, with alpha 0.365, so it was rejected: [`findings/v3_light_r1.md`](../../../llm-trajectory-analysis/findings/v3_light_r1.md).
 
-An accepted batch writes `labels.csv` and `windows.csv` in the format of a labelling run, with the batch name as `run_id`. Data engineering uses it by naming it in `LABEL_RUNS`, with no code change.
+## 7. The exports (`reconcile/export.py`)
+
+An accepted batch writes `labels.csv` and `windows.csv` in the format of a labelling run, with the round's name as `run_id`. Data engineering uses it by naming it in `LABEL_RUNS`, with no code change.
 - Settled steps carry their label.
 - Contested steps carry `unclear`. Data engineering leaves them out of training, but counts them in the bounds on the cut rate. Dropping them would hide that hard steps exist.
 - Steps with too few votes are left out.
+
+**For the repository,** accepted or not: `step_labels.csv` has every labeller's `cut`, the final one and how it was settled, with the step and window numbers of the pages. People's exports are kept beside it. Neither holds dataset IDs, evidence or code. The research owner decided on 2026-12-19 to commit both, because the repository is public but people's answers cannot be made again.
 
 ## 8. Approaches considered
 
@@ -128,4 +138,5 @@ An accepted batch writes `labels.csv` and `windows.csv` in the format of a label
 - **LLM against people is measured on the easier steps:** only steps that people settle on their own have a label to compare with.
 - **Independent fields:** each field is settled on its own, so a combination of final labels may be one that nobody gave. `cut` is the field to use.
 - **The draw ignores window length:** because k depends on the windows' lengths, long windows are very slightly more likely to be in the batch than `inclusion_prob` says.
+- **No exclusion between batches:** the draw cannot leave out the windows of an earlier batch. A batch on new windows needs this first.
 - **Reused windows:** windows that people label here should not later test a new prompt (`sampling.exclude_runs`).
