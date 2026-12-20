@@ -1,0 +1,60 @@
+notebook: 12_report_metrics_on_decode
+seed: 20261211
+n_developers: 45
+n_replicates: 2000
+scenario_file: scenarios.yaml
+scenarios: []
+policies: []
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params:
+  stable_f1:
+    k: 4
+bootstrap_replicates: 2000
+confidence: 0.95
+extra:
+  export: de-v2.0-dedb4b9b020f
+  splits:
+  - train
+  - validation
+  reference_split: validation
+  follow_up: 4
+  max_chars: 3500
+  levels:
+  - 0.975
+  - 0.985
+  - 0.99
+  - 0.995
+  target_false_alarm: 0.025
+  power: 0.8
+  seeds_per_arm: 3
+  skill:
+  - 2.0
+  - 8.0
+  wrong_blocks: 0.9
+  arm_sd:
+  - 0.0
+  - 0.05
+  - 0.1
+  anchor_caps:
+  - null
+  - 480

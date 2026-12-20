@@ -3,6 +3,9 @@
 import pandas as pd
 
 from nep_eval.diffs import split_lines
+from nep_eval.metrics.base import (
+    NO_VALID_PREDICTION, OK, UNAVAILABLE, MetricInput, Params, evidence_row,
+)
 from nep_eval.metrics.common import PooledValue, ratio, require_non_null, valid_rows
 
 
@@ -41,3 +44,15 @@ def pooled_jaccard(examples: pd.DataFrame) -> dict[str, PooledValue]:
             "no valid examples",
         )
     }
+
+
+def jaccard_evidence(item: MetricInput, params: Params) -> list[dict]:
+    """Evidence for M2: J_i against the immediate target, for valid predictions."""
+    if not item.is_valid:
+        return [evidence_row(UNAVAILABLE, NO_VALID_PREDICTION, is_valid=False, jaccard=None)]
+    return [evidence_row(OK, is_valid=True, jaccard=line_jaccard(item.predicted, item.futures[0]))]
+
+
+def pool_jaccard(table: pd.DataFrame, params: Params) -> dict[str, PooledValue]:
+    """Pools M2 with pooled_jaccard (macro mean)."""
+    return pooled_jaccard(table)

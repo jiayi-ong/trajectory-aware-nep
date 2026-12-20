@@ -1,0 +1,38 @@
+notebook: 03_P3_sensitivity
+seed: 20261211
+n_developers: 60
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+policies:
+- next_oracle
+- no_change
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 500
+confidence: 0.95
+extra:
+  levels: 6
+  margin: 0.02
+  margin_lines: 0.1
