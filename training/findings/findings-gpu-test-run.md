@@ -232,7 +232,7 @@ These folders are on the computer that ran the test, and git ignores them.
 | Folder | Content |
 |---|---|
 | `data/gcp-pull/` | Decisions, step metrics, validation records, environments, adapters and logs of the test run. Commit `51cc292` (a local test branch), table `42595589…` |
-| `data/training/<family>/examples/` | The real example tables: `0ea10960…` (DeepSeek), `86a88342…` (Qwen) |
+| `data/training/<family>/examples-all-anchors/` | The example tables of sections 7 and 8: `0ea10960…` (DeepSeek), `86a88342…` (Qwen) |
 | `data/training/logs/` | The executed `00` and `01` notebooks |
 
 The step metrics of the attempt with a microbatch of 4 were overwritten by the next attempt. Its peak memory is in the log.

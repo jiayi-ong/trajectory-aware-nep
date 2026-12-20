@@ -2,6 +2,8 @@
 
 Date: 2026-12-18. Branch: `feat/fine-tuning`.
 
+**Amended** by [`training/decisions/2026-12-19-twenty-hour-design.md`](../../../training/decisions/2026-12-19-twenty-hour-design.md): the training anchors, the learning-rate search, the hours, the scoring settings and the interaction test. Where the two differ, the decision record holds.
+
 Labels used below:
 - **[Decided]**: settled in the design conversation.
 - **[Proposed]**: a concrete choice made while writing this design, open to correction.

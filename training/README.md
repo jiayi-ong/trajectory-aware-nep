@@ -1,8 +1,12 @@
 # Training
 
-This folder trains the two arms of the training-target experiment and scores the trained models. Arm A learns the next state `y_1`; arm B learns the durable next state. Each model family is trained and scored on its own GPU type, and results are compared within a family only.
+This folder trains the two arms of the training-target experiment and scores the trained models. Section 1 explains the experiment. Sections 2 to 6 explain how to run it.
 
-The design is in [`docs/superpowers/specs/2026-12-18-sft-training-target-design.md`](../docs/superpowers/specs/2026-12-18-sft-training-target-design.md). Code and notebooks cite it as "spec N". The reusable logic is in `src/nep_train/`. The notebooks only call it, one step per cell, so each step can be read and checked.
+Two documents hold the reasons and the details:
+- the [training design](../docs/superpowers/specs/2026-12-18-sft-training-target-design.md), which code and notebooks cite as "spec N";
+- the [20-hour decision record](decisions/2026-12-19-twenty-hour-design.md), which amends it. Where the two differ, the decision record holds.
+
+The reusable logic is in `src/nep_train/`. The notebooks only call it, one step per cell, so each step can be read and checked.
 
 Folder layout:
 
@@ -10,35 +14,109 @@ Folder layout:
 training/
   configs/     qwen.yaml, deepseek.yaml           one config per model family
                inference_qwen.yaml, ...           each family's scoring inference config (prompt and token budgets)
-               scoring.yaml                       the four deferred scoring settings, plus the time budget
+               scoring.yaml                       the main metrics, the test anchors and the scoring hours
                scoring_metrics.yaml               the metrics every model is scored with
   notebooks/   00_prepare_data.ipynb              CPU: the example table of one family
                01_label_check.ipynb               CPU: the label check and its stop rule
                02_train.ipynb                     GPU: smoke test, search, budget E, the six main runs
                03_score.ipynb                     GPU: inference and scoring of the base model and the main runs
-  decisions/   <family>/                          committed copies of each family's decision files
+               04_compare_arms.ipynb              CPU: the interaction, its interval and its control
+  decisions/   2026-12-19-twenty-hour-design.md   the design decisions that amend the spec
+               <family>/                          committed copies of each family's decision files
   findings/    findings-gpu-test-run.md           raw measurements of the GCP setup and the GPU test run
 ```
 
-## 1. Run order
+## 1. The experiment
+
+### The question
+
+Does training on labels that look at later states change how a next-edit model scores on trajectory metrics, compared with how it scores on end-state metrics?
+
+Two things are crossed: the training target (arm A or B) and the metric family (end-state or trajectory). The result of interest is the **interaction**: does the choice of target move one metric family more than the other? One arm alone says nothing about this.
+
+### The two arms
+
+An anchor is one point in a developer's editing history. `x` is the file at that point, and `y_1`, `y_2` are the next two recorded states. The model reads `x` with up to three earlier edits, and writes one complete next file.
+
+| Arm | What the model learns to write |
+|---|---|
+| **A, end-state** | `y_1`, the next state. |
+| **B, durable next state** | `x` with only those edits of `y_1` that are still fully in place at `y_2`. An edit that is revised counts as lost, just like one that is undone. |
+| Reference | The untrained base model. It is only scored. |
+
+The arms differ **only in the label**. Within a family they share the anchors, data order, prompt, starting weights, training budget, GPU and search rules.
+
+Both arms use only anchors where at least one edit of `y_1` is still in place at `y_2`. Without this rule, arm B's label is the unchanged file for about 52% of the examples, and arm B would mostly learn to make no edit.
+
+### Models and data
+
+| | DeepSeek | Qwen |
+|---|---|---|
+| Base model | `deepseek-coder-1.3b-base` | `Qwen2.5-Coder-1.5B` |
+| Trained and scored on | T4 on GCP, fp16 | L4 on Colab, bf16 |
+| Training anchors, per arm | 4,891 | 6,076 |
+| Arm B's label differs from `y_1` | 67.8% | 68.7% |
+| Validation anchors | 250 | 250 |
+| Test anchors | 865, from 43 developers | 1,437, from 47 developers |
+
+- **Source:** the export `de-v2.0-dedb4b9b020f`. Training, validation and test developers are different people.
+- **Length limits:** the prompt has at most 4,096 tokens and the target at most 1,024. So the results cover small files only.
+- **Test anchors** must be observed for 4 steps. They are not filtered by whether an edit lasts.
+- Families are never compared with each other, because model, GPU and precision differ together.
+
+### Training
+
+| Setting | Value |
+|---|---|
+| Method | LoRA, rank 16, alpha 32, no dropout, on all linear layers |
+| Loss | Mean negative log-likelihood (NLL) per target token. The prompt is not trained |
+| Optimizer step | 16 examples, one at a time (`microbatch: 1`) |
+| Learning rate | Constant after 10 warm-up steps |
+| Rate search, per arm | 3e-5 and 1e-4 on 1,008 examples (63 steps); 3e-4 only if 1e-4 wins. The lowest validation NLL on changed tokens wins |
+| Main runs | 2 arms × 3 seeds per family. The seed-0 run continues the winning trial |
+| Examples per run, E | The same for all six runs of a family. Computed from the measured speed, at most 2 passes |
+
+### Time
+
+Each family has 20 hours of real time: 13 for training (including 1.5 of margin), 6 for scoring and 1 spare. Runs go in pairs, both arms of a seed together. If time runs out, only complete pairs are scored.
+
+### What is measured, and what may be claimed
+
+- **End-state metric, `F`:** edit F1 against `y_1`.
+- **Trajectory metric, `S`:** stable F1 at k = 4. It counts only the edits of `y_1` that stay in place through `y_4`.
+- **Main quantity:** `I = (S_B − S_A) − (F_B − F_A)`, averaged over the three seeds.
+- **The claim,** for each family, needs both: the 97.5% interval of `I` excludes 0 (a bootstrap over developers), and `I` has the same sign in all three seeds.
+- **A control:** arm B is taught to edit less, and editing less can produce a positive `I` by itself. So `I` is computed again after randomly removing edits from the arm that makes more. If the effect disappears, the finding is only that arm B edits less.
+
+Everything above was fixed before any model was scored. The calculation is in `04_compare_arms`.
+
+### Main limits
+
+- Training is short. The result holds for this budget.
+- Few test developers have 4 observed steps, so intervals are wide. The smallest effect that can be found is about 0.01 to 0.02 in F1.
+- Arm B's label can be a file that the developer never had.
+- The export uses pilot labels, and the rule for "still in place" (`retention_v1`) has not been checked by hand on this data.
+
+## 2. Run order
 
 Do these steps in order, for each family. Every notebook reads `NEP_STORAGE_ROOT` (the storage root) and `NEP_FAMILY` (`qwen` or `deepseek`) in its first cell.
 
 1. **`00_prepare_data`** (CPU). Builds the family's example table from the data-engineering export. It never reads the test split.
 2. **`01_label_check`** (CPU). Reports how often arm B's label differs from `y_1` and how often it is the unchanged file.
-3. **The stop rule** (spec 5.12). If `01` reports that the rule is violated, stop: revisit the data before any GPU time is spent.
-4. **The GPU test run** (spec 8), once, for the DeepSeek family. About 2 hours on the GCP T4, with very small runs, to find bugs before the real budget is spent. Its outputs are discarded. Section 5 has its results.
+3. **The stop rule** (spec 5.12). If `01` reports that the rule is violated, stop: revisit the data before any GPU time is spent. The unchanged-file share is 0 by construction, so the number to read is the share of labels that differ from `y_1`.
+4. **The GPU test run** (spec 8), once, for the DeepSeek family. About 2 hours on the GCP T4, with very small runs, to find bugs before the real budget is spent. Its outputs are discarded. Section 6 has its results.
 5. **`02_train`** (GPU). Runs, in order: the smoke test, the learning-rate search, the search decision, the budget E, then the six main runs (seed 0, 1, 2; both arms of a seed together). It writes `<family>/runs_complete.json` at the end.
-6. **Only if the GPU budget runs out during the main runs** (spec 5.9). Set `TRAINING_STOPPED = True` in the settings cell of `02` and run it again. On GCP, stop the machine (`gcp.sh stop <gpu>`), then run `gcp.sh run <gpu> train <family> --stopped` instead: the job then runs `02` with `TRAINING_STOPPED = True`. `02` then trains nothing more and writes `runs_complete.json` with the finished main runs (`runs`), the unfinished ones (`unfinished`) and `budget_exhausted: true`. `03` then scores the complete pairs only: the incomplete pair is left out, never half used. On GCP, a later `run` without `--stopped` does not undo this, because `runs_complete.json` stays (see `training/gcp/README.md`, section 2).
+6. **Only if the training hours run out during the main runs** (spec 5.9). Set `TRAINING_STOPPED = True` in the settings cell of `02` and run it again. On GCP, use `gcp.sh run <gpu> train <family> --stopped` instead, with a stop or a reboot of the machine as section 2 of `training/gcp/README.md` explains: the job then runs `02` with `TRAINING_STOPPED = True`. `02` then trains nothing more and writes `runs_complete.json` with the finished main runs (`runs`), the unfinished ones (`unfinished`) and `budget_exhausted: true`. `03` then scores the complete pairs only: the incomplete pair is left out, never half used. On GCP, a later `run` without `--stopped` does not undo this, because `runs_complete.json` stays (see `training/gcp/README.md`, section 2).
 7. **Commit the decisions.** Copy `<family>/decisions/` from the storage root to `training/decisions/<family>/` and commit it: `smoke.json`, `search_A.json`, `search_B.json` and `budget.json`.
-8. **Set and commit `training/configs/scoring.yaml`.** The four deferred settings (`primary_trajectory_metric`, `primary_end_state_metric`, `min_follow_up`, `subset_rule`) are `null` until the team decides them. `03` refuses to start while any is unset or the file is not committed. The trajectory metric may not be a conditional metric (durability, survival, rollback, line burden, lead), and `min_follow_up` must be 1, 2, 4 or 8.
-9. **`03_score`** (GPU). It starts only once `runs_complete.json` exists, for the current example table. It times the base model, checks that scoring fits `hours_budget`, then scores every model not yet scored. It writes `<family>/scoring_complete.json` at the end.
+8. **Check `training/configs/scoring.yaml`.** It holds the main metrics, the test anchors' follow-up and the scoring hours. `03` refuses to start while one of its first four settings is unset or the file is not committed. Do not change it once scoring has started: every model would have to be scored again. The trajectory metric may not be a conditional metric (durability, survival, rollback, line burden, lead), and `min_follow_up` must be 1, 2, 4 or 8.
+9. **`03_score`** (GPU). It starts only once `runs_complete.json` exists, for the current example table. It times the base model. If scoring every test anchor does not fit `hours_budget`, it draws one subset for all models. Then it scores every model not yet scored. On GCP, queue it during the last main run, so that the machine keeps its GPU (`training/gcp/README.md`, section 2). It writes `<family>/scoring_complete.json` at the end.
+10. **`04_compare_arms`** (CPU, locally). Reads the pulled scoring results and computes the main quantity `I`, its interval, the claim rule, the smallest detectable effect, and the control for editing less.
 
 **One commit for all of `02`.** The code commit is part of every run's identity. A seed-0 main run refuses to continue a search trial made on another commit, and any run refuses to resume, or to count as finished, on another commit. On Colab, a branch name resolves again on every new machine, so a push to the branch between sessions would make every unfinished run raise `RunIdentityError`. Therefore set `BRANCH` in the settings cell of `02` to the full 40-character commit SHA before the first session, and keep it for all of `02`; on Colab, `02` refuses anything else. Use one fixed SHA for all of `03` as well, so every model is scored by the same code. In `00` and `01` a SHA is the safe choice too.
 
 **One set of example settings.** `00` records the prompt and token budgets the table was built with (`example_settings` in `provenance.json`). `02` and `03` refuse to run when the family's scoring inference config gives other values. Changing them means building the table again with `00`.
 
-## 2. Resuming
+## 3. Resuming
 
 Every training and scoring step skips the work that is already finished. After a disconnect, a restart or a crash, **run the whole notebook again from the top**:
 
@@ -51,7 +129,7 @@ The inference notebook keeps a soft lock on each run (`LOCK`, `lock_timeout_min`
 
 `02` refuses a `smoke.json` or `budget.json` made on another example table, for example by the GPU test run on the pilot export. Delete such files, with the runs made on that table, before training on the new table.
 
-## 3. Where files live
+## 4. Where files live
 
 Code, configs and decision files are in git. Everything that holds code text from the dataset or from a model stays under the storage root and never enters git.
 
@@ -69,21 +147,22 @@ Code, configs and decision files are in git. Everything that holds code text fro
 
 Run IDs are `<family>-<arm>-s0-lr<rate>` for search trials and `<family>-<arm>-s<seed>` for main runs. In scoring, each model's inference run is `<family>-base` or `<family>-<arm>-s<seed>`; `<family>-timing` is the timing run, which is never scored. `scoring/logs/` holds every executed evaluation notebook, also the failed ones.
 
-## 4. Colab and GCP
+## 5. Colab and GCP
 
 The same notebooks run on both; only the settings differ.
 
-- **Colab.** Open the notebook, set `BRANCH` to the commit SHA to run (section 1), keep the default storage root (a Drive folder) or set `NEP_STORAGE_ROOT`, and run all cells. The setup cell mounts Drive, clones the repository at `BRANCH` and installs the package.
+- **Colab.** Open the notebook, set `BRANCH` to the commit SHA to run (section 2), keep the default storage root (a Drive folder) or set `NEP_STORAGE_ROOT`, and run all cells. The setup cell mounts Drive, clones the repository at `BRANCH` and installs the package.
 - **GCP.** The notebooks run headless on a GCP machine, through `python -m nep_train.run_notebook <notebook> <executed copy>`, which saves each executed copy. The machine re-runs the notebook until its completion file exists. See [`training/gcp/README.md`](gcp/README.md) for the scripts, the commands, the commit rule and the GCP side of the GPU test run checklist. The platform recorded in each run's `environment.json` comes from `NEP_PLATFORM`.
 
 The L4 family (Qwen) trains on Colab and the T4 family (DeepSeek) on GCP (spec 3). A family is scored on its own GPU type and on one platform.
 
-## 5. GPU test run checklist
+## 6. GPU test run checklist
 
-These points must be settled before any real budget is spent: the DeepSeek points by the GPU test run (spec 8, step 4 of section 1), the Qwen points at the start of its training on the Colab L4.
+These points must be settled before any real budget is spent: the DeepSeek points by the GPU test run (spec 8, step 4 of section 2), the Qwen points at the start of its training on the Colab L4.
 
 - [ ] **Merging the adapter for scoring (spec 9), Qwen.** Scoring merges each adapter into the bf16 base weights (`merge_and_unload` in `nep_eval`), which rounds the merged weights to bf16. On one finished Qwen search trial, compute the validation NLL twice: with the adapter merged into the bf16 weights, as scoring does, and with the adapter unmerged, as training measured it. If the two differ materially, scoring must load the adapter unmerged. Spec 9 allows merging only if it is harmless.
-- [ ] **The worst-case smoke test, Qwen on the L4.** Run the smoke test on the family's GPU. Its training probe is the worst microbatch (the longest row padded with copies of the shortest prompt), and its validation probe is each arm's full validation set. Set `microbatch` in the family config from these measurements.
+- [ ] **The worst-case smoke test, Qwen on the L4.** Run the smoke test on the family's GPU. Its training probe is the worst microbatch (the longest row padded with copies of the shortest prompt), and its validation probe is each arm's full validation set. A microbatch of 1 has no companions, so the probe is one sequence at a time.
 - [x] **The worst-case smoke test, DeepSeek on the T4** (2026-12-20). The limit is 90% of the GPU, 14.1 GB. A microbatch of 2 peaks at 10.9 GB. A microbatch of 4 peaks at 14.5 GB and is refused. Training took 1.70 s per example over the test runs, and validation 0.47 s. All measurements are in [`findings/findings-gpu-test-run.md`](findings/findings-gpu-test-run.md).
+- [ ] **A microbatch of 1, DeepSeek on the T4.** It needs less memory than 2, but its speed was not measured in the test run. The smoke test of `02_train` measures it, and E follows from it.
 - [x] **The DeepSeek tokenizer** (2026-12-19). Deletions in the middle, at the top and at the end of a file, and after non-ASCII text, all mark exactly the right token. It must load as a fast tokenizer, and its character offsets must place the deletion marker correctly: `changed_spans` marks a deletion with a one-character span at the first label character after the deleted lines. Run `changed_spans`, then `encode_example`, on one example whose label deletes lines, and check that `changed_mask` marks the token that holds that character.
 - [ ] **The fp16 gradient scaler, over a long run.** The test run was too short to show it (6 steps per run). Check it in the first real search trial. In the DeepSeek (fp16) run's `metrics.jsonl`, check that `loss_scale` settles instead of falling step after step, and that `skipped` is true only on rare steps. Many skipped steps stop the run at `max_skipped_steps`.

@@ -60,3 +60,14 @@ def test_load_family_rejects_bad_revision(tmp_path: Path) -> None:
     path.write_text(bad, encoding="utf-8")
     with pytest.raises(AssertionError):
         load_family(path)
+
+
+@pytest.mark.parametrize("name", ["effective_batch", "validation_interval_examples"])
+def test_load_family_rejects_a_trial_with_a_partial_step_or_interval(tmp_path: Path, name: str) -> None:
+    lines = (REPO / "training/configs/qwen.yaml").read_text(encoding="utf-8").splitlines()
+    changed = [f"{name}: 1000" if line.startswith(f"{name}:") else line for line in lines]
+    assert changed != lines
+    path = tmp_path / "bad.yaml"
+    path.write_text("\n".join(changed), encoding="utf-8")
+    with pytest.raises(AssertionError, match=f"not a multiple of {name}"):
+        load_family(path)

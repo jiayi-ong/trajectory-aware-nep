@@ -20,7 +20,7 @@ microbatch: 1                    # one sequence at a time: no padding, and the l
 
 validation_anchors: 250
 validation_seed: 0
-validation_interval_examples: 1000
+validation_interval_examples: 1008
 
 checkpoint_interval_min: 20.0
 max_skipped_steps: 50
@@ -43,7 +43,7 @@ optimizer:
 search:
   lr_grid: [3.0e-5, 1.0e-4]
   lr_extra: 3.0e-4
-  examples: 1000
+  examples: 1008                 # 63 optimizer steps
   tie_decimals: 4
 
 budget:

@@ -7,7 +7,7 @@ This folder runs the training notebooks on one GCP GPU machine. The design is in
 | `gcp.env` | your computer, sourced by `gcp.sh` | The settings. `startup.sh` carries the same values inline, and a test keeps them equal. An environment variable of the same name overrides a setting, except the paths on the machine (`VM_*`), which nothing overrides. |
 | `gcp.sh` | your computer (Git Bash) | One command per step. It prints every `gcloud` command first. `GCP_DRY_RUN=1` only prints the commands that change something. |
 | `startup.sh` | the machine, at every boot | Installs the code and environment, then starts, resumes or skips the job. |
-| `run_job.sh` | the machine, inside `tmux` | Runs the notebook again and again until its completion file exists, then shuts the machine down. |
+| `run_job.sh` | the machine, inside `tmux` | Runs the notebook again and again until its completion file exists, then shuts the machine down, or reboots it if another job is queued. |
 
 No project ID, billing account or email is written in any file. `gcp.sh` reads them from the active `gcloud` configuration.
 
@@ -41,14 +41,22 @@ Machines are `nep-t4` and `nep-l4`. Below, `<gpu>` is `t4` or `l4`, and `<family
 5. `gcp.sh status <gpu>` as often as you like. It shows the machine state, `job_status.json`, the last lines of the job log, `nvidia-smi`, and the number of finished runs.
 6. When the machine has shut down itself, `gcp.sh pull <gpu> data/gcp-pull`. `pull` starts the machine if it is stopped, and refuses a folder that git does not ignore. It leaves out `checkpoint-*` folders unless you add `--with-checkpoints`.
 7. Copy `data/gcp-pull/<family>/decisions/` to `training/decisions/<family>/` and commit it. Do this only after the train job has ended (see section 4).
-8. Set and commit `training/configs/scoring.yaml` (see `training/README.md`, section 1).
-9. `gcp.sh push-code <gpu>`, so the machine has the committed `scoring.yaml`: `03_score` refuses to start until its settings are set and committed. This push is allowed because the train job has ended (section 4). Then `gcp.sh run <gpu> score <family>`, then `status`, then `pull` again.
+8. Check that `training/configs/scoring.yaml` is set and committed (see `training/README.md`, section 2).
+9. Only if `scoring.yaml` changed since step 2: `gcp.sh push-code <gpu>`. `03_score` refuses to start until its settings are set and committed. This push is allowed because the train job has ended (section 4). Then `gcp.sh run <gpu> score <family>`, then `status`, then `pull` again.
 10. `gcp.sh delete <gpu>`. Pull first: the disk and its results are gone after this.
+
+**Score right after training, without giving the GPU back.** A machine that shuts down releases its GPU, and the zone may have none left at the next start. To avoid that:
+
+- Commit `scoring.yaml` before step 2, so that steps 8 and 9 need no new `push-code`.
+- During the **last main run**, queue the next job: `gcp.sh run <gpu> score <family>`. When training completes, the machine reboots, which keeps the GPU, and scoring starts.
+- Do not queue it earlier. If the machine crashes while a job is queued, the next boot starts the queued job instead of resuming the training.
 
 If the GPU budget is used up before all main runs finish (spec 5.9):
 
 1. `gcp.sh stop <gpu>`, if the machine is running. A `run` does not stop a live job: without this, the train job keeps training and billing.
 2. `gcp.sh run <gpu> train <family> --stopped`. The job then runs `02_train` with `TRAINING_STOPPED = True`. It trains nothing more and writes `runs_complete.json` with the finished and the unfinished main runs. `--stopped` is for `train` jobs only.
+
+`stop` releases the GPU. To keep it, leave the machine running, skip step 1, give the `run` of step 2, then reboot over ssh: `gcloud compute ssh nep-<gpu> --tunnel-through-iap --command "sudo reboot"`. The next boot starts the new job.
 
 A later `run` without `--stopped` does not undo this: `runs_complete.json` stays, so the train job counts as complete. To train again, delete `/opt/nep/storage/<family>/runs_complete.json` on the machine with `sudo`, over ssh (`gcloud compute ssh nep-<gpu> --tunnel-through-iap`), then `run` without `--stopped`.
 
@@ -60,11 +68,11 @@ A stop of the machine interrupts the job; it is not a failure. `gcp.sh stop`, ho
 |---|---|
 | Host maintenance or a crash | Google restarts the machine. The boot script resumes the job. |
 | The run-time limit (36 hours) | The machine stops. `gcp.sh start <gpu>` resumes the job. |
-| The job finishes | The machine shuts down. |
+| The job finishes | The machine shuts down. If another job is queued, it reboots instead and starts that job. |
 | A notebook fails | The machine shuts down and the failure is in `logs/job_status.json`. Fix it, `push-code`, then `run` again. Restarts do not retry it. Read section 4 before pushing the fix. After a failure that was not in the code (for example a network error while downloading the model), just `run` again, without `push-code`. |
 | `stop`, then `start` | The job resumes by itself, as after a crash. |
 | A boot with no job to do (a new machine, or a start only for `pull`) | The machine schedules a shutdown in 60 minutes, and stays reachable for `pull` until then. `push-data` and `pull` on such a machine must finish within those 60 minutes. If the machine shuts down first, run the command again, or `start` the machine again: each new boot gives another 60 minutes. |
-| `gcp.sh run` while a job is still running | The running job keeps running, and the boot script changes nothing; the boot log says so, and `run` prints a note. When that job ends, the machine shuts down. The new job starts at the next start of the machine. |
+| `gcp.sh run` while a job is still running | The running job keeps running, and the boot script changes nothing; the boot log says so, and `run` prints a note. The new job is now queued: when the running job completes, the machine reboots and starts it. If the running job fails, the machine shuts down, and the queued job starts at the next start. |
 | A notebook ends without its completion file, again and again | `run_job.sh` stops after `NEP_MAX_EXECUTIONS`, writes `failed` with reason `no_progress`, and shuts down. |
 | `job_status.json` cannot be read, or has an empty `job_id` | The machine idles and schedules a shutdown. To recover, delete `/opt/nep/storage/logs/job_status.json` with `sudo`, over ssh, then `gcp.sh run` again. |
 
@@ -83,7 +91,7 @@ The code commit is part of every run's identity (spec 7). If you push a new comm
 - On-demand prices, as in spec 3: a T4 costs $0.35 per hour plus about $0.19 to $0.38 per hour for the host; an L4 machine costs about $0.71 per hour.
 - The 100 GB disk is billed while the machine is stopped, about $0.35 per day. `delete` ends it.
 - The NAT gateway costs at most $0.12 per day while it exists, plus $0.045 per GB downloaded: about $0.50 for the first install and model download of a new machine. `delete` ends it.
-- Every job exit (finished, failed, no progress) shuts the machine down.
+- Every job exit (finished, failed, no progress) shuts the machine down, except a finished job with another job queued.
 - A boot with nothing to do schedules a shutdown in 60 minutes.
 - `--max-run-duration=36h` stops the machine, counted from its latest start.
 - `create` refuses a second running machine.
@@ -91,7 +99,7 @@ The code commit is part of every run's identity (spec 7). If you push a new comm
 
 ## 6. GPU test run checklist
 
-Run once, on the pilot export, with very small runs of the DeepSeek family and the outputs discarded (spec 8, about 2 hours). It must find the bugs before any real budget is spent. The training side has its own checklist: [`training/README.md`, section 5](../README.md#5-gpu-test-run-checklist). A ticked item was seen on the T4 machine on 2026-12-20.
+Run once, on the pilot export, with very small runs of the DeepSeek family and the outputs discarded (spec 8, about 2 hours). It must find the bugs before any real budget is spent. The training side has its own checklist: [`training/README.md`, section 6](../README.md#6-gpu-test-run-checklist). A ticked item was seen on the T4 machine on 2026-12-20.
 
 **The cycle**
 - [x] `create`, `push-code`, `push-data`, `run`, `status` and `pull` on a T4.

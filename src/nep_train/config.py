@@ -80,10 +80,16 @@ def load_family(path: Path) -> FamilyConfig:
         The family config.
 
     Raises:
-        AssertionError: If `revision` or `tokenizer_revision` is not 40 lowercase hex characters.
+        AssertionError: If `revision` or `tokenizer_revision` is not 40 lowercase hex characters,
+            or if a search trial is not a whole number of optimizer steps and validation intervals.
+            Training asserts both too, but only after the smoke test has used GPU time.
     """
     cfg = load_config(path, FamilyConfig)
     for name in ("revision", "tokenizer_revision"):
         value = getattr(cfg, name)
         assert _HEX40.fullmatch(value), f"{name} must be a 40-character hex commit hash, got {value!r}"
+    for name, unit in (("effective_batch", cfg.effective_batch),
+                       ("validation_interval_examples", cfg.validation_interval_examples)):
+        assert cfg.search.examples % unit == 0, (
+            f"search.examples ({cfg.search.examples}) is not a multiple of {name} ({unit})")
     return cfg
