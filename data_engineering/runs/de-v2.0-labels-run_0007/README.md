@@ -80,16 +80,17 @@ So everything in section 2 limits **results by cut, segment or type**. It does n
 ## 5. Open before training
 
 These gates come from the training design (`docs/superpowers/specs/2026-12-18-sft-training-target-design.md` on branch
-`feat/fine-tuning`). No re-run of data engineering settles them.
+`feat/fine-tuning`).
 
 1. **Its stop rule fails on this export** (§5.12). Arm B learns only the edits that survive the next step. Its target is
    the unchanged file on 52 % of training examples, and the rule stops at 25 %.
-   - The design sends this back to data engineering. The answer from this side is that no re-run fixes it.
    - Better labels would not help, because the texts stay the same.
-   - A coarser clock would help slowly and at a high price. Notebook 04 has a rough proxy: the share of steps whose every
-     block is changed again by the next step. It falls from 45 % on the present clock to 25 % only when a step must
-     change at least 16 lines, and that keeps 29 % of the anchors. The clock was not adopted (DR-04b).
-   - The practical choice is arm B's rule or the limit.
+   - A coarser clock might, at a high price. Notebook 04 has a rough proxy: the share of steps whose every block is
+     changed again by the next step. It falls from 45 % on the present clock to 25 % when a step must change at least 16
+     lines, and that keeps 29 % of the anchors.
+   - This run keeps the present clock (DR-04b). Data engineering may revisit that choice. A new clock would be a new
+     construction version, with its own run.
+   - The training side can also settle it, by changing arm B's rule or the limit.
 2. **The retention rule (`retention_v1`) awaits its hand-check on DECODE** (§3).
 3. **The design still says that training waits for production labels** (§3).
 

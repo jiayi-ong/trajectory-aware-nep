@@ -178,5 +178,5 @@ tree-sitter (`src/nep_data/locations.py`).
   split. Never choose a technique by its model scores on the test split.
 - **Documenting rules.** Every normalisation, filtering or weighting rule is recorded in `protocol.md` and versioned
   (`construction_version`), because it changes the dataset that evaluation sees.
-- **Saved runs.** Nothing under `runs/` is edited after it is saved.
+- **Saved runs.** Nothing under `runs/` is edited after it is saved, except a run note that needs correcting.
 - **Rules set after the data.** A rule changed after its data was seen is reported as exploratory, with its reason.
