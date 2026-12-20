@@ -25,6 +25,7 @@ training/
                <family>/                          committed copies of each family's decision files
   findings/    findings-gpu-test-run.md           raw measurements of the GCP setup and the GPU test run
                findings-rehearsal-and-scoring-speed.md   the rehearsal of 02 and 03, and the scoring speed
+               findings-deepseek-run.md           the DeepSeek run: training, scoring, merge check and result
 ```
 
 ## 1. The experiment
@@ -162,8 +163,9 @@ The L4 family (Qwen) trains on Colab and the T4 family (DeepSeek) on GCP (spec 3
 These points must be settled before any real budget is spent: the DeepSeek points by the GPU test run (spec 8, step 4 of section 2), the Qwen points at the start of its training on the Colab L4.
 
 - [ ] **Merging the adapter for scoring (spec 9), Qwen.** Scoring merges each adapter into the bf16 base weights (`merge_and_unload` in `nep_eval`), which rounds the merged weights to bf16. On one finished Qwen search trial, compute the validation NLL twice: with the adapter merged into the bf16 weights, as scoring does, and with the adapter unmerged, as training measured it. If the two differ materially, scoring must load the adapter unmerged. Spec 9 allows merging only if it is harmless.
+- [x] **Merging the adapter for scoring, DeepSeek** (2026-12-20). On the seed-0 main runs, merging into the fp16 weights changes the changed-token validation NLL by 0.04% (arm A) and 0.16% (arm B) of what training gained over the base model, under the limit of 5% set before the check. The check and its result are in [`findings/findings-deepseek-run.md`](findings/findings-deepseek-run.md), section 5.
 - [ ] **The worst-case smoke test, Qwen on the L4.** Run the smoke test on the family's GPU. Its training probe is the worst microbatch (the longest row padded with copies of the shortest prompt), and its validation probe is each arm's full validation set. A microbatch of 1 has no companions, so the probe is one sequence at a time.
 - [x] **The worst-case smoke test, DeepSeek on the T4** (2026-12-20). The limit is 90% of the GPU, 14.1 GB. A microbatch of 2 peaks at 10.9 GB. A microbatch of 4 peaks at 14.5 GB and is refused. Training took 1.70 s per example over the test runs, and validation 0.47 s. All measurements are in [`findings/findings-gpu-test-run.md`](findings/findings-gpu-test-run.md).
-- [ ] **A microbatch of 1, DeepSeek on the T4.** It needs less memory than 2, but its speed was not measured in the test run. The smoke test of `02_train` measures it, and E follows from it.
+- [x] **A microbatch of 1, DeepSeek on the T4** (2026-12-20). The smoke test of `02_train` measured 1.075 s per training example and 0.30 s per validation example, with a peak of 5.74 GB. E = 4,880 followed from it. Measurements in [`findings/findings-deepseek-run.md`](findings/findings-deepseek-run.md).
 - [x] **The DeepSeek tokenizer** (2026-12-19). Deletions in the middle, at the top and at the end of a file, and after non-ASCII text, all mark exactly the right token. It must load as a fast tokenizer, and its character offsets must place the deletion marker correctly: `changed_spans` marks a deletion with a one-character span at the first label character after the deleted lines. Run `changed_spans`, then `encode_example`, on one example whose label deletes lines, and check that `changed_mask` marks the token that holds that character.
-- [ ] **The fp16 gradient scaler, over a long run.** The test run was too short to show it (6 steps per run). Check it in the first real search trial. In the DeepSeek (fp16) run's `metrics.jsonl`, check that `loss_scale` settles instead of falling step after step, and that `skipped` is true only on rare steps. Many skipped steps stop the run at `max_skipped_steps`.
+- [x] **The fp16 gradient scaler, over a long run** (2026-12-20). In all 12 DeepSeek runs, 2,082 optimizer steps, the loss scale stayed at 65,536 and no step was skipped.
