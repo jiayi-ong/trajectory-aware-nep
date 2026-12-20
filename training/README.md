@@ -24,6 +24,7 @@ training/
   decisions/   2026-12-19-twenty-hour-design.md   the design decisions that amend the spec
                <family>/                          committed copies of each family's decision files
   findings/    findings-gpu-test-run.md           raw measurements of the GCP setup and the GPU test run
+               findings-rehearsal-and-scoring-speed.md   the rehearsal of 02 and 03, and the scoring speed
 ```
 
 ## 1. The experiment

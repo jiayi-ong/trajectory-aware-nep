@@ -21,7 +21,7 @@ Decided on 2026-12-19, before any real training run and before any model was sco
 | 6 | Warm-up | 30 steps | 10 steps |
 | 7 | Hours per family | 24 or 32 for training, 12 for scoring | 13 for training (1.5 of them margin), 6 for scoring, 1 spare |
 | 8 | Main metrics | Deferred | Trajectory: stable F1 at k = 4. End-state: edit F1 at h = 1 |
-| 9 | Test anchors | Deferred | Observed for 4 steps. If scoring all of them does not fit in 6 hours, one subset is drawn, balanced over developers |
+| 9 | Test anchors | Deferred | Observed for 4 steps. Scoring batches hold 8 (T4) or 16 (L4) examples, longest file first. If scoring all of them does not fit in 6 hours, one subset is drawn, balanced over developers |
 | 10 | Test of the interaction | Two separate differences | Their difference, tested directly (section 5) |
 
 The seeds (3 per arm), the rule for the budget E and the cap of 2 passes do not change.
@@ -100,7 +100,7 @@ So `I` is computed a second time after thinning: the arm with more predicted blo
 - If the claim holds in both versions, arm B learned something about **which** edits last.
 - If it holds only before thinning, the finding is that arm B edits less, and nothing more.
 
-**What can be detected.** A simulation on the test anchors gives the smallest `I` that would be found 80% of the time at the 5% level: about 0.014 to 0.019 for DeepSeek and 0.009 to 0.012 for Qwen when every test anchor is scored, and about 0.017 to 0.025 with 400 anchors. These values are optimistic. They assume a model skill of 10% or 25% and no difference between developers in the arm effect, and the 97.5% level needs a slightly larger effect. If nothing is resolved, the result is reported with the detectable effect computed from the real scores, not as "no effect".
+**What can be detected.** A simulation on the test anchors gives the smallest `I` that would be found 80% of the time at the 5% level: about 0.014 to 0.019 for DeepSeek and 0.009 to 0.012 for Qwen when every test anchor is scored, and about 0.017 to 0.025 with 400 anchors. These values are optimistic. They assume a model skill of 10% or 25% and no difference between developers in the arm effect, and the 97.5% level needs a slightly larger effect. The T4 scores about 480 DeepSeek test anchors in 6 hours ([measured](../findings/findings-rehearsal-and-scoring-speed.md)), so for DeepSeek the values for 400 anchors are the closer guide. If nothing is resolved, the result is reported with the detectable effect computed from the real scores, not as "no effect".
 
 **Also reported:** each metric's own difference with its interval, stable F1 at k = 2 (it shares arm B's label rule, so it only shows that arm B learned its labels), the predicted blocks per anchor, the share of unchanged predictions, and the plateau flags.
 
