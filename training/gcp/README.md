@@ -22,7 +22,7 @@ No project ID, billing account or email is written in any file. `gcp.sh` reads t
 
 On Windows, the first `gcloud compute ssh` installs the PuTTY tools and asks to cache the host key. Answer yes.
 
-The machine has no public IP address, because an organization can forbid them. It downloads through a NAT gateway, which only lets connections out, and ssh goes through Google's IAP tunnel. `create` makes the router `nep-router` and its NAT `nep-nat` in the region of the machine, and `delete` removes them with the last `nep-*` machine. To open a shell yourself: `gcloud compute ssh nep-<gpu> --tunnel-through-iap`.
+The machine has no public IP address, because an organization can forbid them. It downloads through a NAT gateway, which only lets connections out, and ssh goes through Google's IAP tunnel. `create` makes the router `nep-router` and its NAT `nep-nat` in the region of the machine. `create` and `delete` both remove them from every region that has no `nep-*` machine. To open a shell yourself: `gcloud compute ssh nep-<gpu> --tunnel-through-iap`.
 
 Only one GPU can run in the project at a time (`GPUS_ALL_REGIONS = 1`). `create` refuses while any `nep-*` machine is running.
 

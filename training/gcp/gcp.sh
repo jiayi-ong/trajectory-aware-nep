@@ -87,18 +87,19 @@ ensure_nat() {
     --auto-allocate-nat-external-ips --nat-all-subnet-ip-ranges
 }
 
-# Delete the NAT of every region, once no nep machine is left: it has an hourly cost.
-# More than one region has one if `create` moved on from a region without stock.
-delete_nat_if_unused() {
-  local machines region regions
-  machines="$(query compute instances list --filter="name~^nep-" --format="value(name)")"
-  if [ -n "$machines" ]; then
-    echo "another nep machine still exists; the NAT stays"
-    return 0
-  fi
+# Delete the NAT of every region that has no nep machine: each has an hourly cost.
+# `create` leaves one behind in every region it passed through without finding stock.
+delete_unused_nats() {
+  local zones zone region regions used=""
+  zones="$(query compute instances list --filter="name~^nep-" --format="value(zone.basename())")"
+  for zone in $zones; do
+    used+=" ${zone%-*} "
+  done
   regions="$(query compute routers list --filter="name=nep-router" --format="value(region.basename())")"
   for region in $regions; do
-    run_cmd compute routers delete nep-router --region "$region"
+    if [[ "$used" != *" $region "* ]]; then
+      run_cmd compute routers delete nep-router --region "$region" --quiet
+    fi
   done
 }
 
@@ -208,6 +209,7 @@ cmd_create() {
     fi
     if out="$($GC "${create_args[@]}" 2>&1)"; then
       echo "$out"
+      delete_unused_nats
       return 0
     fi
     echo "$out" >&2
@@ -216,6 +218,7 @@ cmd_create() {
     fi
     echo "no stock in $zone, trying the next zone" >&2
   done
+  delete_unused_nats
   echo "no zone had stock" >&2
   exit 1
 }
@@ -236,7 +239,7 @@ cmd_stop() {
   run_cmd compute instances stop "$NAME" --zone "$zone"
 }
 
-# Delete the machine and its disk, then the NAT if no machine is left.
+# Delete the machine and its disk, then the NAT that served it.
 # `instances delete` asks for confirmation itself.
 cmd_delete() {
   select_gpu "${1:-}"
@@ -244,7 +247,7 @@ cmd_delete() {
   zone="$(require_zone "$NAME")"
   echo "pull the results first: gcp.sh pull $GPU <folder>"
   run_cmd compute instances delete "$NAME" --zone "$zone"
-  delete_nat_if_unused
+  delete_unused_nats
 }
 
 # Print a command that runs on this computer, then run it unless GCP_DRY_RUN=1.

@@ -85,6 +85,7 @@ case "$*" in
       cat "$STUB_DIR/create_err_$zone" >&2
       exit 1
     fi
+    [ -f "$STUB_DIR/list_after_create" ] && mv "$STUB_DIR/list_after_create" "$STUB_DIR/list"
     exit 0 ;;
 esac
 exit 0
@@ -205,19 +206,29 @@ def test_create_reuses_the_nat_of_a_region(stub: dict[str, str]) -> None:
     assert "nats create" not in stub_log(stub)
 
 
-@pytest.mark.parametrize("other_machine", [False, True])
-def test_delete_removes_the_nat_with_the_last_machine(stub: dict[str, str], other_machine: bool) -> None:
-    """The NAT has an hourly cost, so it goes with the last machine, in every region that has one."""
+@pytest.mark.parametrize("left", ["", "us-east1-b\n"])
+def test_delete_removes_the_nats_without_a_machine(stub: dict[str, str], left: str) -> None:
+    """A NAT has an hourly cost. `left` is the zone of the other machine, if one is left."""
     stub_dir = Path(stub["STUB_DIR"])
     (stub_dir / "list").write_text("us-east1-c\n")
     (stub_dir / "routers").write_text("us-central1\nus-east1\n")
-    if other_machine:
-        (stub_dir / "list_after_delete").write_text("nep-l4\n")
+    (stub_dir / "list_after_delete").write_text(left)
     result = run_gcp(["delete", "t4"], stub)
     assert result.returncode == 0, result.stderr
-    for region in ("us-central1", "us-east1"):
-        deleted = f"compute routers delete nep-router --region {region}" in stub_log(stub)
-        assert deleted is not other_machine
+    log = stub_log(stub)
+    assert "compute routers delete nep-router --region us-central1" in log
+    assert ("compute routers delete nep-router --region us-east1" in log) is (left == "")
+
+
+def test_create_removes_the_nats_of_regions_without_stock(stub: dict[str, str]) -> None:
+    stub_dir = Path(stub["STUB_DIR"])
+    (stub_dir / "create_err_us-west1-a").write_text("ZONE_RESOURCE_POOL_EXHAUSTED\n")
+    (stub_dir / "routers").write_text("us-west1\nus-east4\n")
+    (stub_dir / "list_after_create").write_text("us-east4-a\n")
+    result = run_gcp(["create", "t4"], {**stub, "NEP_ZONES_T4": "us-west1-a us-east4-a"})
+    assert result.returncode == 0, result.stderr
+    deletes = [line for line in stub_log(stub).splitlines() if "routers delete" in line]
+    assert deletes == ["compute routers delete nep-router --region us-west1 --quiet"]
 
 
 @pytest.mark.parametrize("args", [
