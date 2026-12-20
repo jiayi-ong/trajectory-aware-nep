@@ -122,7 +122,21 @@ class HFCausalGenerator:
         self.synchronize()
 
     def generate(self, requests: list[GenerationRequest]) -> list[GenerationResult]:
-        """Generate one completion per request, in request order."""
+        """Generate one completion per request, in request order.
+
+        A prompt's stop string is its closing fence, which is longer when the file itself
+        contains backticks. Stop strings apply to a whole model call, so a batch with
+        different ones makes one call per stop string. In a shared call, a file that
+        contains a shorter fence would be cut off at it.
+        """
+        stop_strings = sorted({r.stop_string for r in requests})
+        if len(stop_strings) > 1:
+            results_by_key = {}
+            for stop_string in stop_strings:
+                for result in self.generate([r for r in requests if r.stop_string == stop_string]):
+                    results_by_key[(result.example_id, result.candidate_index)] = result
+            return [results_by_key[(r.example_id, r.candidate_index)] for r in requests]
+
         first = requests[0]
         for r in requests:
             assert (r.max_new_tokens, r.stop_string, r.decoding) == (
