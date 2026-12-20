@@ -14,7 +14,7 @@ the "EDA" below).
 
 **Sources.**
 - Numbers quoted here come from the EDA, from notebooks 01–02, or from the pilot labels (`run_0007`).
-- Results of the archived exploratory round ([`exploration/`](../../exploration/README.md)) are cited as leads only.
+- Results of the archived exploratory round ([`archive/de-exploration-v1/`](../../archive/de-exploration-v1/README.md)) are cited as leads only.
 
 ## 1. Measurement contract (doc §4)
 

@@ -66,7 +66,7 @@ def test_a_changed_byte_a_missing_file_and_a_new_file_are_found(tmp_path: Path):
 @pytest.mark.parametrize("document, target, expected", [
     ("notebooks/a.ipynb", "../../docs/d.md", "../../../../docs/d.md"),          # leaves data_engineering/
     ("protocol.md", "../eda/f.md#part", "../../../eda/f.md#part"),
-    ("protocol.md", "exploration/README.md", "../../exploration/README.md"),   # a part that is not copied
+    ("protocol.md", "archive/README.md", "../../archive/README.md"),   # a part that is not copied
     ("notebooks/a.ipynb", "../figures/f.svg", "../figures/f.svg"),             # copied with the run
     ("findings/a.md", "../protocol.md", "../protocol.md"),
     ("notebooks/a.ipynb", "https://example.org/x", "https://example.org/x"),
@@ -81,18 +81,18 @@ def test_documents_are_copied_with_corrected_links(tmp_path: Path):
     _write(live / "notebooks" / "a.ipynb", json.dumps({"cells": [
         {"cell_type": "markdown", "source": ["# é\n", "[doc](../../docs/d.md)"]},
         {"cell_type": "code", "source": ["f = {'a': g}['a'](../../docs)"]}]}))
-    _write(live / "protocol.md", "[old](exploration/README.md)")
+    _write(live / "protocol.md", "[old](archive/README.md)")
     _write(live / "figures" / "f.svg", "<svg/>")
-    _write(live / "exploration" / "README.md", "not copied")
+    _write(live / "archive" / "README.md", "not copied")
 
     copy_documents(live, saved, ["notebooks", "protocol.md", "figures"])
 
     cells = json.loads((saved / "notebooks" / "a.ipynb").read_text(encoding="utf-8"))["cells"]
     assert cells[0]["source"] == ["# é\n", "[doc](../../../../docs/d.md)"]
     assert cells[1]["source"] == ["f = {'a': g}['a'](../../docs)"]
-    assert (saved / "protocol.md").read_text(encoding="utf-8") == "[old](../../exploration/README.md)"
+    assert (saved / "protocol.md").read_text(encoding="utf-8") == "[old](../../archive/README.md)"
     assert (saved / "figures" / "f.svg").read_text(encoding="utf-8") == "<svg/>"
-    assert not (saved / "exploration").exists()
+    assert not (saved / "archive").exists()
 
 
 def test_documents_of_a_saved_run_are_never_overwritten(tmp_path: Path):

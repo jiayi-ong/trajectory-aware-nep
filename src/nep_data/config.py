@@ -1,6 +1,6 @@
 """Typed config for the exploratory data-engineering notebooks.
 
-The YAML file (data_engineering/exploration/configs/notebooks.yaml) is loaded with
+The YAML file (data_engineering/archive/de-exploration-v1/configs/notebooks.yaml) is loaded with
 nep_eval.config.load_config, which refuses unknown and missing keys and does
 not coerce types. No field has a default, so every value is visible in the
 file. Each notebook reads its own section plus the shared ones.

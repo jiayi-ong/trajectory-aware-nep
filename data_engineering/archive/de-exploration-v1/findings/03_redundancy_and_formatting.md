@@ -2,7 +2,7 @@
 
 Date: 2026-12-07. Notebook: [`notebooks/03_redundancy_and_formatting.ipynb`](../notebooks/03_redundancy_and_formatting.ipynb). Tables: `results/03_redundancy_and_formatting_*.csv`.
 
-Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../llm-trajectory-analysis/findings/run_0002.md). Audit verdicts come from one reading, with no second rater.
+Numbers without a mark come from the notebook. **[P]** marks a published DECODE statistic from [`eda/findings/decode_prior_knowledge.md`](../../../../eda/findings/decode_prior_knowledge.md). **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../../llm-trajectory-analysis/findings/run_0002.md). Audit verdicts come from one reading, with no second rater.
 
 ## 1. Question
 

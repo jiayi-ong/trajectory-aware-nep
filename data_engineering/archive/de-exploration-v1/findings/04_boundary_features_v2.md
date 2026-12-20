@@ -4,7 +4,7 @@ Date: 2026-12-07. Notebook: [`notebooks/04_boundary_features_v2.ipynb`](../noteb
 
 Sources and marks:
 - Numbers without a mark come from the notebook.
-- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../llm-trajectory-analysis/findings/run_0002.md).
+- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../../llm-trajectory-analysis/findings/run_0002.md).
 - **†** marks run_0002's post-hoc checks (§3.5), which were chosen after looking at the data.
 
 ## 1. Question

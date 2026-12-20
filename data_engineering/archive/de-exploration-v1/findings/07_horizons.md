@@ -4,7 +4,7 @@ Date: 2026-12-07. Notebook: [`notebooks/07_horizons.ipynb`](../notebooks/07_hori
 
 Sources:
 - Numbers come from the notebook.
-- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../llm-trajectory-analysis/findings/run_0002.md) §5.3, step 7.
+- **run_0002** refers to [`llm-trajectory-analysis/findings/run_0002.md`](../../../../llm-trajectory-analysis/findings/run_0002.md) §5.3, step 7.
 
 ## 1. Question
 

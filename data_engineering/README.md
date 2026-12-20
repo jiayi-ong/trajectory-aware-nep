@@ -28,7 +28,7 @@ rules, and one decision record per notebook.
 | `findings/` | `NN_<topic>.md`: the written findings of each notebook (Question, Data read, Observations, Interpretation, Implications). |
 | `results/` | `NN_<topic>_<table>.csv`: aggregate tables, and `NN_<topic>_provenance.json` with the settings and git commit of the run. |
 | `configs/` | `clean_streams.yaml`, the settings of notebook 01. The other notebooks keep their settings in their first cell. |
-| `exploration/` | The archived first round (git tag `de-exploration-v1`). Cited only as leads; see [`exploration/README.md`](exploration/README.md). |
+| `archive/` | Discontinued rounds, one folder each, named after the git tag at which the round re-runs. See [`archive/README.md`](archive/README.md). |
 | `../src/nep_data/` | The step functions the notebooks call, with unit tests under `tests/unit/data_engineering/` and `tests/unit/`. |
 
 Naming and the commit rules are the same as in [`eda/README.md`](../eda/README.md):
@@ -178,5 +178,6 @@ tree-sitter (`src/nep_data/locations.py`).
   split. Never choose a technique by its model scores on the test split.
 - **Documenting rules.** Every normalisation, filtering or weighting rule is recorded in `protocol.md` and versioned
   (`construction_version`), because it changes the dataset that evaluation sees.
-- **Saved runs.** Nothing under `runs/` is edited after it is saved, except a run note that needs correcting.
+- **Saved runs.** Nothing under `runs/` is edited after it is saved, except a run note that needs correcting, or
+  a link whose target has moved.
 - **Rules set after the data.** A rule changed after its data was seen is reported as exploratory, with its reason.
