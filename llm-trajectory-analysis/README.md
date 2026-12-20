@@ -10,6 +10,8 @@ clean streams ──> 1. LLM run ──> 2. sheets ──> 3. people label ─�
                                  per person     file each           .csv           windows.csv
 ```
 
+**Where this stands:** the LLM's labels are stable, but not yet confirmed by people. The first batch with human labels, `v3_light` round 1, was rejected, because people did not agree with each other well enough. Data engineering therefore has no reviewed labels so far. See [the findings](findings/v3_light_r1.md).
+
 **On this page:** [what is labelled](#what-is-labelled) · [setup](#setup) · [the LLM run](#step-1-the-llm-run) · [the reviewed batch](#steps-2-to-5-a-reviewed-batch) · [the config](#the-batch-config) · [how the label is decided](#how-the-final-label-is-decided) · [files](#files-and-what-may-be-committed) · [how the design got here](#how-the-design-got-here) · [limits](#limits)
 
 ## What is labelled
@@ -63,7 +65,7 @@ uv run python llm-trajectory-analysis/scripts/label_windows.py --config llm-traj
 - **Cost:** about $0.11 per window (`run_0007`: 32 windows, 302 labelled steps, $3.63). No new calls start once `llm.max_cost_usd` is reached.
 - **Resuming:** run `annotate` again. It calls only the windows without a final answer.
 - **Refusals:** `annotate` starts no new calls after the first refused one, because the cause is usually the prompt. Send one test call before any paid run with new wording. Never ask the model for its reasoning, and do not tell it that its answers will train another model.
-- **The larger run** is `configs/run_0009.yaml`: 136 new windows with 1,202 steps from 92 developers, at most 3 windows each, for about $15. Together with `run_0007` it is sized to pass data engineering's check of its cut detector. Pay for it only after people have confirmed v3's labels in a reviewed batch.
+- **The larger run** is `configs/run_0009.yaml`: 136 new windows with 1,202 steps from 92 developers, at most 3 windows each, for about $15. Together with `run_0007` it is sized to pass data engineering's check of its cut detector. Pay for it only after a reviewed batch has been accepted; none has been so far.
 - **Prompts are frozen.** To change one, copy its folder in `src/nep_traj_analysis/prompts/` to a new name and edit the copy.
 
 ## Steps 2 to 5: a reviewed batch
@@ -99,7 +101,7 @@ PYTHONUTF8=1 uv run --extra notebooks jupyter-execute --inplace llm-trajectory-a
 
 ## The batch config
 
-Two configs are ready. Use one of them, not both: `v3_light`'s windows are also in `v3_b1`.
+There are two configs. People have labelled `v3_light` (round 1). The pages of `v3_b1` are built but not sent, and its 16 windows include the 8 of `v3_light`.
 
 | Setting | `v3_b1` | `v3_light` | Meaning |
 |---|---|---|---|
@@ -127,7 +129,7 @@ Two configs are ready. Use one of them, not both: `v3_light`'s windows are also 
 | Good labels to expect, if everyone replies | about 120 | about 50 |
 | The same, if one person does not | about 115 | about 35 |
 
-The expected numbers come from a simulation in which people are right on 85 to 90 % of steps and skip 5 %.
+The expected numbers come from a simulation in which people are right on 85 to 90 % of steps and skip 5 %. In round 1 of `v3_light`, one person did not take part, and 36 good labels came out. They are not in use, because the batch was rejected.
 
 - **Why whole windows:** to judge one step, a person has to read the window from its start. Dealing single steps would make everyone read almost every window.
 - **Fixed once the pages are sent:** everything except `collect` and `reconcile`. A changed sample or assignment needs a new `batch` name. `collect` and `reconcile` can be changed later, under a new round: run notebooks 2 and 3 again, and nobody has to label again. Choose `min_alpha` before anyone labels, though, or the test means little.
@@ -202,8 +204,9 @@ The designs are in `docs/superpowers/specs/`: [the LLM run](../docs/superpowers/
 
 ## Limits
 
-- **Repeat agreement is not accuracy.** The kappas above show that the LLM gives the same answer twice, not that the answer is right. The reviewed batch is the first comparison with people.
+- **Repeat agreement is not accuracy.** The kappas above show that the LLM gives the same answer twice, not that the answer is right. Only an accepted batch can show that, and there is none yet.
 - **A reviewed batch is small.** The LLM finds 30 `yes` steps in `v3_b1`, and its windows come from 11 developers. Data engineering's check of its cut detector needs 40 from 20 developers in the held-out part alone, so it cannot pass on such a batch. The batch tells us whether v3's labels can be trusted before we pay for more.
-- **`v3_light` leaves no room for skips.** Only two people label most steps, so one skip gives "too few votes". Its agreement between people is also measured on few steps, and is less certain.
+- **`v3_light` leaves no room for skips.** Only two people label most steps, so one skip gives "too few votes". In round 1, one absence cost 16 steps. Its agreement between people is also measured on few steps, and is less certain.
+- **A batch cannot leave out the windows of an earlier batch.** The draw knows only the seed and the size, so a batch on new windows needs a small addition to the config first.
 - **All windows come from reserved developers,** whom data engineering keeps out of its test split.
 - **Labels describe what the code shows,** not what the developer had in mind.

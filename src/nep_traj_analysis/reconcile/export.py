@@ -37,8 +37,9 @@ def de_tables(steps: pd.DataFrame, run_id: str) -> tuple[pd.DataFrame, pd.DataFr
 def step_table(labels: pd.DataFrame, steps: pd.DataFrame) -> pd.DataFrame:
     """Every labeller's cut and the final one, one row per step. This table may be committed.
 
-    Steps and windows carry the numbers that the pages show (H001, W01), so the agreement figures and their intervals
-    can be recomputed without the dataset's IDs. The LLM's evidence and all code are left out.
+    Steps and windows carry the numbers that the pages show (H001, W01), so the agreement figures can be recomputed
+    without the dataset's IDs. Their intervals come out slightly different, because the resampling draws windows by
+    name. The LLM's evidence and all code are left out.
 
     Args:
         labels: The table of all labels that `steps` was reconciled from.

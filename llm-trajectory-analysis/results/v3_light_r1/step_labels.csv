@@ -1,0 +1,61 @@
+item_id,window,stratum,run_0007,L1,L2,L3,L4,L5,final_cut,result,good
+H001,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H002,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H003,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H004,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H005,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H006,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H007,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H008,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H009,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H010,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H011,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H012,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H013,W01,js_ts | < 10k chars,yes,,skipped,,yes,,,too few votes,False
+H014,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H015,W01,js_ts | < 10k chars,yes,,no,,no,,no,settled by people,True
+H016,W01,js_ts | < 10k chars,no,,no,,no,,no,settled by people,True
+H017,W02,js_ts | >= 10k chars,unclear,yes,,no,,skipped,unclear,contested,False
+H018,W02,js_ts | >= 10k chars,no,yes,,yes,,skipped,yes,settled by people,True
+H019,W02,js_ts | >= 10k chars,yes,unclear,,yes,,skipped,yes,settled with the LLM,True
+H020,W03,python | >= 10k chars,no,unclear,,no,no,skipped,no,settled by people,True
+H021,W03,python | >= 10k chars,no,no,,no,no,skipped,no,settled by people,True
+H022,W03,python | >= 10k chars,no,yes,,no,no,skipped,no,settled by people,True
+H023,W03,python | >= 10k chars,yes,yes,,yes,yes,skipped,yes,settled by people,True
+H024,W04,python | < 10k chars,no,yes,,,,skipped,,too few votes,False
+H025,W04,python | < 10k chars,yes,no,,,,skipped,,too few votes,False
+H026,W04,python | < 10k chars,unclear,yes,,,,skipped,,too few votes,False
+H027,W04,python | < 10k chars,no,unclear,,,,skipped,,too few votes,False
+H028,W04,python | < 10k chars,no,unclear,,,,skipped,,too few votes,False
+H029,W04,python | < 10k chars,yes,no,,,,skipped,,too few votes,False
+H030,W04,python | < 10k chars,no,no,,,,skipped,,too few votes,False
+H031,W04,python | < 10k chars,no,no,,,,skipped,,too few votes,False
+H032,W04,python | < 10k chars,no,no,,,,skipped,,too few votes,False
+H033,W04,python | < 10k chars,no,yes,,,,skipped,,too few votes,False
+H034,W04,python | < 10k chars,yes,no,,,,skipped,,too few votes,False
+H035,W04,python | < 10k chars,unclear,unclear,,,,skipped,,too few votes,False
+H036,W04,python | < 10k chars,yes,no,,,,skipped,,too few votes,False
+H037,W04,python | < 10k chars,yes,yes,,,,skipped,,too few votes,False
+H038,W04,python | < 10k chars,no,yes,,,,skipped,,too few votes,False
+H039,W04,python | < 10k chars,yes,unclear,,,,skipped,,too few votes,False
+H040,W05,js_ts | >= 10k chars,no,yes,,no,no,skipped,no,settled by people,True
+H041,W05,js_ts | >= 10k chars,yes,no,,unclear,yes,skipped,unclear,contested,False
+H042,W05,js_ts | >= 10k chars,no,unclear,,unclear,no,skipped,unclear,settled by people,False
+H043,W05,js_ts | >= 10k chars,no,no,,no,no,skipped,no,settled by people,True
+H044,W06,python | < 10k chars,yes,no,,unclear,yes,,unclear,contested,False
+H045,W06,python | < 10k chars,yes,yes,,unclear,yes,,yes,settled by people,True
+H046,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H047,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H048,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H049,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H050,W07,python | >= 10k chars,unclear,,no,unclear,,,unclear,settled with the LLM,False
+H051,W07,python | >= 10k chars,yes,,yes,unclear,,,yes,settled with the LLM,True
+H052,W07,python | >= 10k chars,yes,,no,unclear,,,unclear,contested,False
+H053,W07,python | >= 10k chars,no,,no,unclear,,,no,settled with the LLM,True
+H054,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H055,W07,python | >= 10k chars,yes,,yes,yes,,,yes,settled by people,True
+H056,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H057,W07,python | >= 10k chars,no,,yes,yes,,,yes,settled by people,True
+H058,W07,python | >= 10k chars,no,,no,no,,,no,settled by people,True
+H059,W08,js_ts | < 10k chars,unclear,,,unclear,yes,skipped,unclear,settled with the LLM,False
+H060,W08,js_ts | < 10k chars,no,,,no,no,skipped,no,settled by people,True

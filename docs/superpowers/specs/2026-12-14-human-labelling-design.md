@@ -114,6 +114,8 @@ The simulation takes the pilot's labels as the truth, assumes that people make m
 
 **`v3_light`** gives about 50 good labels if all five reply and about 35 if four do. It is accepted in 19 %, 67 % and 98 % of cases if people are right on 80 %, 85 % and 90 %. Its alpha is less certain, because it rests on 60 steps: at 85 %, 90 % of the simulated values lie between 0.39 and 0.68, against 0.44 to 0.60 for `v3_b1`.
 
+**Round 1 of `v3_light`** had four people and gave 36 good labels, with alpha 0.365, so it was rejected: [`findings/v3_light_r1.md`](../../../llm-trajectory-analysis/findings/v3_light_r1.md).
+
 ## 7. The exports (`reconcile/export.py`)
 
 An accepted batch writes `labels.csv` and `windows.csv` in the format of a labelling run, with the round's name as `run_id`. Data engineering uses it by naming it in `LABEL_RUNS`, with no code change.
@@ -136,4 +138,5 @@ An accepted batch writes `labels.csv` and `windows.csv` in the format of a label
 - **LLM against people is measured on the easier steps:** only steps that people settle on their own have a label to compare with.
 - **Independent fields:** each field is settled on its own, so a combination of final labels may be one that nobody gave. `cut` is the field to use.
 - **The draw ignores window length:** because k depends on the windows' lengths, long windows are very slightly more likely to be in the batch than `inclusion_prob` says.
+- **No exclusion between batches:** the draw cannot leave out the windows of an earlier batch. A batch on new windows needs this first.
 - **Reused windows:** windows that people label here should not later test a new prompt (`sampling.exclude_runs`).
