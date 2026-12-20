@@ -1,0 +1,489 @@
+{
+  "type": "object",
+  "description": "trajectory_v1 output. Provisional vocabularies: provisional_v0.",
+  "properties": {
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "context_id": {
+            "type": "string",
+            "description": "C1, C2, ... in order of first appearance.",
+            "pattern": "^C[0-9]+$"
+          },
+          "description": {
+            "type": "string",
+            "description": "What this area or concern of the file is about."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "Evidence references such as S3, T4, O1, C1, P2."
+          }
+        },
+        "required": [
+          "context_id",
+          "description",
+          "confidence",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase_id": {
+            "type": "string",
+            "description": "P1, P2, ... in order.",
+            "pattern": "^P[0-9]+$"
+          },
+          "context_id": {
+            "type": "string",
+            "description": "The C<j> this phase works in.",
+            "pattern": "^C[0-9]+$"
+          },
+          "start_snapshot": {
+            "type": "string",
+            "description": "First snapshot of the phase, such as S0.",
+            "pattern": "^S[0-9]+$"
+          },
+          "end_snapshot": {
+            "type": "string",
+            "description": "Last snapshot of the phase, such as S4.",
+            "pattern": "^S[0-9]+$"
+          },
+          "intent_summary": {
+            "type": "string",
+            "description": "What the developer appears to pursue in this phase."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "Evidence references such as S3, T4, O1, C1, P2."
+          }
+        },
+        "required": [
+          "phase_id",
+          "context_id",
+          "start_snapshot",
+          "end_snapshot",
+          "intent_summary",
+          "confidence",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "transition_id": {
+            "type": "string",
+            "description": "T1, T2, ...: exactly one entry per transition, in order.",
+            "pattern": "^T[0-9]+$"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "A short explanation of the evidence, in plain words."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "functional_addition",
+                "behavior_change",
+                "formatting_only",
+                "incomplete_edit",
+                "refactor",
+                "rollback",
+                "context_switch",
+                "context_return",
+                "no_change",
+                "uncertain"
+              ]
+            },
+            "description": "Every tag that applies."
+          },
+          "boundary": {
+            "type": "string",
+            "enum": [
+              "none",
+              "phase_boundary",
+              "context_switch"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "Evidence references such as S3, T4, O1, C1, P2."
+          },
+          "alternative_explanation": {
+            "type": "string",
+            "description": "Another plausible reading, or an empty string."
+          },
+          "formatting_note": {
+            "type": "string",
+            "description": "Describe any formatting change in your own words; empty if none (provisional_v0)."
+          },
+          "formatting_aspects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "indentation",
+                "trailing_whitespace",
+                "line_endings",
+                "blank_lines",
+                "line_wrapping",
+                "spacing_within_lines",
+                "quote_style",
+                "import_order",
+                "comments_only",
+                "other"
+              ]
+            },
+            "description": "Formatting aspects present; empty if none (provisional_v0)."
+          }
+        },
+        "required": [
+          "transition_id",
+          "rationale",
+          "tags",
+          "boundary",
+          "confidence",
+          "evidence_refs",
+          "alternative_explanation",
+          "formatting_note",
+          "formatting_aspects"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from_snapshot": {
+            "type": "string",
+            "description": "The earlier snapshot, such as S2.",
+            "pattern": "^S[0-9]+$"
+          },
+          "to_snapshot": {
+            "type": "string",
+            "description": "The later, non-adjacent snapshot, such as S7.",
+            "pattern": "^S[0-9]+$"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "A short explanation of the evidence, in plain words."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "context_return",
+              "rollback",
+              "recurrence"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "Evidence references such as S3, T4, O1, C1, P2."
+          }
+        },
+        "required": [
+          "from_snapshot",
+          "to_snapshot",
+          "rationale",
+          "kind",
+          "confidence",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "group_behavior": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rationale": {
+            "type": "string",
+            "description": "A short explanation of the evidence, in plain words."
+          },
+          "tag": {
+            "type": "string",
+            "enum": [
+              "steady_progression",
+              "exploratory_deviation",
+              "mixed_context"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "description": "group, or the P<j> or C<j> this applies to.",
+            "pattern": "^((S|T|O|C|P)[0-9]+|group)$"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "Evidence references such as S3, T4, O1, C1, P2."
+          }
+        },
+        "required": [
+          "rationale",
+          "tag",
+          "scope",
+          "confidence",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "outcome_alignment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcome_id": {
+            "type": "string",
+            "description": "The O<k> this entry is about: one entry per outcome variant.",
+            "pattern": "^O[0-9]+$"
+          },
+          "relation_description": {
+            "type": "string",
+            "description": "Describe in your own words how this outcome relates to the snapshots."
+          },
+          "provisional_relation": {
+            "type": "string",
+            "enum": [
+              "matches_final",
+              "matches_earlier_snapshot",
+              "extends_final",
+              "diverges",
+              "unknown",
+              "other"
+            ],
+            "description": "Closest starter label (provisional_v0)."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "Evidence references such as S3, T4, O1, C1, P2."
+          }
+        },
+        "required": [
+          "outcome_id",
+          "relation_description",
+          "provisional_relation",
+          "confidence",
+          "evidence_refs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target_ref": {
+            "type": "string",
+            "description": "The S<i>, T<i> or O<k> concerned, or group.",
+            "pattern": "^((S|T|O|C|P)[0-9]+|group)$"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "A short explanation of the evidence, in plain words."
+          },
+          "flag": {
+            "type": "string",
+            "enum": [
+              "suspected_truncation",
+              "outcome_mismatch",
+              "ordering_ambiguity",
+              "missing_context"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          }
+        },
+        "required": [
+          "target_ref",
+          "rationale",
+          "flag",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action_description": {
+            "type": "string",
+            "description": "Describe in your own words what a data cleaner should do."
+          },
+          "provisional_action": {
+            "type": "string",
+            "enum": [
+              "split_at",
+              "link_episodes",
+              "collapse_redundant",
+              "exclude_snapshots",
+              "exclude_trajectory",
+              "flag_only",
+              "other"
+            ],
+            "description": "Closest starter label (provisional_v0)."
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(S|T|O|C|P)[0-9]+$"
+            },
+            "description": "The S<i>, T<i>, C<j> or P<j> the action applies to."
+          },
+          "rationale": {
+            "type": "string",
+            "description": "A short explanation of the evidence, in plain words."
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the cited evidence shows this; not a probability."
+          }
+        },
+        "required": [
+          "action_description",
+          "provisional_action",
+          "targets",
+          "rationale",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What you could not determine, and why."
+    }
+  },
+  "required": [
+    "contexts",
+    "phases",
+    "transitions",
+    "links",
+    "group_behavior",
+    "outcome_alignment",
+    "quality_flags",
+    "recommendations",
+    "uncertainties"
+  ],
+  "additionalProperties": false
+}

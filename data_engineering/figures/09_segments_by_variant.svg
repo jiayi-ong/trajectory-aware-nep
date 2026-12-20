@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="320" fill="#ffffff"/>
+
+  <text x="20" y="30" font-size="17" font-weight="700">The three cut variants segment the same stream; an ends step cuts in all three.</text>
+
+  <!-- The stream: 13 distinct states -->
+  <text x="20" y="95" fill="#57606a">stream</text>
+  <g stroke="#8c959f" stroke-width="1.5">
+    <line x1="119" y1="90" x2="153" y2="90"/><line x1="171" y1="90" x2="205" y2="90"/>
+    <line x1="275" y1="90" x2="309" y2="90"/><line x1="327" y1="90" x2="361" y2="90"/><line x1="379" y1="90" x2="413" y2="90"/><line x1="431" y1="90" x2="465" y2="90"/>
+    <line x1="535" y1="90" x2="569" y2="90"/><line x1="639" y1="90" x2="673" y2="90"/><line x1="691" y1="90" x2="725" y2="90"/>
+  </g>
+  <line x1="223" y1="90" x2="257" y2="90" stroke="#57606a" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <line x1="483" y1="90" x2="517" y2="90" stroke="#9b1c1c" stroke-width="3"/>
+  <line x1="587" y1="90" x2="621" y2="90" stroke="#e67700" stroke-width="3"/>
+  <g fill="#ffffff" stroke="#57606a" stroke-width="1.5">
+    <rect x="101" y="81" width="18" height="18" rx="3"/><rect x="153" y="81" width="18" height="18" rx="3"/><rect x="205" y="81" width="18" height="18" rx="3"/>
+    <rect x="257" y="81" width="18" height="18" rx="3"/><rect x="309" y="81" width="18" height="18" rx="3"/><rect x="361" y="81" width="18" height="18" rx="3"/>
+    <rect x="413" y="81" width="18" height="18" rx="3"/><rect x="465" y="81" width="18" height="18" rx="3"/><rect x="517" y="81" width="18" height="18" rx="3"/>
+    <rect x="569" y="81" width="18" height="18" rx="3"/><rect x="621" y="81" width="18" height="18" rx="3"/><rect x="673" y="81" width="18" height="18" rx="3"/>
+    <rect x="725" y="81" width="18" height="18" rx="3"/>
+  </g>
+  <g font-size="12" text-anchor="middle" font-weight="600"><text x="240" y="70">pause</text><text x="500" y="70" fill="#9b1c1c">ends</text><text x="604" y="70">uncertain</text></g>
+
+  <!-- The ends step cuts in every variant -->
+  <line x1="500" y1="102" x2="500" y2="236" stroke="#9b1c1c" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+  <!-- Segments under each variant -->
+  <g font-size="14"><text x="20" y="145">sparse</text><text x="20" y="185">primary</text><text x="20" y="225">dense</text></g>
+  <g fill="#fde2ec" stroke="#e64980" stroke-width="1.4">
+    <rect x="97" y="128" width="234" height="24" rx="5"/><rect x="357" y="128" width="130" height="24" rx="5"/><rect x="513" y="128" width="234" height="24" rx="5"/>
+  </g>
+  <g fill="#fbe3e3" stroke="#9b1c1c" stroke-width="1.4">
+    <rect x="97" y="168" width="234" height="24" rx="5"/><rect x="357" y="168" width="130" height="24" rx="5"/><rect x="513" y="168" width="130" height="24" rx="5"/><rect x="669" y="168" width="78" height="24" rx="5"/>
+  </g>
+  <g fill="#fff0db" stroke="#e67700" stroke-width="1.4">
+    <rect x="97" y="208" width="130" height="24" rx="5"/><rect x="253" y="208" width="78" height="24" rx="5"/><rect x="357" y="208" width="130" height="24" rx="5"/><rect x="513" y="208" width="130" height="24" rx="5"/><rect x="669" y="208" width="78" height="24" rx="5"/>
+  </g>
+  <text x="105" y="145" font-size="12">segment 0</text>
+
+  <line x1="20" y1="256" x2="800" y2="256" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="280">A segment starts at each detector cut and at every ends step. A pause or an uncertain step forces no cut,</text>
+    <text x="20" y="298">though the detector may cut a pause. Segments are strata: follow-up runs across them.</text>
+  </g>
+</svg>

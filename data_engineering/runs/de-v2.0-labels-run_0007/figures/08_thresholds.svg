@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="320" fill="#ffffff"/>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Each threshold sits where the share of steps scoring above it equals one teacher rate.</text>
+
+  <!-- Score distribution over the reserved developers' population steps (illustrative shape) -->
+  <text x="40" y="66" font-size="12" fill="#57606a">reserved developers' population steps (illustrative shape)</text>
+  <line x1="40" y1="230" x2="540" y2="230" stroke="#8c959f" stroke-width="1.2"/>
+  <path d="M42,228 C60,226 74,90 104,88 C136,86 150,170 200,196 C250,214 300,220 360,224 C420,227 480,228 538,228 Z" fill="#f2f3f5" stroke="#57606a" stroke-width="1.8"/>
+  <text x="540" y="250" font-size="12" text-anchor="end" fill="#57606a">detector score p →</text>
+
+  <!-- Thresholds: dense lowest, sparse highest -->
+  <g stroke-width="2">
+    <line x1="252" y1="96" x2="252" y2="232" stroke="#e67700"/>
+    <line x1="318" y1="96" x2="318" y2="232" stroke="#9b1c1c"/>
+    <line x1="384" y1="96" x2="384" y2="232" stroke="#e64980"/>
+  </g>
+  <g font-size="12" font-weight="700" text-anchor="middle"><text x="252" y="90">dense</text><text x="318" y="90">primary</text><text x="384" y="90">sparse</text></g>
+  <path d="M318,262 v6 H538 v-6" fill="none" stroke="#9b1c1c" stroke-width="1.3"/>
+  <text x="428" y="286" font-size="12" text-anchor="middle">steps cut: their share = the primary rate</text>
+
+  <!-- The three rates -->
+  <g font-size="12">
+    <text x="580" y="84" font-weight="700">The teacher's rates, weighted by 1/π</text>
+    <rect x="580" y="102" width="12" height="12" rx="2" fill="#e64980"/><text x="600" y="112"><tspan font-weight="700">sparse:</tspan> unclear read as "no"</text>
+    <rect x="580" y="128" width="12" height="12" rx="2" fill="#9b1c1c"/><text x="600" y="138"><tspan font-weight="700">primary:</tspan> unclear left out</text>
+    <rect x="580" y="154" width="12" height="12" rx="2" fill="#e67700"/><text x="600" y="164"><tspan font-weight="700">dense:</tspan> unclear read as "yes"</text>
+    <text x="580" y="200" fill="#57606a">One score, three cut-offs, so the</text>
+    <text x="580" y="216" fill="#57606a">steps cut under sparse are cut under</text>
+    <text x="580" y="232" fill="#57606a">primary, and those under dense.</text>
+  </g>
+</svg>

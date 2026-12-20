@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["transitions"],
+  "properties": {
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step_id", "edit_kind", "file_identity", "intent_change", "confidence", "evidence",
+                     "previous_goal", "step_goal", "uncertainty"],
+        "properties": {
+          "step_id": {"type": "string", "pattern": "^T[1-9][0-9]*$"},
+          "edit_kind": {"type": "string",
+                        "enum": ["substantive", "presentation_only", "anonymization_only", "no_text_change", "unclear"]},
+          "file_identity": {"type": "string", "enum": ["same_file", "different_file", "unclear"]},
+          "intent_change": {"type": "string", "enum": ["yes", "no", "unclear"]},
+          "confidence": {"type": "string", "enum": ["high", "medium", "low", "unknown"]},
+          "evidence": {"type": "string"},
+          "previous_goal": {"type": "string"},
+          "step_goal": {"type": "string"},
+          "uncertainty": {"type": "string"}
+        }
+      }
+    }
+  }
+}

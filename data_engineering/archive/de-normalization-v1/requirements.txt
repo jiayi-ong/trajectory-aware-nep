@@ -1,0 +1,7 @@
+pandas
+pyarrow
+rapidfuzz
+ruptures
+openpyxl
+tabulate
+pytest

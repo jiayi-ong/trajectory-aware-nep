@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="320" fill="#ffffff"/>
+  <defs><style>.n{font-size:12px;fill:#57606a}</style></defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">ρ: how alike one developer's anchors are. The more alike, the less each extra one adds.</text>
+
+  <!-- Panel: low rho -->
+  <text x="20" y="70" font-weight="700">ρ near 0</text>
+  <text class="n" x="96" y="70">spread out</text>
+  <g class="n"><text x="20" y="109">developer 1</text><text x="20" y="149">developer 2</text><text x="20" y="189">developer 3</text></g>
+  <g stroke="#d0d7de"><line x1="110" y1="105" x2="380" y2="105"/><line x1="110" y1="145" x2="380" y2="145"/><line x1="110" y1="185" x2="380" y2="185"/></g>
+  <g fill="#9b1c1c"><circle cx="122" cy="105" r="5"/><circle cx="160" cy="105" r="5"/><circle cx="196" cy="105" r="5"/><circle cx="231" cy="105" r="5"/><circle cx="262" cy="105" r="5"/><circle cx="301" cy="105" r="5"/><circle cx="335" cy="105" r="5"/><circle cx="368" cy="105" r="5"/></g>
+  <g fill="#e67700"><circle cx="138" cy="145" r="5"/><circle cx="246" cy="145" r="5"/><circle cx="354" cy="145" r="5"/></g>
+  <g fill="#e64980"><circle cx="178" cy="185" r="5"/><circle cx="318" cy="185" r="5"/></g>
+  <text class="n" x="20" y="226">Anchors behave like independent draws.</text>
+
+  <line x1="410" y1="56" x2="410" y2="236" stroke="#eaeef2"/>
+
+  <!-- Panel: high rho -->
+  <text x="430" y="70" font-weight="700">ρ high</text>
+  <text class="n" x="486" y="70">bunched</text>
+  <g stroke="#d0d7de"><line x1="430" y1="105" x2="790" y2="105"/><line x1="430" y1="145" x2="790" y2="145"/><line x1="430" y1="185" x2="790" y2="185"/></g>
+  <g fill="#9b1c1c"><circle cx="702" cy="105" r="5"/><circle cx="710" cy="101" r="5"/><circle cx="718" cy="107" r="5"/><circle cx="724" cy="102" r="5"/><circle cx="731" cy="106" r="5"/><circle cx="737" cy="103" r="5"/><circle cx="744" cy="107" r="5"/><circle cx="750" cy="104" r="5"/></g>
+  <g fill="#e67700"><circle cx="560" cy="145" r="5"/><circle cx="570" cy="143" r="5"/><circle cx="579" cy="146" r="5"/></g>
+  <g fill="#e64980"><circle cx="642" cy="185" r="5"/><circle cx="652" cy="185" r="5"/></g>
+  <text class="n" x="430" y="226">Developer 1's anchors repeat one another.</text>
+
+  <!-- Axis note -->
+  <g class="n" text-anchor="middle"><text x="245" y="208">outcome J →</text><text x="655" y="208">outcome J →</text></g>
+
+  <line x1="20" y1="252" x2="800" y2="252" stroke="#eaeef2"/>
+  <text class="n" x="20" y="276">J: line Jaccard of the no-change prediction (the anchor's own text) against the target. It needs no labels.</text>
+  <text class="n" x="20" y="294">ρ comes from train and validation, and feeds each cell's n_eff.</text>
+</svg>

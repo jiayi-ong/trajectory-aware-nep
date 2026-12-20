@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 350" width="820" height="350" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="350" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <g id="flag"><line x1="0" y1="0" x2="0" y2="-14" stroke="#24292f" stroke-width="1.5"/><path d="M0,-14 l9,3.5 l-9,3.5 z" fill="#24292f"/></g>
+    <style>.f{fill:#f6f8fa;stroke:#d0d7de;stroke-width:1.3}.l{fill:#fde2ec;stroke:#e64980;stroke-width:1.4}.num{font-weight:700}.nm{font-size:13px}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">The suite runs 01 → 12 in order. Notebooks 06–12 depend on the teacher's labels.</text>
+
+  <!-- Row 1: 01–06 -->
+  <rect class="f" x="20" y="60" width="110" height="52" rx="8"/><rect class="f" x="144" y="60" width="110" height="52" rx="8"/><rect class="f" x="268" y="60" width="110" height="52" rx="8"/>
+  <rect class="f" x="392" y="60" width="110" height="52" rx="8"/><rect class="f" x="516" y="60" width="110" height="52" rx="8"/><rect class="l" x="640" y="60" width="110" height="52" rx="8"/>
+  <g class="num"><text x="32" y="82">01</text><text x="156" y="82">02</text><text x="280" y="82">03</text><text x="404" y="82">04</text><text x="528" y="82">05</text><text x="652" y="82">06</text></g>
+  <g class="nm"><text x="32" y="101">clean streams</text><text x="156" y="101">locations</text><text x="280" y="101">splits</text><text x="404" y="101">states, clock</text><text x="528" y="101">syntax, mid_edit</text><text x="652" y="101">continuity</text></g>
+  <use href="#flag" x="360" y="84"/>
+
+  <!-- Row 2: 07–12 -->
+  <rect class="l" x="20" y="170" width="110" height="52" rx="8"/><rect class="l" x="144" y="170" width="110" height="52" rx="8"/><rect class="l" x="268" y="170" width="110" height="52" rx="8"/>
+  <rect class="l" x="392" y="170" width="110" height="52" rx="8"/><rect class="l" x="516" y="170" width="110" height="52" rx="8"/><rect class="l" x="640" y="170" width="110" height="52" rx="8"/>
+  <g class="num"><text x="32" y="192">07</text><text x="156" y="192">08</text><text x="280" y="192">09</text><text x="404" y="192">10</text><text x="528" y="192">11</text><text x="652" y="192">12</text></g>
+  <g class="nm"><text x="32" y="211">labels, features</text><text x="156" y="211">cut detector</text><text x="280" y="211">segments, types</text><text x="404" y="211">manifest</text><text x="528" y="211">adequacy</text><text x="652" y="211">export</text></g>
+
+  <!-- Run order -->
+  <g stroke="#8c959f" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+    <line x1="130" y1="86" x2="140" y2="86"/><line x1="254" y1="86" x2="264" y2="86"/><line x1="378" y1="86" x2="388" y2="86"/><line x1="502" y1="86" x2="512" y2="86"/><line x1="626" y1="86" x2="636" y2="86"/>
+    <path d="M695,112 V140 H75 V164"/>
+    <line x1="130" y1="196" x2="140" y2="196"/><line x1="254" y1="196" x2="264" y2="196"/><line x1="378" y1="196" x2="388" y2="196"/><line x1="502" y1="196" x2="512" y2="196"/><line x1="626" y1="196" x2="636" y2="196"/>
+    <line x1="695" y1="222" x2="695" y2="240"/>
+  </g>
+  <rect x="652" y="244" width="86" height="24" rx="12" fill="#9b1c1c"/>
+  <text x="695" y="261" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-size="12" font-weight="700" fill="#ffffff">nep_eval</text>
+
+  <!-- Key -->
+  <line x1="20" y1="282" x2="800" y2="282" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <rect x="20" y="296" width="16" height="12" rx="3" fill="#fde2ec" stroke="#e64980"/>
+    <text x="44" y="307">depends on the labels, directly or through the cuts: re-run when the production labels arrive</text>
+    <use href="#flag" x="26" y="338"/>
+    <text x="44" y="335">uses only the reserved list: which developers may be labelled</text>
+  </g>
+</svg>
