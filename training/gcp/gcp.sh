@@ -111,21 +111,24 @@ select_gpu() {
 
 # Show what the project allows before the first create: project, quotas in
 # every region we may use, existing machines, and current image families.
+# `describe` has no --filter, so grep picks the GPU lines out of all quotas.
+# Quota lines read: [region,]metric,usage,limit.
 cmd_check() {
   echo "project: $(query config get-value project)"
   run_cmd services enable compute.googleapis.com
-  query compute project-info describe --flatten=quotas \
-    --filter="quotas.metric=GPUS_ALL_REGIONS" --format="table(quotas.metric,quotas.usage,quotas.limit)"
-  local region
+  local region quotas
+  quotas="$(query compute project-info describe --flatten="quotas[]" \
+    --format="csv[no-heading](quotas.metric,quotas.usage,quotas.limit)")"
+  grep '^GPUS_ALL_REGIONS,' <<<"$quotas" || echo "no GPUS_ALL_REGIONS quota listed"
   for region in $(for z in $NEP_ZONES_T4 $NEP_ZONES_L4; do echo "${z%-*}"; done | sort -u); do
-    query compute regions describe "$region" --flatten=quotas \
-      --filter="quotas.metric=NVIDIA_T4_GPUS OR quotas.metric=NVIDIA_L4_GPUS" \
-      --format="table(name,quotas.metric,quotas.usage,quotas.limit)"
+    quotas="$(query compute regions describe "$region" --flatten="quotas[]" \
+      --format="csv[no-heading](name,quotas.metric,quotas.usage,quotas.limit)")"
+    grep -E ',NVIDIA_(T4|L4)_GPUS,' <<<"$quotas" || echo "$region: no T4 or L4 quota listed"
   done
   query compute instances list --filter="name~^nep-"
-  echo "PyTorch CUDA 12 image families (pin one as NEP_IMAGE_FAMILY in gcp.env):"
-  query compute images list --project deeplearning-platform-release --no-standard-images \
-    --filter="family~pytorch AND family~cu12" --format="value(family)" | sort -u
+  echo "image families with their driver version (NEP_IMAGE_FAMILY in gcp.env needs nvidia-580 or newer):"
+  query compute images list --project "$NEP_IMAGE_PROJECT" --no-standard-images \
+    --filter="family~nvidia-" --format="value(family)" | sort -u
 }
 
 # Create the machine in the first zone that has stock. Only a stockout moves on

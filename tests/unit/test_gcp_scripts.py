@@ -20,9 +20,25 @@ GCP_DIR = REPO / "training" / "gcp"
 # Stub gcloud. It logs every call, prints $STUB_DIR/list for `instances list`,
 # prints a fixed image name for `images describe-from-family`, and fails
 # `instances create` with the text of $STUB_DIR/create_err_<zone> if that file exists.
+# Like the real gcloud, it refuses --filter on a `describe` command: only `list` has it.
 STUB = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG"
 case "$*" in
+  *" describe "*"--filter"*)
+    echo "ERROR: unrecognized arguments: --filter" >&2
+    exit 2 ;;
+  *"project-info describe"*)
+    printf 'SNAPSHOTS,0.0,1000.0\nGPUS_ALL_REGIONS,0.0,1.0\n'
+    exit 0 ;;
+  *"regions describe us-east4"*)
+    printf 'us-east4,CPUS,0.0,12.0\n'
+    exit 0 ;;
+  *"regions describe"*)
+    printf '%s,CPUS,0.0,12.0\n%s,NVIDIA_T4_GPUS,0.0,1.0\n%s,PREEMPTIBLE_NVIDIA_T4_GPUS,0.0,1.0\n' "$4" "$4" "$4"
+    exit 0 ;;
+  *"images list"*)
+    printf 'common-test-nvidia-580\ncommon-test-nvidia-580\n'
+    exit 0 ;;
   *"instances list"*)
     [ -f "$STUB_DIR/list_fails" ] && exit 1
     [ -f "$STUB_DIR/list" ] && cat "$STUB_DIR/list"
@@ -128,6 +144,28 @@ def test_usage_on_unknown_command() -> None:
 
 def test_usage_on_unknown_gpu(stub: dict[str, str]) -> None:
     assert run_gcp(["create", "a100"], stub).returncode == 2
+
+
+def test_check_prints_quotas_and_images(stub: dict[str, str]) -> None:
+    """`check` reaches its last step, and shows only the on-demand GPU quotas."""
+    result = run_gcp(["check"], stub)
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert "GPUS_ALL_REGIONS,0.0,1.0" in lines
+    assert "us-central1,NVIDIA_T4_GPUS,0.0,1.0" in lines
+    assert "us-east4: no T4 or L4 quota listed" in lines  # a region without a GPU metric does not stop it
+    assert not any("PREEMPTIBLE" in line or "CPUS" in line or "SNAPSHOTS" in line for line in lines)
+    assert lines.count("common-test-nvidia-580") == 1
+    assert lines[-1] == "common-test-nvidia-580"
+
+
+def test_pinned_image_has_a_driver_for_the_locked_torch() -> None:
+    """The pinned family names its driver, at least 580: the locked torch is built for CUDA 13."""
+    text = (GCP_DIR / "gcp.env").read_text(encoding="utf-8")
+    match = re.search(r'^NEP_IMAGE_FAMILY="\$\{NEP_IMAGE_FAMILY-([\w-]+)\}"', text, re.M)
+    assert match, "NEP_IMAGE_FAMILY must be pinned, and an empty value in the environment must stay empty"
+    driver = re.search(r"-nvidia-(\d+)$", match.group(1))
+    assert driver and int(driver.group(1)) >= 580, match.group(1)
 
 
 def test_create_dry_run_command(stub: dict[str, str]) -> None:
