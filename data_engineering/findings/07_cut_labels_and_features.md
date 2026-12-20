@@ -78,7 +78,7 @@ rate, stability and representativeness bound what the detector can claim.
    - On the 34 steps that people settled, the teacher gave their label on 88 %. Always answering "no" would give it on
      82 %.
    - The round neither confirms nor refutes the labels
-     (`llm-trajectory-analysis/findings/v3_light_r1.md` on `feat/v3-light-r1`, commit `9bfbe52`).
+     ([`v3_light_r1.md`](../../llm-trajectory-analysis/findings/v3_light_r1.md)).
 3. **A cut, to the teacher, mostly follows a pause and a larger, more different edit.**
    - This matches the definition of a new objective.
    - It also means a detector can rely on cheap timing and size features.

@@ -84,17 +84,26 @@ def cut_windows(streams: pd.DataFrame, window_steps: int, context_steps: int, mi
     return pd.DataFrame(records, columns=columns).sort_values("window_id").reset_index(drop=True)
 
 
-def draw_windows(windows: pd.DataFrame, seed: int, per_stratum: int) -> pd.DataFrame:
+def draw_windows(windows: pd.DataFrame, seed: int, per_stratum: int, per_developer: int | None) -> pd.DataFrame:
     """Draws up to `per_stratum` eligible windows from each stratum, with one seeded generator.
 
-    Strata are visited in sorted order and the window IDs inside a stratum are sorted first, so the draw does not
-    depend on the row order. Equal numbers per stratum make the strata comparable in the pilot; the inclusion
-    probability n_h / N_h allows reweighting to the population.
+    With `per_developer`, the draw has two phases:
+    1. Keep a random `per_developer` of each developer's eligible windows (all of them if fewer). Over all strata, a
+       window of a developer with n_d windows is kept with probability min(1, per_developer / n_d).
+    2. Draw `per_stratum` of the N_h windows kept in each stratum.
+
+    The inclusion probability is the product of the two: min(1, per_developer / n_d) * n_h / N_h. Weights of 1 over it
+    reweight the sample to the population (the two-phase estimator of Särndal et al. 1992, chapter 9). Without
+    `per_developer`, it is n_h / N_h over all eligible windows.
+
+    Developers, strata and window IDs are visited in sorted order, so the draw does not depend on the row order. Equal
+    numbers per stratum make the strata comparable.
 
     Args:
-        windows: Windows with `window_id`, `stratum` and `eligible`.
+        windows: Windows with `window_id`, `stratum` and `eligible`, and `developer` if `per_developer` is given.
         seed: Seeds numpy.random.default_rng.
         per_stratum: Windows to draw per stratum.
+        per_developer: The most windows of one developer, or None for no limit.
 
     Returns:
         A copy with `sampled` and `inclusion_prob` (NaN for ineligible windows).
@@ -103,11 +112,22 @@ def draw_windows(windows: pd.DataFrame, seed: int, per_stratum: int) -> pd.DataF
     out["sampled"] = False
     out["inclusion_prob"] = np.nan
     rng = np.random.default_rng(seed)
+
+    kept, kept_prob = out["eligible"].copy(), pd.Series(1.0, index=out.index)
+    if per_developer is not None:
+        for _, ids in out[out["eligible"]].sort_values("window_id").groupby("developer")["window_id"]:
+            n = min(per_developer, len(ids))
+            chosen = rng.choice(ids.to_numpy(), size=n, replace=False)
+            kept.loc[ids.index] = ids.isin(chosen)
+            kept_prob.loc[ids.index] = n / len(ids)
+
     for stratum in sorted(out.loc[out["eligible"], "stratum"].unique()):
         in_stratum = out["eligible"] & (out["stratum"] == stratum)
-        ids = sorted(out.loc[in_stratum, "window_id"])
+        ids = sorted(out.loc[in_stratum & kept, "window_id"])
+        if not ids:
+            continue
         n = min(per_stratum, len(ids))
         chosen = set(rng.choice(ids, size=n, replace=False))
-        out.loc[in_stratum, "inclusion_prob"] = n / len(ids)
+        out.loc[in_stratum, "inclusion_prob"] = kept_prob[in_stratum] * n / len(ids)
         out.loc[in_stratum & out["window_id"].isin(chosen), "sampled"] = True
     return out

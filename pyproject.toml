@@ -22,7 +22,7 @@ parsing = ["tree-sitter>=0.23", "tree-sitter-python", "tree-sitter-javascript", 
 where = ["src"]
 
 [tool.setuptools.package-data]
-nep_traj_analysis = ["prompts/*/*"]
+nep_traj_analysis = ["prompts/*/*", "human/*.html"]
 
 [tool.pytest.ini_options]
 # The trajectory-analysis integration tests reuse the builders in tests/unit/traj_helpers.py.

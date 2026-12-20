@@ -57,6 +57,7 @@ The v1 group pipeline is left unchanged, so its runs stay reproducible. The wind
 - **Reserved developers.** A developer is reserved when SHA-256 of "seed:developer", read as a number in [0, 1), is below 0.10. Every member of a reserved developer's cluster is then reserved too. Pilot windows come only from reserved developers. The list goes to `outputs/.../<run_id>/reserved_developers.csv`.
   - **Contract with DE:** keep these developers out of the test split.
 - **Strata and draw.** The strata are family (python, js_ts, unknown) × size band (< 10k, ≥ 10k characters). Up to 6 windows are drawn per stratum with one seeded generator, and each window records its inclusion probability. Windows whose prompt exceeds 120,000 characters are left out, and are counted per stratum.
+- **Limit per developer** (`sampling.max_windows_per_developer`, `null` for none). Ten of the 129 developers with eligible windows hold 45 % of them, so a large draw without a limit repeats the same few people. With a limit c, the draw has two phases: keep a random c of each developer's n_d eligible windows, then draw n_h of the N_h windows kept in each stratum. The inclusion probability is min(1, c / n_d) × n_h / N_h. The limit counts one run's windows, not those of earlier runs.
 
 ## 5. The prompt (`prompts/trajectory_v2/`)
 
@@ -175,6 +176,11 @@ The prompt's definition of a context mixes levels (a function, a class, a featur
 - **Same seed:** the seed is `run_0003`'s, so the reserved developers are the same.
 - **Fresh windows:** `run_0003`'s windows are excluded (`sampling.exclude_runs`), because the prompt was written after reading them.
 - **Runs without labels:** `run_0005` and `run_0006` drew the same windows with the wording of commit `8151488`, which asked for a `rationale` first and said that the labels would train a cheaper detector. Every call was refused, so they hold no labels.
+
+**The larger run.** `run_0009` draws up to 50 windows per stratum, at most 3 per developer, and excludes the windows of `run_0003` and `run_0007`: 136 windows with 1,202 labelled steps from 92 developers.
+- **Why this size:** data engineering's adequacy gate needs 40 `yes` from 20 developers in a held-out 30 % of the labelled developer clusters. In 400 simulated draws with labels resampled from the pilot, `run_0007` and a run of this size passed in 90 %. Forty windows per stratum passed in 79 %.
+- **The windows drawn:** with data engineering's split seed, the held-out part has 26 developers. At the pilot's rates, about 62 `yes` are expected there.
+- **Limit 3:** at this size a limit of 2 passed in 81 % and a limit of 4 in 87 %.
 
 **The review measures:**
 - **Validity and cost** by stratum.

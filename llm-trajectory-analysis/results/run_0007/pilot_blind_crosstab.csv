@@ -1,0 +1,19 @@
+run,reading,run label,steps
+run_0007,no,no,52
+run_0007,no,unclear,5
+run_0007,no,yes,2
+run_0007,unclear,no,1
+run_0007,unclear,unclear,5
+run_0007,unclear,yes,1
+run_0007,yes,no,1
+run_0007,yes,unclear,0
+run_0007,yes,yes,9
+run_0008,no,no,52
+run_0008,no,unclear,3
+run_0008,no,yes,4
+run_0008,unclear,no,2
+run_0008,unclear,unclear,3
+run_0008,unclear,yes,2
+run_0008,yes,no,1
+run_0008,yes,unclear,0
+run_0008,yes,yes,9

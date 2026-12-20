@@ -158,7 +158,7 @@ table on (`source_key`, `target_key`).
 
 **Reserved developers.** The labelling runs draw windows only from reserved developers
 (`outputs/llm-trajectory-analysis/<run_id>/reserved_developers.csv`, see
-[`llm-trajectory-analysis/README.md`](../llm-trajectory-analysis/README.md#window-labelling-trajectory_v2-and-trajectory_v3)).
+[`llm-trajectory-analysis/README.md`](../llm-trajectory-analysis/README.md#step-1-the-llm-run)).
 Notebook 03 keeps them, with their content clusters, out of the test split.
 
 ## Locations
