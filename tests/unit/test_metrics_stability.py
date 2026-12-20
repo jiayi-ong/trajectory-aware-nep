@@ -38,3 +38,19 @@ def test_short_trace_is_censored_not_unstable() -> None:
     table, pooled = score("stable_f1", [make_input("L", ["L"])], k=2)
     assert table.iloc[0]["status"] == "censored"
     assert pooled["stable_f1"].value is None
+
+
+@pytest.mark.parametrize(
+    "states,expected",
+    [
+        (["L", "LR", "LG", "L"], 1.0),
+        (["L", "LR", "LG", "G"], 0.0),
+        (["L", "LR", "G", "LG"], 0.0),
+    ],
+    ids=["kept-through-four", "lost-at-four", "restored-at-four"],
+)
+def test_report_horizon_with_exact_next_prediction(states, expected):
+    """The same correct log insertion can have different retention histories."""
+    inputs = [make_input("L", states)]
+    assert score("edit_f1", inputs)[1]["edit_f1"].value == 1.0
+    assert score("stable_f1", inputs, k=4)[1]["stable_f1"].value == expected
