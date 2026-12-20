@@ -1,5 +1,13 @@
 # Trajectory normalization and data export
 
+> **Archived.** This round of data engineering is discontinued and kept as a record. The suite in
+> [`data_engineering/notebooks/`](../../notebooks/) covers normalization, segmentation and export instead, and uses
+> nothing from this folder. The text below describes the work as it stood on Dec 6, 2026: the boundary detector was
+> never validated, and the v1 choices were never adopted.
+>
+> **Re-running.** The commands assume this folder's former location, `normalization/` at the repository root. Check out
+> the tag that marks that state first: `git checkout de-normalization-v1`.
+
 This folder holds the trajectory normalization work, including temporal segmentation (where trajectories are cut). It covers the rule-based boundary detector, the labeling and human-check tools and their findings, and the exporter that turns DECODE into nep_eval's input format (spec §6). It moved here from the separate `decode-nep-capstone` repo, which has the earlier commit history.
 
 **Status (Dec 6, 2026):** the detector is **unvalidated** ([findings/01](findings/01_ai_labeling_and_human_check.md)). The exporter's v0 output passes the spec §6.2 rules under an independent check. The v1 choices in [normalization_decisions.md](docs/normalization_decisions.md) are a draft awaiting team decisions.

@@ -2,7 +2,7 @@
 
 Dec 3, 2026, updated Dec 6 · Draft for the Monday Dec 7 team sync. Nothing here is decided until the team agrees.
 
-This record turns [trajectory_normalization.md](../../docs/trajectory_normalization.md) into concrete choices for the v1 export. It covers each axis in §5 of that doc, plus four choices the exporter also makes: eligibility, temporal segmentation, the split and weighting. Each entry gives the rule, what it discards, the evidence so far, what results must disclose, and what is still open.
+This record turns [trajectory_normalization.md](../../../../docs/trajectory_normalization.md) into concrete choices for the v1 export. It covers each axis in §5 of that doc, plus four choices the exporter also makes: eligibility, temporal segmentation, the split and weighting. Each entry gives the rule, what it discards, the evidence so far, what results must disclose, and what is still open.
 
 Status labels:
 
