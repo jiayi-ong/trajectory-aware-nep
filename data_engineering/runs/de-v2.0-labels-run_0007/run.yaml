@@ -1,0 +1,75 @@
+run_id: de-v2.0-labels-run_0007
+git_tag: de-v2.0-labels-run_0007
+git_commit: 7ebca81956b6db46f91efbba6ac8f167853c4c13
+saved_utc: '2026-12-20T01:44:11.806163+00:00'
+construction_version: de-v2.0
+source_dataset_version: 881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a
+labels:
+  label_runs:
+  - run_0007
+  repeat_runs:
+  - run_0008
+  reference_labels:
+  - outputs/llm-trajectory-analysis/run_0007/blind_review/reviewer_labels.csv
+outcome:
+  detector_rung: R1
+  detector_gate_passed: false
+  typology: clusters
+  typology_k: 5
+export:
+  version: de-v2.0-dedb4b9b020f
+  folder: data/processed/nep_de_v2/de-v2.0-dedb4b9b020f
+  sha256:
+    trajectories.jsonl: dedb4b9b020f957bf8ecf859e13115442ab664b91a9d9263fb20083a0b3d4a96
+    manifest.yaml: 5afa2ac495542a1bd2dbf1e26cafbd4fb46ab945dff1ad6cbc2bcaf00bf25857
+    anchors.parquet: be991cdabef462af7d31c2f0c5b808cbd78847846ef1ba4d1c79f4e5b8587faf
+snapshot:
+  folder: data/processed/de_runs/de-v2.0-labels-run_0007
+  sha256:
+    clean_streams/developer_clusters.parquet: 2701ca8f14682a4d3ac7869da315a94080e0821f52ac113b09ce089e70554a9d
+    clean_streams/events.parquet: 75fc1482f536fc57b74f9bb0216786a7630fe8cf57fe2499ed1109f45a0df241
+    clean_streams/provenance.json: a86b910fda67b593b4e7903fdfe89468278a0e9923f5f248c6f855eb41a20a7c
+    clean_streams/snapshots.parquet: 52845a3e53e2aa215bcd7363f7da7c78b0e3c1020edf80f401b98b9181a2fe7c
+    clean_streams/states.parquet: 0aae1fe9fb6a23199f8dd098200cee3ad567c28cd01c277749bbe0cdcc3c742d
+    clean_streams/steps.parquet: 784c2be6fd3d065f3ebf2b85ad9cfc167fb3d2b704d3d359538ee7c31b55209e
+    clean_streams/streams.parquet: 4f61870529a47653109ffd2ed3e4f2b4e2a6db8c2950fc3f2b3965984bc058ec
+    continuity/audit_codes.csv: 864baca5d804b0f3351fcad7752fda733d0dab0f092348eec1105bfdcb94e0fb
+    continuity/audit_sample.parquet: f8346d3c1ba15eaf15239c6d0b86528abdc29e84be2c219950756b2988364cc7
+    continuity/provenance.json: 59ec951837968c8f974f4bf7297869b3e1515b718239359e7324fc2fad1effc8
+    continuity/step_continuity.parquet: dcf6bba877b9903ad6d064237e9382bea614beb8d2686b539ade02d6d0cc538e
+    cut_features/features.parquet: e5c7dce530db805eb89623e44b3641aef268c7d4cebd0dc95ab2d919907eb27f
+    cut_features/provenance.json: 8ed9c00eba37de58972628620fe4ac6b8ed220e50061dfd631afdf55c5a784e9
+    cuts/coefficients.parquet: bdc35cfb52953bdc7e60ff3abd84f211e20ed34a4eef80aca89b9839f029bc7e
+    cuts/provenance.json: a459acda7a07605c49e030b499fef96a1a67ae4f1c1c82f527f3c70c5cdae7ed
+    cuts/step_cuts.parquet: 39528fc607c7f7277e7fbb9e52467f7243940d76d1330493be9a4c394d025922
+    labels/run_0003/labels.csv: f9a2e3e7d8d78ce1fdc9629dfb7f091479361c9555c522aed5af0739293dd71d
+    labels/run_0003/reserved_developers.csv: 9523021b418073183a7b5befff8070bb2c04810f7ef87114371e75907668ed45
+    labels/run_0004/labels.csv: 1242a6bea0b09457923ee4e2b64a441373c5d06217b44bf7c8064e5937bff81d
+    labels/run_0004/reserved_developers.csv: 9523021b418073183a7b5befff8070bb2c04810f7ef87114371e75907668ed45
+    labels/run_0005/labels.csv: ee3844fb9f3b080844ee49d22d3fe740b5ffd9dfb54949afb5c358c595ccfff8
+    labels/run_0005/reserved_developers.csv: 9523021b418073183a7b5befff8070bb2c04810f7ef87114371e75907668ed45
+    labels/run_0006/reserved_developers.csv: 9523021b418073183a7b5befff8070bb2c04810f7ef87114371e75907668ed45
+    labels/run_0007/blind_review/reviewer_labels.csv: b0f5c2ee247dea746cdf546e049c84c4bd9de7ecc468b3e33435721297b9c0d0
+    labels/run_0007/labels.csv: 48d3aaa6f2a80a59a96fb26b0ddaa2849ad320a1fc96b841c49f5eab137d6b21
+    labels/run_0007/reserved_developers.csv: 9523021b418073183a7b5befff8070bb2c04810f7ef87114371e75907668ed45
+    labels/run_0007/run_metadata.yaml: 914c8cc546e7778140506ddc1416ff0a4991d21e311a0f98fa2bf1f340b6da11
+    labels/run_0007/windows.csv: 3a3c6018ea7a5806af1e75dd6a95a889bce8916a5bc6d1bcbe33bd184046fd66
+    labels/run_0008/labels.csv: 0c1271f67b0c9634ea9e0b8322d9c66347875d6369ec7b2d24a7380068894cfa
+    labels/run_0008/reserved_developers.csv: 9523021b418073183a7b5befff8070bb2c04810f7ef87114371e75907668ed45
+    labels/run_0008/run_metadata.yaml: 32d92821fd855a6397c59cd17f718e53e90614f23bae23e8b98623c2b763fed5
+    labels/run_0008/windows.csv: 3a3c6018ea7a5806af1e75dd6a95a889bce8916a5bc6d1bcbe33bd184046fd66
+    locations/provenance.json: b1939c28dcb82b3da9d2657200ebc0b8599acb2284518e5a8b888ccb90c02743
+    locations/step_locations.parquet: 29cefde1e4b1bd4ce41d667c69e3b274873b5d0a807787803f70024977e489e9
+    manifest/anchors.parquet: be991cdabef462af7d31c2f0c5b808cbd78847846ef1ba4d1c79f4e5b8587faf
+    manifest/provenance.json: 261e25d075c71f2b53f2cab52c9f187f2a5324f7e76742fb35c0610d65844339
+    segments/provenance.json: 46227eb61829b188c828e8f7402f7e9b8f4d5058ffddb376c58ea2dfe089bab8
+    segments/segments.parquet: 63fac63d6cf7ed4182db378d2d24643bf23c3fa1613e7874ab764398805339e8
+    segments/state_segments.parquet: f111435b42d07ea73aac9b372030a120115faa1b3fb43edcb55f6f452a49c121
+    splits/developer_splits.parquet: bdcd6b64efa64c14f8ecfd52ecd9a25d61178e751374b128e4e226e1afccf23b
+    splits/provenance.json: 9823d7c559ca31c749db04249790d08fb67dac5dfdea50eaef28636cd353c6f1
+    states/distinct_states.parquet: 218cf201a4f4c4b3aaba9c5c6c8f293162a80723509f41d3ef78e31c3365bc1f
+    states/distinct_steps.parquet: 0c38503e63f40ad0319cc031c3b26fec220a03dd6fb083af880b9a10d6534846
+    states/provenance.json: 3a6a5509f1c50394b9c05d0240fbf7e71571a7511b3f8b2ec5344b044daf3067
+    syntax/provenance.json: f20486249873e29193e61b2915beeb97592a34cf1c1b0d85c76eb3de4d2a3cb0
+    syntax/state_syntax.parquet: 15c03be47268a10acd407ee9ab754a68858c835a7c4de53ab8e61d57a444d30c
+    syntax/step_syntax.parquet: 0fb394cb5001c870950d21ad72216cbc513a70b5fa3d094e3d96d9e4597ae2b2

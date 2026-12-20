@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" width="820" height="330" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="330" fill="#ffffff"/>
+  <defs>
+    <g id="flag"><line x1="0" y1="0" x2="0" y2="-14" stroke="#24292f" stroke-width="1.5"/><path d="M0,-14 l9,3.5 l-9,3.5 z" fill="#24292f"/></g>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">The draw: bin units by volume, shuffle once, then fill test, validation and train in turn.</text>
+
+  <!-- Volume bins -->
+  <text x="20" y="66" font-size="12" fill="#57606a">units binned by volume (clean states), cut at the quantiles VOLUME_QUANTILES</text>
+  <g fill="#f6f8fa" stroke="#d0d7de">
+    <rect x="20" y="76" width="150" height="26" rx="5"/>
+    <rect x="176" y="76" width="150" height="26" rx="5"/>
+    <rect x="488" y="76" width="150" height="26" rx="5"/>
+    <rect x="644" y="76" width="156" height="26" rx="5"/>
+  </g>
+  <rect x="332" y="76" width="150" height="26" rx="5" fill="#fde2ec" stroke="#e64980" stroke-width="1.8"/>
+
+  <!-- One bin, shuffled once -->
+  <rect x="12" y="152" width="568" height="54" rx="8" fill="none" stroke="#e64980" stroke-width="1.2"/>
+  <text x="20" y="142" font-size="12" font-weight="600">the pink bin, shuffled once →</text>
+  <g stroke-width="1.6">
+    <rect x="20" y="162" width="30" height="34" rx="5" fill="#fde2ec" stroke="#e64980"/>
+    <rect x="58" y="162" width="56" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="122" y="162" width="30" height="34" rx="5" fill="#fde2ec" stroke="#e64980"/>
+    <rect x="160" y="162" width="30" height="34" rx="5" fill="#fff0db" stroke="#e67700"/>
+    <rect x="198" y="162" width="56" height="34" rx="5" fill="#fff0db" stroke="#e67700"/>
+    <rect x="262" y="162" width="30" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="300" y="162" width="30" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="338" y="162" width="56" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="402" y="162" width="30" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="440" y="162" width="30" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="478" y="162" width="56" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+    <rect x="542" y="162" width="30" height="34" rx="5" fill="#fbe3e3" stroke="#9b1c1c"/>
+  </g>
+  <use href="#flag" x="80" y="160"/>
+
+  <!-- Legend -->
+  <g font-size="12">
+    <rect x="620" y="140" width="14" height="14" rx="3" fill="#fde2ec" stroke="#e64980" stroke-width="1.6"/><text x="642" y="152">test</text>
+    <rect x="620" y="162" width="14" height="14" rx="3" fill="#fff0db" stroke="#e67700" stroke-width="1.6"/><text x="642" y="174">validation</text>
+    <rect x="620" y="184" width="14" height="14" rx="3" fill="#fbe3e3" stroke="#9b1c1c" stroke-width="1.6"/><text x="642" y="196">train</text>
+    <use href="#flag" x="624" y="222"/><text x="642" y="218">reserved unit</text>
+    <text x="620" y="240" fill="#57606a">wide box: a cluster</text>
+  </g>
+
+  <line x1="20" y1="258" x2="800" y2="258" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="282">1. Test takes units in order, skipping reserved ones, until it holds 10 % of the bin's developers.</text>
+    <text x="20" y="302">2. Validation carries on after test's last pick. 3. Train takes the rest, skipped reserved units included.</text>
+  </g>
+</svg>

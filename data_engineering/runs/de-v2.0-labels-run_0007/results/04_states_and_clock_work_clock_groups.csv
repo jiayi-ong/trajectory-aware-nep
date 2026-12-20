@@ -1,0 +1,41 @@
+grouping,group,L,anchors,share of L = 1
+family,js_ts,1,7962,1.0
+family,python,1,21000,1.0
+family,unknown,1,43,1.0
+family,js_ts,2,7727,0.9705
+family,python,2,20380,0.9705
+family,unknown,2,43,1.0
+family,js_ts,4,5564,0.6988
+family,python,4,14668,0.6985
+family,unknown,4,31,0.7209
+family,js_ts,8,3485,0.4377
+family,python,8,9440,0.4495
+family,unknown,8,16,0.3721
+family,js_ts,16,2098,0.2635
+family,python,16,6253,0.2978
+family,unknown,16,15,0.3488
+family,js_ts,32,1261,0.1584
+family,python,32,4132,0.1968
+family,unknown,32,12,0.2791
+family,js_ts,64,731,0.0918
+family,python,64,2740,0.1305
+family,unknown,64,7,0.1628
+family,js_ts,128,400,0.0502
+family,python,128,1665,0.0793
+family,unknown,128,2,0.0465
+size_band,< 10k chars,1,24414,1.0
+size_band,>= 10k chars,1,4591,1.0
+size_band,< 10k chars,2,23676,0.9698
+size_band,>= 10k chars,2,4474,0.9745
+size_band,< 10k chars,4,16624,0.6809
+size_band,>= 10k chars,4,3639,0.7926
+size_band,< 10k chars,8,10216,0.4184
+size_band,>= 10k chars,8,2725,0.5936
+size_band,< 10k chars,16,6336,0.2595
+size_band,>= 10k chars,16,2030,0.4422
+size_band,< 10k chars,32,3868,0.1584
+size_band,>= 10k chars,32,1537,0.3348
+size_band,< 10k chars,64,2318,0.0949
+size_band,>= 10k chars,64,1160,0.2527
+size_band,< 10k chars,128,1212,0.0496
+size_band,>= 10k chars,128,855,0.1862

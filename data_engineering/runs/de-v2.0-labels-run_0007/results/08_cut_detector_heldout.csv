@@ -1,0 +1,2 @@
+gate_passed,decided,yes,tp,fp,fn,precision,recall,f1,ap,boundary_precision,boundary_recall,boundary_f1,cut_rate_on_unclear
+False,32,7,5,10,2,0.3333,0.7143,0.4545,0.6751,0.3,0.8571,0.4444,0.7143

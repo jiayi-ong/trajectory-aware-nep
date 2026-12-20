@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 286" width="820" height="286" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="286" fill="#ffffff"/>
+  <defs>
+    <style>.chip{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.2}.code{font-family:Consolas,Menlo,monospace;font-size:13px}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">A step switches location when both steps' units are reliable and share none.</text>
+
+  <g fill="#57606a">
+    <text x="20" y="92">previous step</text>
+    <text x="20" y="142">this step</text>
+  </g>
+
+  <!-- Case 1: disjoint, so a switch -->
+  <rect class="chip" x="190" y="74" width="52" height="26" rx="13"/><text class="code" x="216" y="92" text-anchor="middle">load</text>
+  <rect class="chip" x="190" y="124" width="52" height="26" rx="13"/><text class="code" x="216" y="142" text-anchor="middle">get</text>
+  <text x="190" y="190" font-weight="700">yes</text>
+  <text x="190" y="208" font-size="12" fill="#57606a">no unit in common</text>
+
+  <!-- Case 2: overlapping, so no switch -->
+  <rect class="chip" x="410" y="74" width="52" height="26" rx="13"/><text class="code" x="436" y="92" text-anchor="middle">load</text>
+  <rect x="470" y="74" width="52" height="26" rx="13" fill="#fde2ec" stroke="#e64980" stroke-width="1.6"/><text class="code" x="496" y="92" text-anchor="middle">get</text>
+  <rect x="470" y="124" width="52" height="26" rx="13" fill="#fde2ec" stroke="#e64980" stroke-width="1.6"/><text class="code" x="496" y="142" text-anchor="middle">get</text>
+  <rect class="chip" x="530" y="124" width="52" height="26" rx="13"/><text class="code" x="556" y="142" text-anchor="middle">add</text>
+  <text x="410" y="190" font-weight="700">no</text>
+  <text x="410" y="208" font-size="12" fill="#57606a">they share get, though</text>
+  <text x="410" y="224" font-size="12" fill="#57606a">the work moved to add</text>
+
+  <!-- Case 3: unreliable, so unclear -->
+  <rect x="680" y="74" width="52" height="26" rx="13" fill="#fff0db" stroke="#e67700" stroke-width="1.6" stroke-dasharray="4 3"/><text x="706" y="92" text-anchor="middle">?</text>
+  <rect class="chip" x="680" y="124" width="52" height="26" rx="13"/><text class="code" x="706" y="142" text-anchor="middle">get</text>
+  <text x="680" y="190" font-weight="700">unclear</text>
+  <text x="680" y="208" font-size="12" fill="#57606a">a changed line sits</text>
+  <text x="680" y="224" font-size="12" fill="#57606a">in an ERROR node</text>
+
+  <line x1="20" y1="244" x2="800" y2="244" stroke="#eaeef2"/>
+  <text x="20" y="268" font-size="12" fill="#57606a">Also unclear: a stream's first substantive step, and the step after an unreliable one. Location is a feature, never a cut.</text>
+</svg>

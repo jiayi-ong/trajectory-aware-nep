@@ -1,0 +1,119 @@
+{
+  "dataset": {
+    "version": "881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a"
+  },
+  "git_commit": "91a8458555e1ecd1e2a2b7d7b0a2a2e6cb3233c6",
+  "packages": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "psutil": "7.2.2",
+    "pyarrow": "26.0.1",
+    "pyyaml": "6.0.4",
+    "rapidfuzz": "3.14.6",
+    "scipy": "1.17.1",
+    "torch": null,
+    "transformers": null
+  },
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "settings": {
+    "BOOTSTRAP_REPLICATES": 1000,
+    "BOOTSTRAP_SEED": 20261219,
+    "BOUNDARY_TOLERANCE": 1,
+    "CALIBRATION_MISS": 0.1,
+    "CALIBRATION_MISS_DECILES": 3,
+    "CV_SEED": 20261218,
+    "DETECTOR_SPLIT_SEED": 20261217,
+    "DETECTOR_TEST_SHARE": 0.3,
+    "FEATURES": [
+      "log_gap",
+      "valley_pause",
+      "log_line_work",
+      "dissimilarity",
+      "switch_yes",
+      "switch_unclear",
+      "log_units",
+      "blocks_only",
+      "location_unreliable",
+      "mid_edit",
+      "from_y0",
+      "ai_seen",
+      "ai_unseen",
+      "ai_possible",
+      "family_js_ts",
+      "family_unknown",
+      "large_file"
+    ],
+    "FEATURES_DIR": "data/processed/cut_features",
+    "GATE_MIN_DEVELOPERS": 20,
+    "GATE_MIN_YES": 40,
+    "LABEL_RUNS": [
+      "run_0007"
+    ],
+    "LAMBDAS": [
+      0.1,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "NOTEBOOK": "08_cut_detector",
+    "N_FOLDS": 5,
+    "OUTPUT_DIR": "data/processed/cuts",
+    "PREVIOUS_FEATURES": [
+      "prev_log_gap",
+      "prev_log_line_work"
+    ],
+    "RESULTS_DIR": "data_engineering/results",
+    "RUNGS": {
+      "R1": [
+        "log_gap"
+      ],
+      "R2": [
+        "log_gap",
+        "valley_pause",
+        "log_line_work",
+        "dissimilarity",
+        "switch_yes",
+        "switch_unclear",
+        "log_units",
+        "blocks_only",
+        "location_unreliable",
+        "mid_edit",
+        "from_y0",
+        "ai_seen",
+        "ai_unseen",
+        "ai_possible",
+        "family_js_ts",
+        "family_unknown",
+        "large_file"
+      ],
+      "R3": [
+        "log_gap",
+        "valley_pause",
+        "log_line_work",
+        "dissimilarity",
+        "switch_yes",
+        "switch_unclear",
+        "log_units",
+        "blocks_only",
+        "location_unreliable",
+        "mid_edit",
+        "from_y0",
+        "ai_seen",
+        "ai_unseen",
+        "ai_possible",
+        "family_js_ts",
+        "family_unknown",
+        "large_file",
+        "prev_log_gap",
+        "prev_log_line_work"
+      ]
+    },
+    "SPLITS_DIR": "data/processed/splits",
+    "TREE_DEPTH": 3,
+    "TREE_MIN_LEAF": 10,
+    "features_git_commit": "91a8458555e1ecd1e2a2b7d7b0a2a2e6cb3233c6"
+  },
+  "timestamp_utc": "2026-12-20T01:32:28.684025+00:00"
+}

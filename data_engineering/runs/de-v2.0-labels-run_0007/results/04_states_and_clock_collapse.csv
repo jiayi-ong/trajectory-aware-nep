@@ -1,0 +1,8 @@
+quantity,count
+clean states,41834
+distinct states,40541
+runs of 2 or more captures,1291
+captures merged away,1293
+runs holding an inserted y0,21
+streams with at least one run,252
+streams with fewer than 2 distinct states,52

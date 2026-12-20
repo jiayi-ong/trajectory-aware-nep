@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" width="820" height="320" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="320" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <style>.q{fill:#f6f8fa;stroke:#d0d7de}.leaf{fill:#fde2ec;stroke:#e64980}.lab{font-size:12px;fill:#57606a}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">The five-way rule: openers first, then other segments by size and by whether they return.</text>
+
+  <!-- Questions -->
+  <rect class="q" x="20" y="150" width="120" height="34" rx="6"/><text x="34" y="172">opener?</text>
+  <rect class="q" x="200" y="150" width="240" height="34" rx="6"/><text x="214" y="172">≥ MULTI_MIN substantive steps?</text>
+  <rect class="q" x="500" y="113" width="100" height="30" rx="6"/><text x="512" y="133">reversal?</text>
+  <rect class="q" x="500" y="213" width="100" height="30" rx="6"/><text x="512" y="233">reversal?</text>
+
+  <!-- Leaves -->
+  <g>
+    <rect class="leaf" x="650" y="58" width="150" height="28" rx="14"/>
+    <rect class="leaf" x="650" y="96" width="150" height="28" rx="14"/><rect class="leaf" x="650" y="132" width="150" height="28" rx="14"/>
+    <rect class="leaf" x="650" y="196" width="150" height="28" rx="14"/><rect class="leaf" x="650" y="232" width="150" height="28" rx="14"/>
+  </g>
+  <g font-weight="600"><text x="666" y="77">opener</text><text x="666" y="115">single</text><text x="666" y="151">single + return</text><text x="666" y="215">multi</text><text x="666" y="251">multi + return</text></g>
+
+  <!-- Branches -->
+  <g stroke="#8c959f" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+    <path d="M80,150 V72 H644"/>
+    <line x1="140" y1="167" x2="194" y2="167"/>
+    <path d="M440,160 C470,160 470,128 494,128"/>
+    <path d="M440,174 C470,174 470,228 494,228"/>
+    <path d="M600,124 C624,124 624,110 644,110"/><path d="M600,132 C624,132 624,146 644,146"/>
+    <path d="M600,224 C624,224 624,210 644,210"/><path d="M600,232 C624,232 624,246 644,246"/>
+  </g>
+  <g class="lab"><text x="88" y="112">yes</text><text x="152" y="160">no</text><text x="452" y="134">no</text><text x="452" y="216">yes</text>
+    <text x="618" y="106">no</text><text x="618" y="160">yes</text><text x="618" y="206">no</text><text x="618" y="260">yes</text></g>
+
+  <line x1="20" y1="276" x2="800" y2="276" stroke="#eaeef2"/>
+  <g class="lab">
+    <text x="20" y="296">opener: the stream's first segment, or one whose first step follows a pause ≥ the valley.</text>
+    <text x="20" y="312">reversal: a return to an earlier text, or an EDA A-B-A flag.</text>
+  </g>
+</svg>
