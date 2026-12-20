@@ -79,7 +79,7 @@ I = (S_B − S_A) − (F_B − F_A),   averaged over the three seeds
 
 A positive `I` means that training on lasting edits helps the trajectory metric more than the end-state metric. Spec 5.11 avoided such a difference because the two metrics have different scales. Here both are F1 scores of the same predicted edit blocks, and stable F1 uses a subset of edit F1's reference blocks. Reading two separate significance results instead would not test whether the two effects differ.
 
-**The interval.** A developer-cluster bootstrap (`evaluation/methods/paired_tests.md`). Each replicate draws the same developers for both metrics, both arms and all seeds. The level is 97.5%, so that the two families together use 5%.
+**The interval.** A developer-cluster bootstrap (`evaluation/methods/paired_tests.md`). Each replicate draws the same developers for both metrics, both arms and all seeds. The level is **99%** (amended on 2026-12-20, section 8), so that the two families together stay near 5%.
 
 **The rule.** The interaction is claimed for a family only if both hold:
 1. the interval of `I` excludes 0;
@@ -100,7 +100,7 @@ So `I` is computed a second time after thinning: the arm with more predicted blo
 - If the claim holds in both versions, arm B learned something about **which** edits last.
 - If it holds only before thinning, the finding is that arm B edits less, and nothing more.
 
-**What can be detected.** A simulation on the test anchors gives the smallest `I` that would be found 80% of the time at the 5% level: about 0.014 to 0.019 for DeepSeek and 0.009 to 0.012 for Qwen when every test anchor is scored, and about 0.017 to 0.025 with 400 anchors. These values are optimistic. They assume a model skill of 10% or 25% and no difference between developers in the arm effect, and the 97.5% level needs a slightly larger effect. The T4 scores about 480 DeepSeek test anchors in 6 hours ([measured](../findings/findings-rehearsal-and-scoring-speed.md)), so for DeepSeek the values for 400 anchors are the closer guide. If nothing is resolved, the result is reported with the detectable effect computed from the real scores, not as "no effect".
+**What can be detected.** A simulation on the test anchors gives the smallest `I` that would be found 80% of the time at the 5% level: about 0.014 to 0.019 for DeepSeek and 0.009 to 0.012 for Qwen when every test anchor is scored, and about 0.017 to 0.025 with 400 anchors. These values are optimistic, and section 8 gives larger ones. They assume a model skill of 10% or 25% and no difference between developers in the arm effect, and the level of the claim rule needs a larger effect. The T4 scores about 480 DeepSeek test anchors in 6 hours ([measured](../findings/findings-rehearsal-and-scoring-speed.md)), so for DeepSeek the values for 400 anchors are the closer guide. If nothing is resolved, the result is reported with the detectable effect computed from the real scores, not as "no effect".
 
 **Also reported:** each metric's own difference with its interval, stable F1 at k = 2 (it shares arm B's label rule, so it only shows that arm B learned its labels), the predicted blocks per anchor, the share of unchanged predictions, and the plateau flags.
 
@@ -119,3 +119,24 @@ So `I` is computed a second time after thinning: the arm with more predicted blo
 - **Turning off gradient checkpointing:** probably faster, but its memory use was not measured.
 - **More seeds:** they would shorten every run further.
 - **Scoring after the 20 hours:** E would be about 70% larger, but there would be no answer in time.
+
+## 8. Amendment of 2026-12-20: the interval level and the reported metrics
+
+Decided while the models were training and before any of them was scored. It changes the analysis only: not the training, the test anchors, the two main metrics or the scoring settings.
+
+**The interval of `I` is at the 99% level, not 97.5%.** With about 45 developers, the percentile interval is too narrow. In simulated test sets without any true effect, the full claim rule of section 5 still reports one this often:
+
+| Level | False alarms, mean of six settings | Range |
+|---|---:|---:|
+| 97.5% | 4.1% | 3.3–4.6% |
+| 98.5% | 2.8% | 2.4–3.2% |
+| **99%** | **2.2%** | 2.0–2.6% |
+| 99.5% | 1.5% | 1.0–1.8% |
+
+The target is 2.5% per family. The level is the lowest of the four that meets it on average, a rule written before the full run.
+
+**The smallest effect that can be found** is about 0.03 to 0.08 in F1 at this level, depending on how much the arm effect varies between developers. An unresolved result is therefore likely, and is reported with its detectable effect.
+
+**Data.** The simulation uses the real developer sizes and edit-block counts of the training and validation splits, with synthetic predictions. From the test split it uses only the number of developers (section 6). It is `metric-assessment/notebooks/12_report_metrics_on_decode.ipynb` on `feat/evaluation`.
+
+**Secondary metrics.** `04_compare_arms` also reports precision and recall of the two main metrics, location F1, content F1, Future@W, work reduction and exact match. They are descriptive. The full set, and the reasons for what is left out, are in `metric-assessment/decisions/2026-12-20-report-metric-set.md` on `feat/evaluation`.

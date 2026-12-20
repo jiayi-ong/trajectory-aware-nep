@@ -86,7 +86,7 @@ Each family has 20 hours of real time: 13 for training (including 1.5 of margin)
 - **End-state metric, `F`:** edit F1 against `y_1`.
 - **Trajectory metric, `S`:** stable F1 at k = 4. It counts only the edits of `y_1` that stay in place through `y_4`.
 - **Main quantity:** `I = (S_B − S_A) − (F_B − F_A)`, averaged over the three seeds.
-- **The claim,** for each family, needs both: the 97.5% interval of `I` excludes 0 (a bootstrap over developers), and `I` has the same sign in all three seeds.
+- **The claim,** for each family, needs both: the 99% interval of `I` excludes 0 (a bootstrap over developers), and `I` has the same sign in all three seeds.
 - **A control:** arm B is taught to edit less, and editing less can produce a positive `I` by itself. So `I` is computed again after randomly removing edits from the arm that makes more. If the effect disappears, the finding is only that arm B edits less.
 
 Everything above was fixed before any model was scored. The calculation is in `04_compare_arms`.
@@ -94,7 +94,7 @@ Everything above was fixed before any model was scored. The calculation is in `0
 ### Main limits
 
 - Training is short. The result holds for this budget.
-- Few test developers have 4 observed steps, so intervals are wide. The smallest effect that can be found is about 0.01 to 0.02 in F1.
+- Few test developers have 4 observed steps, so intervals are wide. The smallest effect that can be found is about 0.03 to 0.08 in F1 (decision record, section 8).
 - Arm B's label can be a file that the developer never had.
 - The export uses pilot labels, and the rule for "still in place" (`retention_v1`) has not been checked by hand on this data.
 
