@@ -3,11 +3,20 @@
 One trajectory per stream: its steps are the stream's distinct states, in order, so `nep_eval`'s anchors (every
 step except the last) are exactly the evaluation manifest's anchors (notebook 10). The single file of every step is
 the stream itself. The data contract is `nep_eval.data` (one JSON object per line).
+
+An export version is written once. Training and scoring record the hashes of its files, so a later run that builds
+the same version checks it and leaves the files as they are.
 """
+import shutil
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+import yaml
 
-__all__ = ["stream_language", "trajectory_record"]
+from nep_eval.data import file_sha256
+
+__all__ = ["stream_language", "trajectory_record", "write_export_once"]
 
 
 def stream_language(grammars: pd.Series) -> str:
@@ -58,3 +67,45 @@ def trajectory_record(trajectory_id: str, developer_id: str, work_id: str | None
               "metadata": _plain(meta)} for i, (text, meta) in enumerate(zip(texts, step_metadata))]
     return {"trajectory_id": trajectory_id, "developer_id": developer_id, "work_id": work_id, "split": split,
             "language": language, "metadata": _plain(metadata), "steps": steps}
+
+
+def write_export_once(staging: Path, export_dir: Path, manifest: dict, anchors: pd.DataFrame) -> bool:
+    """Writes an export version, or checks it when it already exists.
+
+    The version is named after the trajectories file alone. The anchors and the manifest are therefore compared
+    too, so that a change in them cannot pass under an existing version. `source_git_commits` may differ: it says
+    which commits wrote the files, not what is in them.
+
+    Args:
+        staging: The finished trajectories file. It is moved into the export, or removed if the export exists.
+        export_dir: The version's folder.
+        manifest: The manifest to write as manifest.yaml. It holds "trajectories_sha256".
+        anchors: The anchors to write as anchors.parquet.
+
+    Returns:
+        True if the files were written, False if the same export was already there and was left untouched.
+
+    Raises:
+        ValueError: If the folder exists and holds other content.
+    """
+    if not export_dir.exists():
+        export_dir.mkdir(parents=True)
+        shutil.move(staging, export_dir / "trajectories.jsonl")
+        anchors.to_parquet(export_dir / "anchors.parquet", index=False)
+        (export_dir / "manifest.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False, allow_unicode=True),
+                                                  encoding="utf-8")
+        return True
+
+    def content(record: dict) -> dict:
+        return {key: value for key, value in record.items() if key != "source_git_commits"}
+
+    existing = yaml.safe_load((export_dir / "manifest.yaml").read_text(encoding="utf-8"))
+    same = {"trajectories": file_sha256(export_dir / "trajectories.jsonl") == manifest["trajectories_sha256"],
+            "manifest": content(existing) == content(manifest),
+            "anchors": pd.read_parquet(export_dir / "anchors.parquet").equals(anchors.reset_index(drop=True))}
+    different = [name for name, equal in same.items() if not equal]
+    if different:
+        raise ValueError(f"{export_dir.name} already exists with other {', '.join(different)}; an export version is "
+                         "never overwritten, so give the new construction its own CONSTRUCTION_VERSION")
+    staging.unlink()
+    return False

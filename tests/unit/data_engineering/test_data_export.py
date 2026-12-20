@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from nep_data.export import stream_language, trajectory_record
-from nep_eval.data import load_trajectories
+from nep_data.export import stream_language, trajectory_record, write_export_once
+from nep_eval.data import file_sha256, load_trajectories
 
 
 def test_the_language_is_the_most_frequent_grammar():
@@ -38,3 +38,45 @@ def test_a_record_loads_with_nep_eval(tmp_path: Path):
 def test_a_record_needs_two_states():
     with pytest.raises(AssertionError):
         trajectory_record("s", "dev", None, "train", "python", {}, ["a\n"], [{}])
+
+
+def _staged_export(folder: Path, commit: str) -> tuple[Path, dict]:
+    """A one-line trajectories file waiting to be exported, and its manifest."""
+    staging = folder / "staging.jsonl"
+    staging.write_text("{}\n", encoding="utf-8")
+    return staging, {"trajectories_sha256": file_sha256(staging), "horizons": [1, 2], "source_git_commits": {"export": commit}}
+
+
+def test_a_new_export_is_written(tmp_path: Path):
+    staging, manifest = _staged_export(tmp_path, "c1")
+    assert write_export_once(staging, tmp_path / "v1", manifest, pd.DataFrame({"a": [1]}))
+    assert {p.name for p in (tmp_path / "v1").iterdir()} == {"trajectories.jsonl", "manifest.yaml", "anchors.parquet"}
+    assert not staging.exists()
+
+
+def test_the_same_export_again_leaves_the_files_untouched(tmp_path: Path):
+    anchors = pd.DataFrame({"a": [1, 2]})
+    staging, manifest = _staged_export(tmp_path, "c1")
+    write_export_once(staging, tmp_path / "v1", manifest, anchors)
+    before = {p.name: (file_sha256(p), p.stat().st_mtime_ns) for p in (tmp_path / "v1").iterdir()}
+    staging, manifest = _staged_export(tmp_path, "c2")                  # only the commit differs
+    assert not write_export_once(staging, tmp_path / "v1", manifest, anchors)
+    assert {p.name: (file_sha256(p), p.stat().st_mtime_ns) for p in (tmp_path / "v1").iterdir()} == before
+    assert not staging.exists()
+
+
+def test_other_anchors_under_the_same_version_are_refused(tmp_path: Path):
+    staging, manifest = _staged_export(tmp_path, "c1")
+    write_export_once(staging, tmp_path / "v1", manifest, pd.DataFrame({"a": [1, 2]}))
+    staging, manifest = _staged_export(tmp_path, "c1")
+    with pytest.raises(ValueError, match="anchors"):
+        write_export_once(staging, tmp_path / "v1", manifest, pd.DataFrame({"a": [1, 3]}))
+    assert pd.read_parquet(tmp_path / "v1" / "anchors.parquet")["a"].tolist() == [1, 2]
+
+
+def test_another_manifest_under_the_same_version_is_refused(tmp_path: Path):
+    staging, manifest = _staged_export(tmp_path, "c1")
+    write_export_once(staging, tmp_path / "v1", manifest, pd.DataFrame({"a": [1]}))
+    staging, manifest = _staged_export(tmp_path, "c1")
+    with pytest.raises(ValueError, match="manifest"):
+        write_export_once(staging, tmp_path / "v1", {**manifest, "horizons": [1]}, pd.DataFrame({"a": [1]}))
