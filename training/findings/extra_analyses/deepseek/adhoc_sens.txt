@@ -1,0 +1,67 @@
+
+ALL (must equal notebook 04): anchors 528, developers 43
+   S4 B-A -0.0238 [-0.05    0.0001] seeds [np.float64(-0.0235), np.float64(-0.0289), np.float64(-0.019)]
+   F B-A -0.0454 [-0.0672 -0.0232] seeds [np.float64(-0.0416), np.float64(-0.048), np.float64(-0.0467)]
+   S2 B-A -0.031 [-0.058  -0.0052] seeds [np.float64(-0.0254), np.float64(-0.0326), np.float64(-0.035)]
+   I     0.0216 [-0.0024  0.0477] seeds [np.float64(0.0181), np.float64(0.0191), np.float64(0.0277)]
+
+developer-balanced: anchors 528, developers 43
+   S4 B-A -0.0182 [-0.0366  0.0002] seeds [np.float64(-0.0246), np.float64(-0.0178), np.float64(-0.0123)]
+   F B-A -0.0138 [-0.0494  0.0534] seeds [np.float64(-0.0215), np.float64(-0.0153), np.float64(-0.0048)]
+   S2 B-A -0.0225 [-0.0396 -0.0062] seeds [np.float64(-0.0208), np.float64(-0.0226), np.float64(-0.0241)]
+   I     -0.0044 [-0.0724  0.0342] seeds [np.float64(-0.0032), np.float64(-0.0025), np.float64(-0.0075)]
+
+largest devs anchors [29, 29, 29, 29, 29] ties for largest 9
+
+without developer with most anchors: anchors 499, developers 42
+   S4 B-A -0.0166 [-0.035   0.0034] seeds [np.float64(-0.0141), np.float64(-0.0252), np.float64(-0.0107)]
+   F B-A -0.0432 [-0.0658 -0.0214] seeds [np.float64(-0.0394), np.float64(-0.0461), np.float64(-0.0441)]
+   S2 B-A -0.0237 [-0.0456 -0.0025] seeds [np.float64(-0.0174), np.float64(-0.0274), np.float64(-0.0264)]
+   I     0.0266 [0.005  0.0515] seeds [np.float64(0.0254), np.float64(0.0209), np.float64(0.0334)]
+{'developer step': 492, 'AI insertion seen': 31, 'AI insertion unseen': 3, 'possible AI insertion': 2}
+{'2-5': 301, '6-20': 168, '21-100': 36, '1': 23}
+
+size 21-100: anchors 36, developers 21
+   S4 B-A -0.0708 [-0.1677  0.0048] seeds [np.float64(-0.0632), np.float64(-0.0715), np.float64(-0.0777)]
+   F B-A -0.0465 [-0.1019 -0.0106] seeds [np.float64(-0.0396), np.float64(-0.0375), np.float64(-0.0625)]
+   S2 B-A -0.0597 [-0.1427  0.0024] seeds [np.float64(-0.0528), np.float64(-0.0602), np.float64(-0.0661)]
+   I     -0.0243 [-0.0765  0.0213] seeds [np.float64(-0.0236), np.float64(-0.034), np.float64(-0.0152)]
+
+size 6-20: anchors 168, developers 37
+   S4 B-A -0.0225 [-0.0747  0.0302] seeds [np.float64(-0.0213), np.float64(-0.0267), np.float64(-0.0197)]
+   F B-A -0.0511 [-0.0891 -0.0142] seeds [np.float64(-0.0494), np.float64(-0.058), np.float64(-0.046)]
+   S2 B-A -0.0298 [-0.0751  0.019 ] seeds [np.float64(-0.0265), np.float64(-0.0319), np.float64(-0.031)]
+   I     0.0286 [-0.0192  0.0855] seeds [np.float64(0.0281), np.float64(0.0313), np.float64(0.0263)]
+
+size 2-5: anchors 301, developers 37
+   S4 B-A -0.0113 [-0.0377  0.0173] seeds [np.float64(-0.013), np.float64(-0.018), np.float64(-0.0028)]
+   F B-A -0.04 [-0.0779 -0.0068] seeds [np.float64(-0.036), np.float64(-0.0412), np.float64(-0.0427)]
+   S2 B-A -0.0212 [-0.0523  0.0115] seeds [np.float64(-0.0135), np.float64(-0.022), np.float64(-0.028)]
+   I     0.0287 [-0.004   0.0631] seeds [np.float64(0.023), np.float64(0.0232), np.float64(0.0399)]
+
+size 1: anchors 23, developers 11
+   S4 B-A 0.0 [0. 0.] seeds [np.float64(0.0), np.float64(0.0), np.float64(0.0)]
+   F B-A -0.0011 [-0.0062  0.0007] seeds [np.float64(0.0012), np.float64(0.0005), np.float64(-0.0051)]
+   S2 B-A 0.0 [0. 0.] seeds [np.float64(0.0), np.float64(0.0), np.float64(0.0)]
+   I     0.0011 [-0.0007  0.0062] seeds [np.float64(-0.0012), np.float64(-0.0005), np.float64(0.0051)]
+
+language python: anchors 331, developers 30
+   S4 B-A -0.0353 [-0.0706 -0.0024] seeds [np.float64(-0.0318), np.float64(-0.0462), np.float64(-0.028)]
+   F B-A -0.0509 [-0.0817 -0.0162] seeds [np.float64(-0.0311), np.float64(-0.0515), np.float64(-0.0701)]
+   S2 B-A -0.0403 [-0.0744 -0.0095] seeds [np.float64(-0.0272), np.float64(-0.0459), np.float64(-0.048)]
+   I     0.0156 [-0.0192  0.0537] seeds [np.float64(-0.0007), np.float64(0.0053), np.float64(0.0422)]
+
+language js_ts: anchors 197, developers 14
+   S4 B-A -0.0056 [-0.0378  0.0329] seeds [np.float64(-0.0094), np.float64(-0.0019), np.float64(-0.0054)]
+   F B-A -0.0369 [-0.0649 -0.0134] seeds [np.float64(-0.0584), np.float64(-0.0418), np.float64(-0.0105)]
+   S2 B-A -0.016 [-0.0642  0.0241] seeds [np.float64(-0.0219), np.float64(-0.0108), np.float64(-0.0153)]
+   I     0.0313 [0.0037 0.0764] seeds [np.float64(0.049), np.float64(0.0399), np.float64(0.0051)]
+
+per model 99% intervals
+base {'S4': (np.float64(0.013), [0.0, 0.037]), 'F': (np.float64(0.017), [0.003, 0.033]), 'S2': (np.float64(0.016), [0.0, 0.041])} S2 prec/rec [np.float64(0.028), np.float64(0.011)]
+A-s0 {'S4': (np.float64(0.139), [0.103, 0.174]), 'F': (np.float64(0.177), [0.138, 0.216]), 'S2': (np.float64(0.15), [0.116, 0.182])} S2 prec/rec [np.float64(0.157), np.float64(0.144)]
+B-s0 {'S4': (np.float64(0.122), [0.076, 0.173]), 'F': (np.float64(0.14), [0.107, 0.176]), 'S2': (np.float64(0.13), [0.089, 0.175])} S2 prec/rec [np.float64(0.172), np.float64(0.105)]
+A-s1 {'S4': (np.float64(0.145), [0.108, 0.178]), 'F': (np.float64(0.207), [0.16, 0.246]), 'S2': (np.float64(0.164), [0.123, 0.198])} S2 prec/rec [np.float64(0.155), np.float64(0.173)]
+B-s1 {'S4': (np.float64(0.117), [0.077, 0.161]), 'F': (np.float64(0.158), [0.118, 0.195]), 'S2': (np.float64(0.13), [0.092, 0.173])} S2 prec/rec [np.float64(0.162), np.float64(0.109)]
+A-s2 {'S4': (np.float64(0.138), [0.103, 0.168]), 'F': (np.float64(0.188), [0.151, 0.22]), 'S2': (np.float64(0.156), [0.115, 0.191])} S2 prec/rec [np.float64(0.154), np.float64(0.158)]
+B-s2 {'S4': (np.float64(0.12), [0.078, 0.16]), 'F': (np.float64(0.147), [0.11, 0.189]), 'S2': (np.float64(0.124), [0.082, 0.165])} S2 prec/rec [np.float64(0.159), np.float64(0.101)]
