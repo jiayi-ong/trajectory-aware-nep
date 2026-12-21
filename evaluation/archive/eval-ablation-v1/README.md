@@ -1,5 +1,22 @@
 # Does requiring persistence change next-edit scores?
 
+> **Archived.** This work is kept as a record and is not developed further. Nothing in the repository uses it, and no
+> decision of the project cites it.
+>
+> - **The DECODE pilot** is replaced by [metric-assessment notebook 12](../../../metric-assessment/findings/12_report_metrics_on_decode.md),
+>   which measures how often next-step edits last on the cleaned training and validation splits. This pilot read the raw
+>   DECODE streams of all developers. The project's test developers are drawn from those developers (DR-03 in
+>   [`data_engineering/protocol.md`](../../../data_engineering/protocol.md)), so its numbers include test data and may
+>   not inform any choice.
+> - **The three-model plan** was never run. [`model-comparison-follow-up.md`](../../../metric-assessment/decisions/model-comparison-follow-up.md)
+>   replaces it, with unquantized checkpoints, stable F1 at k = 4 and the project's developer split.
+> - **The three controlled cases** are replaced by `test_report_horizon_with_exact_next_prediction` in
+>   [`tests/unit/test_metrics_stability.py`](../../../tests/unit/test_metrics_stability.py), at k = 4.
+>   `test_ablation_cases.py` still runs with the test suite.
+>
+> **Re-running.** The commands below assume this folder's former location, `evaluation/ablation/`, and the pipeline at
+> `a48373b`. Check out the tag that marks that state first: `git checkout eval-ablation-v1`.
+
 ## DECODE pilot
 
 Only 2,252 of 6,577 immediate reference blocks (34.2%) satisfied the repository's strict three-snapshot retention rule. The same predictions earned less credit as the required persistence window grew.
