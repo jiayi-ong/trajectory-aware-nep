@@ -132,6 +132,69 @@ Names:
 - Scoring ID: `scoring_v1-<8 hex>`.
 - Scored key: `<run_id>/<scoring_id>`.
 
+### What the scored files hold
+
+The tables are long: one row per example, or one row per block. `example_id` is `<trajectory_id>:<anchor_index>` and joins all of them, and the dataset as well.
+
+**`examples.parquet`**, one row per scheduled example. The column types are in `EXAMPLE_COLUMNS` of `src/nep_eval/scoring/tables.py`.
+
+| Columns | What they hold |
+|---|---|
+| `run_id`, `scoring_id`, `condition_id`, `example_id`, `candidate_index`, `trajectory_id`, `developer_id`, `language`, `anchor_index` | Identity. `candidate_index` is always 0 |
+| `requested_context_cap`, `context_length`, `context_length_used`, `n_dropped_diffs` | The earlier steps requested, available and shown in the prompt, and the earlier diffs left out so that the prompt fits |
+| `available_follow_up` | The number of observed later states |
+| `generation_status`, `attempts`, `failure_reason`, `stop_reason`, `hit_max_new_tokens` | `completed`, `skipped`, `failed`, or `baseline` for the no-change baseline; the number of records for the example; the exception type of a failure; why generation stopped |
+| `prompt_token_count`, `generated_token_count` | Token counts |
+| `session_id`, `worker_id`, `batch_id`, `batch_size`, `batch_latency_s`, `batch_duration_s`, `gpu_peak_allocated_bytes`, `gpu_peak_reserved_bytes` | Where the example was generated, in which batch, how fast, and the peak GPU memory |
+| `parse_status`, `parse_reason`, `is_valid` | `valid` or `invalid`, the reason for an invalid output (for example `unterminated`), and whether the output parsed into a file |
+| `n_ref_blocks`, `work_needed` | The edit blocks and the line work from the current file to `y_1` |
+
+**`evidence/<metric_name>.parquet`**, the evidence rows of one configured metric. Every table has these columns:
+
+- `run_id`, `scoring_id`, `metric_name`, `example_id`, `developer_id`, `trajectory_id` and `anchor_index`;
+- `follow_up`: F, the number of observed later states;
+- `status` (`ok`, `censored` or `unavailable`) and `reason`, which is null when the status is `ok`. Only `ok` rows enter the pooled value. [`docs/metric-definitions.md`](../docs/metric-definitions.md), section 2.3, explains the statuses.
+
+A block-unit metric has one row per predicted block, numbered by `block_index`. An example without a block gets one row, with a null `block_index`. Each metric adds its own columns:
+
+| Registry key | Unit | Added columns |
+|---|---|---|
+| `coverage` | example | `is_valid` |
+| `exact_match` | example | `is_valid`, `em` |
+| `exact_within` | example | `is_valid`, `hit`, `early_hit` |
+| `line_jaccard` | example | `is_valid`, `jaccard` |
+| `edit_f1`, `location_f1`, `content_f1`, `terminal_f1` | example | `is_valid`, `n_pred_blocks`, `n_ref_blocks`, `match_credit` |
+| `stable_f1` | example | `n_pred_blocks`, `n_ref_blocks`, `n_stable_ref`, `match_credit` |
+| `fir`, `unnecessary_lines` | example | `is_valid`, `n_pred_blocks`, `n_ref_blocks`, `work_remaining` |
+| `work_reduction`, `worsening_rate` | example | `is_valid`, `work_needed`, `work_remaining` |
+| `future_at_w` | example | `future_best`, `best_offset` |
+| `durability` | example | `durability`, `m` |
+| `line_burden` | example | `n_added_lines`, `never_seen`, `later_lost` |
+| `rollback_at_h` | block | `block_index`, `lost` |
+| `survival` | block | `block_index`, `duration`, `event` |
+| `lead`, `lead_lines` | block | `block_index`, `hit`, `lead`, `lead_lines` |
+
+The most used added columns:
+
+- `n_pred_blocks` counts the edit blocks from the current file to the prediction. `n_ref_blocks` counts them from the current file to the reference: `y_1`, or the last observed state for `terminal_f1`. `match_credit` is the summed credit between the two sets of blocks, M(P, R) in the metric definitions.
+- `n_stable_ref` counts the reference blocks that are still in place at every state up to `y_k`. Over the `ok` rows, stable precision is Σ `match_credit` / Σ `n_pred_blocks`, and stable recall is Σ `match_credit` / Σ `n_stable_ref`. Edit F1 uses Σ `n_ref_blocks` for recall.
+- `work_needed` is the line work from the current file to `y_1`, and `work_remaining` the line work from the prediction to `y_1`.
+- `rollback_at_h` gives a row to every predicted block. A block that is not in `y_1` is `unavailable` ("not present at the target"). For a block that is in `y_1`, `lost` is true when the block is gone at `y_H`. Rollback is the share of `ok` rows with `lost` true.
+
+The other added columns are named after the symbols in their metric's definition, in `docs/metric-definitions.md`.
+
+**`texts.parquet`**, code-bearing: `example_id`, `prompt_text`, `raw_output`, and `predicted`, the parsed file. `predicted` is null when the output did not parse.
+
+**`scoring_metadata.json`** holds:
+
+- the counts: `n_scheduled`, `n_valid`, `n_missing`, `coverage`, `generation_counts` and `parse_counts`;
+- the scoring identity (`identity`): the resolved config, the parser, diff and match versions, and each metric's version;
+- what was scored: `run_id`, `condition_id`, `predictions` (`model` or `no_change`), `run` (the run's model, revision, precision, quantization, prompt, decoding and seed), `schedule_hash` and `dataset_sha`;
+- `max_attempts_used` (section 4);
+- the provenance: `provenance`, `environment`, `created_utc` and `notebook_version`.
+
+`scoring_config.yaml` is the resolved scoring config.
+
 ## 4. Scoring one run, and the no-change baseline
 
 Open `scoring_v1.ipynb`, edit the settings cell and run it. Key settings: `RUN_ID`, `SCORING_CONFIG_PATH` (a copy of `configs/scoring/example.yaml`), `RUNS_ROOT`, `SCORED_ROOT` and `DATASET_PATH` (the dataset file the run used; scoring checks that it is byte-identical). `RUNS_ROOT` and `SCORED_ROOT` are the `runs/` and `scored/` folders of `DRIVE_ROOT`, which is set as in inference.

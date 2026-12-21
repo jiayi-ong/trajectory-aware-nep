@@ -142,12 +142,63 @@ Code, configs and decision files are in git. Everything that holds code text fro
   <family>/runs/<run_id>/               one folder per run: config, data order, logs, checkpoints, final/adapter/   (from 02)
   <family>/decisions/                   smoke.json, search_<arm>.json, budget.json                                 (from 02)
   <family>/runs_complete.json                                                                                      (from 02)
-  <family>/scoring/                     test_examples.json, scoring_plan.json, configs/, runs/, scored/, logs/       (from 03)
+  <family>/scoring/                     test_examples.json, timing_examples.json, scoring_plan.json,                (from 03)
+                                        scored_examples.json, configs/, runs/, scored/, logs/
   <family>/scoring_complete.json                                                                                   (from 03)
 <local root>/<family>/runs/<run_id>/    NEP_LOCAL_ROOT: the working copy of each run, copied to storage at every checkpoint
 ```
 
 Run IDs are `<family>-<arm>-s0-lr<rate>` for search trials and `<family>-<arm>-s<seed>` for main runs. In scoring, each model's inference run is `<family>-base` or `<family>-<arm>-s<seed>`; `<family>-timing` is the timing run, which is never scored. `scoring/logs/` holds every executed evaluation notebook, also the failed ones.
+
+### What the files hold
+
+An example ID is `<trajectory_id>:<anchor_index>`, for example `stream_1109:2`. It joins the example table, the scoring files and the data-engineering export.
+
+**`<family>/examples/`**, written by `00`. It covers the training and validation splits only.
+
+| File | What it holds |
+|---|---|
+| `examples.parquet` | One row per anchor and arm. `prompt_text` and `target_text` hold code; the target is the label, one newline, then the closing `fence`. `n_blocks` counts the edit blocks from `x` to `y_1`, and `n_kept` counts how many of them the label keeps (for arm A, all of them). `label_equals_next` and `label_equals_current` compare the label with `y_1` and with `x`. `changed_spans` are the character spans of the changed target tokens, which the changed-token validation NLL uses. The other columns are `example_id`, `trajectory_id`, `developer_id`, `split`, `arm`, `label_sha256`, `prompt_tokens`, `target_tokens`, `dropped_diffs` (earlier diffs left out so that the prompt fits) and `retention_version` |
+| `exclusions.parquet` | One row per excluded anchor: `example_id`, `trajectory_id`, `developer_id`, `split` and `reason`. The checks run in this order, and the first failure names the reason: `follow_up` (later states not observed far enough), `prompt_overflow`, `target_too_long`, `round_trip` (the target does not read back to the label) and `no_durable_edit` (arm B's label keeps no edit block) |
+| `validation_ids.json` | The example IDs of the validation anchors that every validation check uses |
+| `provenance.json` | The export and the sha256 of its manifest, `retention_version`, the tokenizer, `example_settings` (prompt and token budgets), the table's sha256 (`table_sha256`), the commit, and the row and exclusion counts by split |
+
+**`<family>/runs/<run_id>/`**, written by `02`
+
+| File | What it holds |
+|---|---|
+| `config.json` | `family`, the resolved family config, and `spec`: the run ID, arm, seed, learning rate, `budget_examples` and `continues_from` (the search trial that a seed-0 main run continues) |
+| `environment.json` | One entry per session: package versions, GPU, platform, git commit and dirty flag |
+| `identity.json` | The run's identity hash and its precision. A run refuses to resume under another identity |
+| `order.json` | The data order: `seed`, `passes`, `pass_seeds` and `anchor_ids`. Optimizer step `s` trains on positions 16s to 16s + 15, so a run of E examples uses the first E positions |
+| `metrics.jsonl` | One line per optimizer step: `step`, `first_position`, `examples_seen`, `train_nll`, `grad_norm`, `lr`, `loss_scale`, `skipped` (true when fp16 overflow skipped the step), `target_tokens`, `step_seconds`, `tokens_per_second`, `peak_allocated_gb` and `peak_reserved_gb` |
+| `validation.jsonl` | One line per validation check: `step`, `examples_seen`, and the NLL per token over `changed`, `copied` and `all` target tokens |
+| `checkpoint-<step>/` | The adapter, optimizer, scaler and random-number states for resuming. `complete.json` is written last |
+| `final/` | `adapter/`, the trained adapter, and `adapter_sha256.txt` |
+| `finished.json` | `steps`, `examples_seen`, `elapsed_seconds`, `plateaued` and `skipped_steps`. It is written last, so it exists only for a finished run |
+
+**`<family>/decisions/` and `runs_complete.json`**, written by `02`
+
+| File | What it holds |
+|---|---|
+| `smoke.json` | The smoke test: whether the largest microbatch gives a finite loss, peak and total GPU memory, seconds per training and validation example, `examples_per_hour`, whether stop and resume worked, the KV-cache size per sequence for scoring and the number of LoRA parameters. Also `table_sha256`, the commit and the environment |
+| `search_<arm>.json` | The changed-token validation NLL for each learning rate (`nll`), the `winner`, and `extra_trial`: the extra learning rate that was requested or run |
+| `budget.json` | The budget E and its inputs. E = min(floor((`gpu_hours` − `hours_used` − `margin_hours`) × `examples_per_hour` / `n_runs`), `pass_cap` × `n_anchors`), rounded down to a multiple of `effective_batch`. Also `minimum`, the smoke and trial times, and `table_sha256` |
+| `runs_complete.json` | The finished main runs (`runs`), the unfinished ones (`unfinished`), `budget_exhausted`, `E`, the commit and `table_sha256` |
+
+**`<family>/scoring/` and `scoring_complete.json`**, written by `03`
+
+| File | What it holds |
+|---|---|
+| `test_examples.json` | The test population: test anchors that pass the fit rule of arm A's training examples (follow-up up to `min_follow_up`, a prompt and a `y_1` target that fit their token budgets, and a target that reads back exactly) |
+| `timing_examples.json` | The examples of the timing run, a uniform draw |
+| `scoring_plan.json` | The settings of `training/configs/scoring.yaml` and their commit, the timing result (`seconds_per_example`), `n_test_anchors`, `projected_hours`, whether scoring every example `fits`, the subset (`rule`, `seed`, `n`) and `n_scored_examples`. It is fixed once written (section 3) |
+| `scored_examples.json` | The example IDs that every model is scored on: all of `test_examples.json`, or the subset |
+| `configs/<model>.yaml` | The inference config of each model: `base` and `<arm>-s<seed>` |
+| `runs/<run_id>/` | Inference output, laid out as in [`evaluation/README.md`, section 3](../evaluation/README.md#3-the-drive-layout) |
+| `scored/<run_id>/<scoring_id>/` | Scoring output. Its files and columns are described in [`evaluation/README.md`, section 3](../evaluation/README.md#what-the-scored-files-hold) |
+| `logs/` | Every executed evaluation notebook |
+| `scoring_complete.json` | The scored models (`models`), the path of each model's scored folder under `scoring/` (`scored`), the settings and their commit, and `n_scored_examples`. `04_compare_arms` starts from this file |
 
 ## 5. Colab and GCP
 
