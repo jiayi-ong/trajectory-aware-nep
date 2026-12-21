@@ -1,0 +1,25 @@
+median lines real/pred 2.0 2.0
+         mean  size
+b                  
+1    0.556962   316
+2    0.434225   935
+3-5  0.354331   508
+6+   0.343931   346
+         mean  size
+b                  
+1    0.962547   267
+2    0.651911   497
+3-5  0.852459    61
+6+   0.730769    26
+A-s0 kept 0.772 [0.66  0.863] real edits of same size+op 0.574
+    real edits on the same anchors 0.467 362
+B-s0 kept 0.774 [0.672 0.861] real edits of same size+op 0.548
+    real edits on the same anchors 0.457 282
+A-s1 kept 0.755 [0.636 0.848] real edits of same size+op 0.555
+    real edits on the same anchors 0.469 320
+B-s1 kept 0.778 [0.664 0.852] real edits of same size+op 0.555
+    real edits on the same anchors 0.493 300
+A-s2 kept 0.766 [0.669 0.854] real edits of same size+op 0.569
+    real edits on the same anchors 0.456 340
+B-s2 kept 0.75 [0.639 0.851] real edits of same size+op 0.551
+    real edits on the same anchors 0.407 243
