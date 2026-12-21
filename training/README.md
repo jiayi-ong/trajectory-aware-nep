@@ -21,11 +21,14 @@ training/
                02_train.ipynb                     GPU: smoke test, search, budget E, the six main runs
                03_score.ipynb                     GPU: inference and scoring of the base model and the main runs
                04_compare_arms.ipynb              CPU: the interaction, its interval and its control
+               05_diagnostics.ipynb               CPU: loss curves, the health of each run, the main effect by language
   decisions/   2026-12-19-twenty-hour-design.md   the design decisions that amend the spec
                <family>/                          committed copies of each family's decision files
   findings/    findings-gpu-test-run.md           raw measurements of the GCP setup and the GPU test run
                findings-rehearsal-and-scoring-speed.md   the rehearsal of 02 and 03, and the scoring speed
                findings-deepseek-run.md           the DeepSeek run: training, scoring, merge check and result
+               findings-qwen-run.md               the Qwen run: training, scoring, merge check and result
+  figures/     05_<family>_*.svg                  the two figures of 05 for each family
 ```
 
 ## 1. The experiment
@@ -113,6 +116,7 @@ Do these steps in order, for each family. Every notebook reads `NEP_STORAGE_ROOT
 8. **Check `training/configs/scoring.yaml`.** It holds the main metrics, the test anchors' follow-up and the scoring hours. `03` refuses to start while one of its first four settings is unset or the file is not committed. Do not change it once scoring has started: every model would have to be scored again. The trajectory metric may not be a conditional metric (durability, survival, rollback, line burden, lead), and `min_follow_up` must be 1, 2, 4 or 8.
 9. **`03_score`** (GPU). It starts only once `runs_complete.json` exists, for the current example table. It times the base model. If scoring every test anchor does not fit `hours_budget`, it draws one subset for all models. Then it scores every model not yet scored. On GCP, queue it during the last main run, so that the machine keeps its GPU (`training/gcp/README.md`, section 2). It writes `<family>/scoring_complete.json` at the end.
 10. **`04_compare_arms`** (CPU, locally). Reads the pulled scoring results and computes the main quantity `I`, its interval, the claim rule, the smallest detectable effect, and the control for editing less.
+11. **`05_diagnostics`** (CPU, locally, after `04`). Shows the training and validation loss of every run, the health of each run (gradient norms, skipped steps, memory, plateau flag), the learning-rate search, and `I` with its control for each language. It is descriptive: the claim rule applies only in `04`. It saves its two figures in `training/figures/`.
 
 **One commit for all of `02`.** The code commit is part of every run's identity. A seed-0 main run refuses to continue a search trial made on another commit, and any run refuses to resume, or to count as finished, on another commit. On Colab, a branch name resolves again on every new machine, so a push to the branch between sessions would make every unfinished run raise `RunIdentityError`. Therefore set `BRANCH` in the settings cell of `02` to the full 40-character commit SHA before the first session, and keep it for all of `02`; on Colab, `02` refuses anything else. Use one fixed SHA for all of `03` as well, so every model is scored by the same code. In `00` and `01` a SHA is the safe choice too.
 
