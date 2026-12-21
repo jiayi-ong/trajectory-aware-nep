@@ -892,6 +892,8 @@ def run_main(tmp_path: Path, git_fails: bool, tmux_new_body: str = 'echo x >> "$
         "cancel": 'echo x >> "$RUN_DIR/cancel_calls"',
         "now": 'echo x >> "$RUN_DIR/now_calls"',
         "flock": "exit 0",
+        # GNU timeout is on the GCP machine but not on macOS, where wait_for_gpu would then loop for 10 minutes.
+        "timeout": 'shift; exec "$@"',
     }
     for name, body in stubs.items():
         path = bin_dir / name
