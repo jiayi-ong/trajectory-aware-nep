@@ -13,12 +13,23 @@ dependencies = ["numpy", "pandas", "pyarrow", "scipy", "rapidfuzz", "pyyaml", "p
 hf = ["torch", "transformers", "peft"]
 quant = ["bitsandbytes"]
 test = ["pytest", "nbclient", "ipykernel", "nbformat"]
+llm = ["anthropic>=2.16.0", "python-dotenv>=1.0", "jsonschema>=4.18"]
+# Runs the eda/ and data_engineering/ notebooks top to bottom: `uv run --extra notebooks jupyter-execute --inplace <nb>`.
+notebooks = ["ipykernel", "nbclient"]
+# Error-tolerant parsing of Python, JavaScript and TypeScript (data_engineering notebook 02).
+parsing = ["tree-sitter>=0.23", "tree-sitter-python", "tree-sitter-javascript", "tree-sitter-typescript"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+nep_traj_analysis = ["prompts/*/*", "human/*.html"]
+
 [tool.pytest.ini_options]
+# The trajectory-analysis integration tests reuse the builders in tests/unit/traj_helpers.py.
+pythonpath = ["tests/unit"]
 markers = [
-  "hf: needs torch and a tiny HF model; not run in CI",
-  "torch: needs the hf extra (torch, transformers, peft); no downloads",
+    "hf: needs torch and a tiny HF model; not run in CI",
+    "llm: calls the real Claude API; opt-in with NEP_LLM_SMOKE=1; not run in CI",
+    "torch: needs the hf extra (torch, transformers, peft); no downloads",
 ]

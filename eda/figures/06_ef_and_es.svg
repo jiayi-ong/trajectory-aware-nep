@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 324" width="820" height="324" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="324" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .t { stroke:#b1bac4; stroke-width:3; stroke-linecap:round }
+      .tp { stroke:#e64980; stroke-width:3; stroke-linecap:round }
+      .to { stroke:#e67700; stroke-width:3; stroke-linecap:round }
+      .h { font-weight:600 }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">EF is a block of whole lines of the file; ES is some of those lines.</text>
+
+  <!-- The snapshot, EF cut out of it, and ES picked from EF -->
+  <text x="75" y="62" class="c h">snapshot</text><text x="345" y="62" class="c h">EF</text><text x="615" y="62" class="c h">ES</text>
+  <rect x="30" y="74" width="90" height="150" rx="4" class="b"/>
+  <rect x="34" y="116" width="82" height="70" fill="#fff0db"/>
+  <g class="t"><line x1="40" y1="88" x2="76" y2="88"/><line x1="40" y1="102" x2="100" y2="102"/><line x1="40" y1="116" x2="88" y2="116"/><line x1="40" y1="200" x2="94" y2="200"/><line x1="40" y1="214" x2="84" y2="214"/></g>
+  <g class="to"><line x1="40" y1="144" x2="80" y2="144"/><line x1="40" y1="158" x2="98" y2="158"/></g>
+  <g class="tp"><line x1="40" y1="130" x2="106" y2="130"/><line x1="40" y1="172" x2="102" y2="172"/><line x1="40" y1="186" x2="74" y2="186"/></g>
+  <g stroke="#e67700" stroke-width="1.2" stroke-dasharray="4 3"><line x1="120" y1="116" x2="300" y2="110"/><line x1="120" y1="186" x2="300" y2="192"/></g>
+  <rect x="300" y="110" width="90" height="82" rx="4" class="o"/>
+  <g class="to"><line x1="310" y1="137" x2="350" y2="137"/><line x1="310" y1="151" x2="368" y2="151"/></g>
+  <g class="tp"><line x1="310" y1="123" x2="376" y2="123"/><line x1="310" y1="165" x2="372" y2="165"/><line x1="310" y1="179" x2="344" y2="179"/></g>
+  <g class="l" marker-end="url(#arr)"><path d="M396,123 C450,123 500,136 562,138"/><path d="M396,165 C450,165 500,153 562,152"/><path d="M396,179 C450,179 500,166 562,166"/></g>
+  <rect x="570" y="124" width="90" height="56" rx="4" class="p"/>
+  <g class="tp"><line x1="580" y1="138" x2="646" y2="138"/><line x1="580" y1="152" x2="642" y2="152"/><line x1="580" y1="166" x2="614" y2="166"/></g>
+  <g class="m"><text x="300" y="212">edit_full_snippet</text><text x="570" y="200">edit_snippet</text></g>
+
+  <line x1="20" y1="244" x2="800" y2="244" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="268">EF is cut out of the file as it stands, so it can be found there.</text>
+    <text x="20" y="288">ES lines need not be neighbours, so ES is often a list of lines and not one piece of the file.</text>
+    <text x="20" y="308">Read on unshared rows only. Section 3 asks which lines ES keeps.</text>
+  </g>
+</svg>

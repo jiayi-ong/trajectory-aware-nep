@@ -1,0 +1,21 @@
+by,level,family,size_band,substantive_steps,mapped,unreliable,no_units,decided,switch_rate,touches_2plus
+all,member,,,35929.0,0.8931,0.1055,0.0014,0.7801,0.0326,0.296
+all,top,,,35929.0,0.8931,0.1055,0.0014,0.7801,0.0238,0.2592
+family,member,js_ts,,9104.0,0.9272,0.0728,0.0,0.8191,0.0186,0.213
+family,member,python,,26774.0,0.8832,0.1168,0.0,0.7683,0.0377,0.3256
+family,member,unknown,,51.0,0.0,0.0,1.0,0.0,,
+family,top,js_ts,,9104.0,0.9272,0.0728,0.0,0.8191,0.0125,0.1861
+family,top,python,,26774.0,0.8832,0.1168,0.0,0.7683,0.0279,0.2854
+family,top,unknown,,51.0,0.0,0.0,1.0,0.0,,
+family x size,member,js_ts,< 10k chars,7715.0,0.947,0.053,0.0,0.8391,0.0204,0.2023
+family x size,member,js_ts,>= 10k chars,1389.0,0.8171,0.1829,0.0,0.7077,0.0071,0.2819
+family x size,member,python,< 10k chars,22147.0,0.8861,0.1139,0.0,0.7693,0.039,0.297
+family x size,member,python,>= 10k chars,4627.0,0.8695,0.1305,0.0,0.7636,0.0311,0.4648
+family x size,member,unknown,< 10k chars,46.0,0.0,0.0,1.0,0.0,,
+family x size,member,unknown,>= 10k chars,5.0,0.0,0.0,1.0,0.0,,
+family x size,top,js_ts,< 10k chars,7715.0,0.947,0.053,0.0,0.8391,0.0142,0.1749
+family x size,top,js_ts,>= 10k chars,1389.0,0.8171,0.1829,0.0,0.7077,0.001,0.2581
+family x size,top,python,< 10k chars,22147.0,0.8861,0.1139,0.0,0.7693,0.0296,0.2623
+family x size,top,python,>= 10k chars,4627.0,0.8695,0.1305,0.0,0.7636,0.0198,0.3977
+family x size,top,unknown,< 10k chars,46.0,0.0,0.0,1.0,0.0,,
+family x size,top,unknown,>= 10k chars,5.0,0.0,0.0,1.0,0.0,,

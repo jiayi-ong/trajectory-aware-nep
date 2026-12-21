@@ -1,0 +1,7 @@
+family,split,state_transitions,sessions,median_line_work,positive_margin,scope_changes
+js_ts,test,357,67,5.0,61,85.0
+js_ts,train,6390,858,5.0,1338,1005.0
+js_ts,validation,704,84,5.0,134,152.0
+python,test,2789,367,5.0,485,746.0
+python,train,17720,2199,5.0,3878,4511.0
+python,validation,1857,276,5.0,384,496.0

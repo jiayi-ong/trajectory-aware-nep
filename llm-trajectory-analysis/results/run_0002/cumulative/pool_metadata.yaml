@@ -1,0 +1,66 @@
+through_run_id: run_0002
+created_utc: '2026-12-11T01:23:02.649889+00:00'
+selection_rule: 'each trajectory once: the answer of the earliest pooled run whose
+  latest answer is ok; without one, the latest run with any answer; without that,
+  the latest run that sampled it'
+compatibility:
+  dataset.version: 881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a
+  config.sampling.min_snapshots: 2
+  config.sampling.max_trajectory_chars: 80000
+  config.sampling.strata_edges:
+  - 2
+  - 4
+  - 9
+  - 22
+  versions.validation: validation_v1
+  versions.format_rules: fmt_candidates_v1
+  versions.vocabularies: provisional_v0
+  config.llm.trajectory_prompt: trajectory_v1
+  config.llm.model: claude-opus-5-5
+  config.llm.effort: high
+  trajectory_prompt_sha256: d96f13e1625942a8aeca385c3936ec55d75365f27a3260131ab30a249754160e
+runs:
+- run_id: run_0001
+  description: 'Pilot: 0.5% stratified sample, trajectory_v1, Opus 5.5 at high effort'
+  n_sampled: 23
+  n_ok: 21
+  n_supplied: 23
+  annotate_cost_usd: 4.934336
+- run_id: run_0002
+  description: 'Pilot: 1.5% stratified sample, trajectory_v1, Opus 5.5 at high effort'
+  n_sampled: 61
+  n_ok: 60
+  n_supplied: 59
+  annotate_cost_usd: 11.742756
+skipped_runs: {}
+n_sampled: 82
+n_ok: 79
+duplicates:
+- group_id: 4847ff8c-e025-4da4-a006-7c04540c3df4
+  runs:
+  - run_0001
+  - run_0002
+  kept: run_0001
+- group_id: 7e90022b-0d20-4bae-870e-3860f3f9988c
+  runs:
+  - run_0001
+  - run_0002
+  kept: run_0001
+provenance:
+  git_commit: 6e9f81ab8c9c818968cf988fe124b8b53697060b
+  git_dirty: false
+  python_version: 3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934
+    64 bit (AMD64)]
+  platform: Windows-10-10.0.26300-SP0
+  packages:
+    numpy: 2.4.6
+    pandas: 3.1.1
+    pyarrow: 26.0.1
+    scipy: 1.17.1
+    rapidfuzz: 3.14.6
+    pyyaml: 6.0.4
+    psutil: 7.2.2
+    matplotlib: 3.11.2
+    torch: null
+    transformers: null
+  timestamp_utc: '2026-12-11T01:23:01.839796+00:00'

@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "properties": {
+    "patterns": {
+      "type": "string",
+      "description": "Patterns that recur across trajectories, citing tables by name."
+    },
+    "exceptions": {
+      "type": "string",
+      "description": "Trajectories or strata that break those patterns."
+    },
+    "uncertainty_and_coverage": {
+      "type": "string",
+      "description": "What the coverage, validation and uncertainty tables say about how far the results can be trusted."
+    },
+    "implications_segmentation": {
+      "type": "string",
+      "description": "What the evidence implies for splitting trajectories into episodes."
+    },
+    "implications_resampling_normalization": {
+      "type": "string",
+      "description": "What the evidence implies for resampling snapshots and normalizing formatting."
+    },
+    "formatting_rule_evidence": {
+      "type": "string",
+      "description": "How each candidate formatting rule agrees with the formatting_only labels, citing formatting_rules and formatting_aspects."
+    },
+    "proposed_outcome_relation_labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A short snake_case label."
+          },
+          "definition": {
+            "type": "string",
+            "description": "When the label applies, in one or two sentences."
+          },
+          "example_group_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "A group ID from the trajectory summaries."
+            },
+            "description": "Groups that illustrate the label."
+          }
+        },
+        "required": [
+          "name",
+          "definition",
+          "example_group_ids"
+        ],
+        "additionalProperties": false
+      },
+      "description": "A revised outcome-relation vocabulary, built from the free-text descriptions."
+    },
+    "proposed_recommendation_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A short snake_case label."
+          },
+          "definition": {
+            "type": "string",
+            "description": "When the label applies, in one or two sentences."
+          },
+          "example_group_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "A group ID from the trajectory summaries."
+            },
+            "description": "Groups that illustrate the label."
+          }
+        },
+        "required": [
+          "name",
+          "definition",
+          "example_group_ids"
+        ],
+        "additionalProperties": false
+      },
+      "description": "A revised recommendation-action vocabulary, built from the free-text descriptions."
+    },
+    "trajectories_to_review": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "description": "A group ID from the trajectory summaries."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why a person should read this trajectory's report: representative or ambiguous."
+          }
+        },
+        "required": [
+          "group_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Representative and ambiguous trajectories worth reading in full."
+    }
+  },
+  "required": [
+    "patterns",
+    "exceptions",
+    "uncertainty_and_coverage",
+    "implications_segmentation",
+    "implications_resampling_normalization",
+    "formatting_rule_evidence",
+    "proposed_outcome_relation_labels",
+    "proposed_recommendation_actions",
+    "trajectories_to_review"
+  ],
+  "additionalProperties": false,
+  "description": "synthesis_v1 output."
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 292" width="820" height="292" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="292" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .h { font-weight:600 }
+      .m { font-size:12px; fill:#57606a }
+      .k { font-family:Consolas,Menlo,monospace; font-size:13px }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Mid-line: the snapshot begins or ends partway through a neighbour's line.</text>
+
+  <text x="20" y="64" class="h">starts mid-line</text><text x="430" y="64" class="h">ends mid-line</text>
+  <g class="m"><text x="20" y="84">neighbour</text><text x="220" y="84">snapshot</text><text x="430" y="84">neighbour</text><text x="630" y="84">snapshot</text></g>
+  <rect x="20" y="94" width="170" height="86" rx="4" class="b"/>  <rect x="220" y="120" width="170" height="60" rx="4" class="b"/>  <rect x="430" y="94" width="170" height="86" rx="4" class="b"/>  <rect x="630" y="94" width="170" height="60" rx="4" class="b"/>
+  <text x="30" y="115" class="k" xml:space="preserve">import data</text><text x="30" y="141" class="k" xml:space="preserve"><tspan fill="#9b1c1c" font-weight="700">res</tspan>ult = load()</text><text x="30" y="167" class="k" xml:space="preserve">save(result)</text>
+  <text x="230" y="141" class="k" xml:space="preserve">ult = load()</text><text x="230" y="167" class="k" xml:space="preserve">save(result)</text>
+  <text x="440" y="115" class="k" xml:space="preserve">add(x)</text><text x="440" y="141" class="k" xml:space="preserve">return tot<tspan fill="#9b1c1c" font-weight="700">al</tspan></text><text x="440" y="167" class="k" xml:space="preserve"># end</text>
+  <text x="640" y="115" class="k" xml:space="preserve">add(x)</text><text x="640" y="141" class="k" xml:space="preserve">return tot</text>
+
+  <line x1="20" y1="212" x2="800" y2="212" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="236">Red: cut off. Neighbour: the nearest snapshot with another text.</text>
+    <text x="20" y="256">The cut line is not blank and not a line of the neighbour; an end also lacks the final newline.</text>
+    <text x="20" y="276">If no neighbour holds the full line, it is missed.</text>
+  </g>
+</svg>

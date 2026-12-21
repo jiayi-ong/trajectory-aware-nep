@@ -1,0 +1,11 @@
+quantity,value
+anchors whose next state has no edit,0.0
+blocks intact at step 2,0.44349448157935645
+blocks partly kept at step 2,0.4506451111456552
+blocks gone at step 2,0.10586040727498834
+blocks stable at k = 2,0.44349448157935645
+blocks stable at k = 3,0.3724545313228665
+blocks stable at k = 4,0.32732265920514014
+anchors with no stable block at k = 2,0.5274372446001168
+anchors with no stable block at k = 3,0.5889278069663358
+anchors with no stable block at k = 4,0.6272621132516054

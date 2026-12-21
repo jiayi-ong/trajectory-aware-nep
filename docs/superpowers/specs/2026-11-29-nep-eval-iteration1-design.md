@@ -73,7 +73,7 @@ src/nep_eval/
     hf_causal.py     # Hugging Face causal LM backend
   inference.py       # run/resume orchestration, worker loop, sharding
   store.py           # append-only JSONL observation store, integrity checks
-  provenance.py      # git revision, dirty flag, package versions, hardware
+  provenance.py      # git revision, package versions, hardware
   diagnostics.py     # timing, memory, progress log
   parsing.py         # raw output -> predicted state (versioned parsers)
   diffs.py           # line diff, block extraction, d(a,b)
@@ -281,8 +281,8 @@ GPU peak allocated and reserved memory are measured per batch after `reset_peak_
 
 Progress is written to `logs/progress.log` and to a progress bar: phase, scheduled, completed, failed, skipped, remaining. The log persists in `output_root`. Throughput is computed in analysis, not inference, with its numerator and interval stated.
 
-Provenance, recorded at run creation and per segment:
-- git commit and dirty flag
+Provenance, recorded at run creation and per segment (amended 2026-12-10: the git dirty flag was removed):
+- git commit
 - Python and package versions
 - platform
 - device, GPU model, count and memory, driver and CUDA versions

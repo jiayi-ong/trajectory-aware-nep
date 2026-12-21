@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 326" width="820" height="326" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="326" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Groups that share a snapshot join into one stream, ordered by time.</text>
+
+  <!-- Groups A and B share one snapshot -->
+  <text x="20" y="85" class="m">group A</text><text x="20" y="137" class="m">group B</text>
+  <line x1="90" y1="80" x2="280" y2="80" class="l"/><line x1="186" y1="132" x2="330" y2="132" class="l"/>
+  <line x1="196" y1="90" x2="196" y2="122" class="lp"/>
+  <g class="o"><rect x="90" y="70" width="20" height="20" rx="4"/><rect x="134" y="70" width="20" height="20" rx="4"/><rect x="266" y="70" width="20" height="20" rx="4"/></g>
+  <g class="b"><rect x="226" y="122" width="20" height="20" rx="4"/><rect x="310" y="122" width="20" height="20" rx="4"/></g>
+  <g class="p"><rect x="186" y="70" width="20" height="20" rx="4"/></g>
+  <g class="p"><rect x="186" y="122" width="20" height="20" rx="4"/></g>
+  <text x="206" y="110" class="m">shared snapshot</text>
+  <!-- The stream they form -->
+  <line x1="356" y1="106" x2="420" y2="106" class="l" marker-end="url(#arr)"/>
+  <line x1="446" y1="106" x2="666" y2="106" class="l"/>
+  <g class="o"><rect x="446" y="96" width="20" height="20" rx="4"/><rect x="490" y="96" width="20" height="20" rx="4"/><rect x="622" y="96" width="20" height="20" rx="4"/></g>
+  <g class="b"><rect x="582" y="96" width="20" height="20" rx="4"/><rect x="666" y="96" width="20" height="20" rx="4"/></g>
+  <g class="p"><rect x="542" y="96" width="20" height="20" rx="4"/></g>
+  <text x="446" y="84" class="h">one stream</text><text x="552" y="134" class="m c">kept once</text><text x="700" y="111" class="m">time →</text>
+  <!-- A group that shares nothing -->
+  <text x="20" y="195" class="m">group C</text>
+  <line x1="90" y1="190" x2="280" y2="190" class="l"/>
+  <g class="b"><rect x="90" y="180" width="20" height="20" rx="4"/><rect x="170" y="180" width="20" height="20" rx="4"/><rect x="260" y="180" width="20" height="20" rx="4"/></g>
+  <line x1="356" y1="190" x2="420" y2="190" class="l" marker-end="url(#arr)"/>
+  <text x="446" y="195">shares nothing: a stream of its own</text>
+
+  <line x1="20" y1="226" x2="800" y2="226" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="250">Group: one accepted completion and the snapshots recorded after it.</text>
+    <text x="20" y="270">Sharing chains: if A shares with B, and B with D, all three join.</text>
+    <text x="20" y="290">No shared snapshot crosses developers, so a stream belongs to one developer.</text>
+    <text x="20" y="310">If copies of a snapshot differ, the earliest is kept.</text>
+  </g>
+</svg>

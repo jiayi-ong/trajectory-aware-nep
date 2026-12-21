@@ -1,0 +1,39 @@
+run,field,value,steps,share
+run_0003,boundary,none,179,0.817
+run_0003,boundary,context_switch,24,0.11
+run_0003,boundary,phase_boundary,16,0.073
+run_0003,file_identity,same_file,214,0.977
+run_0003,file_identity,different_file,3,0.014
+run_0003,file_identity,unclear,2,0.009
+run_0003,confidence,high,132,0.603
+run_0003,confidence,medium,83,0.379
+run_0003,confidence,low,4,0.018
+run_0003,tag,incomplete_edit,116,0.53
+run_0003,tag,behavior_change,90,0.411
+run_0003,tag,self_correction,79,0.361
+run_0003,tag,functional_addition,67,0.306
+run_0003,tag,refactor,24,0.11
+run_0003,tag,rollback,19,0.087
+run_0003,tag,formatting_only,12,0.055
+run_0003,tag,no_change,9,0.041
+run_0003,check,exclusive tag combined,3,0.014
+run_0003,check,no tag,0,0.0
+run_0004,boundary,none,199,0.809
+run_0004,boundary,context_switch,30,0.122
+run_0004,boundary,phase_boundary,17,0.069
+run_0004,file_identity,same_file,236,0.959
+run_0004,file_identity,different_file,9,0.037
+run_0004,file_identity,unclear,1,0.004
+run_0004,confidence,high,144,0.585
+run_0004,confidence,medium,95,0.386
+run_0004,confidence,low,7,0.028
+run_0004,tag,incomplete_edit,131,0.533
+run_0004,tag,behavior_change,106,0.431
+run_0004,tag,self_correction,84,0.341
+run_0004,tag,functional_addition,70,0.285
+run_0004,tag,refactor,32,0.13
+run_0004,tag,rollback,24,0.098
+run_0004,tag,formatting_only,13,0.053
+run_0004,tag,no_change,9,0.037
+run_0004,check,exclusive tag combined,3,0.012
+run_0004,check,no tag,0,0.0

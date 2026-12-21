@@ -1,0 +1,6 @@
+statistic,snapshots per stream,groups per stream
+median,4.0,1.0
+90th percentile,22.0,3.0
+99th percentile,130.10000000000036,10.550000000000182
+maximum,917.0,65.0
+streams with exactly 1,763.0,2755.0

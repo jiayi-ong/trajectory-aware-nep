@@ -86,3 +86,19 @@ def test_pooling_ignores_censored_rows_and_rows_without_a_valid_prediction() -> 
     assert pooled["stable_f1"].denominator == 5
     assert pooled["stable_f1"].n_eligible == 2
     assert pooled["stable_reference_prevalence"].value == pytest.approx(1 / 2)
+
+
+@pytest.mark.parametrize(
+    "states,expected",
+    [
+        (["L", "LR", "LG", "L"], 1.0),
+        (["L", "LR", "LG", "G"], 0.0),
+        (["L", "LR", "G", "LG"], 0.0),
+    ],
+    ids=["kept-through-four", "lost-at-four", "restored-at-four"],
+)
+def test_report_horizon_with_exact_next_prediction(states, expected):
+    """The same correct log insertion can have different retention histories."""
+    inputs = [make_input("L", states)]
+    assert score("edit_f1", inputs)[1]["edit_f1"].value == 1.0
+    assert score("stable_f1", inputs, k=4)[1]["stable_f1"].value == expected

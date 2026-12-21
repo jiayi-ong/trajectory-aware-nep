@@ -1,0 +1,4 @@
+family,grammar,states,with_error,median_error_share_when_broken,share_with_error
+js_ts,javascript,6775,2261,0.028473275824699815,0.3337
+js_ts,typescript,3569,1266,0.023890784982935155,0.3547
+python,python,30114,10010,0.008871989860583017,0.3324

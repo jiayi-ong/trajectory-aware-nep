@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 316" width="820" height="316" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="316" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .gh { fill:#ffffff; stroke:#8c959f; stroke-width:1.3; stroke-dasharray:4 3 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .c { text-anchor:middle }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">y₀ goes between the last snapshot before the acceptance and the next one.</text>
+
+  <text x="20" y="81" class="h">S is P</text>
+  <line x1="190" y1="76" x2="676" y2="76" class="l"/>
+  <rect x="434" y="56" width="200" height="40" rx="6" fill="#fff0db"/>
+  <rect x="230" y="62" width="28" height="28" rx="4" class="b"/>
+  <rect x="400" y="62" width="28" height="28" rx="4" class="o"/><text x="414" y="81" class="c">S</text>
+  <rect x="640" y="62" width="28" height="28" rx="4" class="b"/><text x="654" y="81" class="c">N</text>
+  <rect x="520" y="62" width="28" height="28" rx="4" class="p"/><text x="534" y="81" class="c">y₀</text>
+  <text x="20" y="137" class="h">repeats of S</text>
+  <line x1="190" y1="132" x2="676" y2="132" class="l"/>
+  <rect x="434" y="112" width="200" height="40" rx="6" fill="#fff0db"/>
+  <rect x="230" y="118" width="28" height="28" rx="4" class="o"/><text x="244" y="137" class="c">S</text>
+  <rect x="310" y="118" width="28" height="28" rx="4" class="o"/><text x="324" y="137" class="c">S</text>
+  <rect x="400" y="118" width="28" height="28" rx="4" class="o"/><text x="414" y="137" class="c">S</text>
+  <rect x="640" y="118" width="28" height="28" rx="4" class="b"/><text x="654" y="137" class="c">N</text>
+  <rect x="520" y="118" width="28" height="28" rx="4" class="p"/><text x="534" y="137" class="c">y₀</text>
+  <text x="20" y="193" class="h">stale</text>
+  <line x1="190" y1="188" x2="676" y2="188" class="l"/>
+  <rect x="434" y="168" width="200" height="40" rx="6" fill="#fff0db"/>
+  <rect x="230" y="174" width="28" height="28" rx="4" class="o"/><text x="244" y="193" class="c">S</text>
+  <rect x="310" y="174" width="28" height="28" rx="4" class="b"/>
+  <rect x="400" y="174" width="28" height="28" rx="4" class="b"/><text x="414" y="193" class="c">P</text>
+  <rect x="640" y="174" width="28" height="28" rx="4" class="b"/><text x="654" y="193" class="c">N</text>
+  <rect x="520" y="174" width="28" height="28" rx="4" class="gh"/><text x="534" y="193" class="c">y₀</text>
+  <g stroke="#9b1c1c" stroke-width="2.5" stroke-linecap="round"><line x1="564" y1="180" x2="580" y2="196"/><line x1="580" y1="180" x2="564" y2="196"/></g>
+  <g class="s"><text x="690" y="81">inserted</text><text x="690" y="137">inserted</text><text x="690" y="193">not inserted</text></g>
+
+  <line x1="20" y1="236" x2="800" y2="236" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="260">Shaded: the slot. P is the last snapshot at or before the acceptance, N the first after it.</text>
+    <text x="20" y="280">Stale: the text changed after the request S, so y₀ was never a state of the file.</text>
+    <text x="20" y="300">Same second: the snapshot goes first; it is usually S. With no snapshot before, y₀ starts the stream.</text>
+  </g>
+</svg>

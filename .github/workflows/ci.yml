@@ -2,16 +2,19 @@ name: ci
 on: [push, pull_request]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --python 3.11 --extra test
-      - run: uv run pytest -m "not hf and not torch" -v
+      - run: uv sync --python 3.11 --extra test --extra llm --extra parsing
+      - run: uv run pytest -m "not hf and not llm and not torch" -v
   train:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --python 3.11 --extra test --extra hf
+      - run: uv sync --python 3.11 --extra test --extra hf --extra llm --extra parsing
       - run: uv run pytest -m "torch and not hf" -v

@@ -1,0 +1,154 @@
+{
+  "type": "object",
+  "description": "trajectory_v2 output: change points, tags and file identity for one window of a clean stream.",
+  "properties": {
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "context_id": {
+            "type": "string",
+            "description": "C1, C2, ... in order of first appearance.",
+            "pattern": "^C[0-9]+$"
+          },
+          "description": {
+            "type": "string",
+            "description": "What this area or concern of the file is about."
+          }
+        },
+        "required": [
+          "context_id",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase_id": {
+            "type": "string",
+            "description": "P1, P2, ... in order.",
+            "pattern": "^P[0-9]+$"
+          },
+          "context_id": {
+            "type": "string",
+            "description": "The C<j> this phase works in.",
+            "pattern": "^C[0-9]+$"
+          },
+          "start_snapshot": {
+            "type": "string",
+            "description": "First state of the phase, such as S0.",
+            "pattern": "^S[0-9]+$"
+          },
+          "end_snapshot": {
+            "type": "string",
+            "description": "Last state of the phase, such as S4.",
+            "pattern": "^S[0-9]+$"
+          },
+          "intent_summary": {
+            "type": "string",
+            "description": "What the developer appears to pursue in this phase."
+          }
+        },
+        "required": [
+          "phase_id",
+          "context_id",
+          "start_snapshot",
+          "end_snapshot",
+          "intent_summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "transition_id": {
+            "type": "string",
+            "description": "T1, T2, ...: exactly one entry per step, in order.",
+            "pattern": "^T[0-9]+$"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "A short explanation of the evidence, in plain words."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "functional_addition",
+                "behavior_change",
+                "refactor",
+                "formatting_only",
+                "incomplete_edit",
+                "self_correction",
+                "rollback",
+                "redaction_change",
+                "no_change",
+                "uncertain"
+              ]
+            },
+            "description": "Every tag that applies."
+          },
+          "file_identity": {
+            "type": "string",
+            "enum": [
+              "same_file",
+              "different_file",
+              "unclear"
+            ],
+            "description": "Whether S<i> shows the same file as S<i-1>."
+          },
+          "boundary": {
+            "type": "string",
+            "enum": [
+              "none",
+              "phase_boundary",
+              "context_switch"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "description": "How directly the code shows this step's boundary label; not a probability."
+          }
+        },
+        "required": [
+          "transition_id",
+          "rationale",
+          "tags",
+          "file_identity",
+          "boundary",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What you could not determine, and why."
+    }
+  },
+  "required": [
+    "contexts",
+    "phases",
+    "transitions",
+    "uncertainties"
+  ],
+  "additionalProperties": false
+}

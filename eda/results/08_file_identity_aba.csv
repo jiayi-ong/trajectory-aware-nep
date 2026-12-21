@@ -1,0 +1,8 @@
+kind,shape,no return,returns,all
+kept,deletion,91,57,148
+kept,insertion,112,6,118
+kept,other,573,96,669
+merge-created,deletion,14,19,33
+merge-created,insertion,21,5,26
+merge-created,other,180,95,275
+all,,991,278,1269

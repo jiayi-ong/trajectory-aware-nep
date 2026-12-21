@@ -1,0 +1,5 @@
+run,location status,steps,intent yes,intent unclear
+run_0007,mapped,253,0.158,0.083
+run_0007,unreliable,49,0.061,0.184
+run_0008,mapped,253,0.158,0.083
+run_0008,unreliable,49,0.082,0.163

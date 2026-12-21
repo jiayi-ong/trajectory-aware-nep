@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step labelling sheet</title>
+<style>
+  :root { --line: #d0d7de; --muted: #57606a; --target: #bf8700; --done: #1a7f37; --partial: #bf8700; --skipped: #8250df; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2328; background: #f6f8fa; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+           padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  header .grow { flex: 1; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #f6f8fa; cursor: pointer; }
+  button:hover { background: #eaeef2; }
+  button.primary { background: #1f883d; border-color: #1a7f37; color: #fff; }
+  #layout { display: grid; grid-template-columns: 150px minmax(0, 1fr) 300px; gap: 12px; padding: 12px; }
+  nav, aside { position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 76px); overflow: auto; }
+  nav { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+  nav button { display: flex; width: 100%; justify-content: space-between; margin: 2px 0; text-align: left; }
+  nav button.current { outline: 2px solid #0969da; }
+  nav .where { color: var(--muted); font-size: 12px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--muted); align-self: center; flex: none; }
+  .dot.partial { background: var(--partial); border-color: var(--partial); }
+  .dot.done { background: var(--done); border-color: var(--done); }
+  .dot.skipped { background: var(--skipped); border-color: var(--skipped); }
+  main { min-width: 0; }
+  main .intro { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
+  main h2 { margin: 0 0 4px; font-size: 18px; }
+  details.block { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; }
+  details.block > summary { cursor: pointer; padding: 6px 10px; font-weight: 600; }
+  details.block > .body { padding: 0 10px 10px; }
+  details.target { border: 3px solid var(--target); }
+  details.target > summary { background: #fff8c5; }
+  details.later > summary { color: var(--muted); font-weight: 500; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 500; padding: 0 6px; margin-left: 6px; border-radius: 10px;
+           background: #ddf4ff; color: #0550ae; }
+  .badge.anon { background: #fbefff; color: #8250df; }
+  .badge.lang { background: #fff1e5; color: #9a3412; font-size: 13px; vertical-align: middle; }
+  .fact { margin: 4px 0; padding: 4px 8px; background: #f6f8fa; border-left: 3px solid #54aeff; font-size: 13px; }
+  .code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px;
+          overflow: auto; max-height: 70vh; background: #fff; }
+  .row { display: flex; white-space: pre; min-width: max-content; }
+  .ln { flex: none; width: 4.2em; padding-right: 8px; text-align: right; color: #8c959f; user-select: none; }
+  .tx { padding-left: 6px; }
+  .diff .add { background: #dafbe1; }
+  .diff .del { background: #ffebe9; }
+  .diff .hunk { background: #ddf4ff; color: #0550ae; }
+  .diff .meta { color: #8c959f; }
+  .numbered .mark-add { background: #dafbe1; }
+  .numbered .mark-del { background: #ffebe9; }
+  .nochange { color: var(--muted); font-style: italic; }
+  .states { display: grid; gap: 6px; margin-top: 8px; }
+  .states details > summary { cursor: pointer; font-weight: 500; }
+  aside form { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  aside h3 { margin: 0 0 6px; font-size: 15px; }
+  fieldset { border: none; margin: 0 0 10px; padding: 0; }
+  legend { font-weight: 600; margin-bottom: 2px; }
+  .opt { display: flex; gap: 6px; align-items: center; margin: 2px 0; cursor: pointer; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  .status { margin: 8px 0; padding: 6px 8px; border-radius: 6px; font-size: 13px; }
+  .status.done { background: #dafbe1; }
+  .status.todo { background: #fff8c5; }
+  .status.skipped { background: #fbefff; }
+  #fields.off { opacity: .45; }
+  .navrow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .overlay { position: fixed; inset: 0; z-index: 10; background: rgba(31, 35, 40, .45); display: none; }
+  .overlay.open { display: block; }
+  .overlay .panel { max-width: 860px; max-height: calc(100vh - 60px); overflow: auto; margin: 30px auto; background: #fff;
+                    border-radius: 10px; padding: 16px 22px; }
+  .overlay .panel h2 { font-size: 17px; margin-top: 18px; }
+  .overlay .panel h3 { font-size: 15px; margin-top: 14px; }
+  .overlay .close { float: right; }
+  #banner { display: none; padding: 6px 14px; background: #ffebe9; border-bottom: 1px solid #ff8182; }
+  #banner.open { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Step labelling sheet</h1>
+  <span id="progress"></span>
+  <span>Labeller <strong id="labeller"></strong></span>
+  <span class="grow"></span>
+  <span id="exported" class="hint"></span>
+  <button type="button" id="open-instructions">Instructions</button>
+  <button type="button" id="open-rules">Rules</button>
+  <button type="button" class="primary" id="export">Export labels</button>
+  <button type="button" id="import">Import labels</button>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
+</header>
+<div id="banner">This browser does not keep labels for this file. Export your labels often, or they are lost when the page closes.</div>
+<div id="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+  <aside>
+    <form id="form" autocomplete="off">
+      <h3 id="form-title"></h3>
+      <div id="status" class="status"></div>
+      <div id="fields"></div>
+      <fieldset><label class="opt"><input type="checkbox" name="rules_do_not_settle">
+        <span>The written rules do not settle this step.</span></label>
+        <label class="opt"><input type="checkbox" name="skipped">
+        <span>Skip this step: I make no judgement on it.</span></label></fieldset>
+      <div class="navrow">
+        <button type="button" id="prev">&larr; Previous</button>
+        <button type="button" id="next">Next &rarr;</button>
+        <button type="button" id="next-open">Next not done</button>
+      </div>
+    </form>
+  </aside>
+</div>
+
+<div class="overlay" id="instructions"><div class="panel">
+  <button type="button" class="close" data-close>Close</button>
+  <h2>How to use this sheet</h2>
+  <p>This sheet is for labeller <strong id="labeller-intro"></strong> only. You label
+     <strong><span id="n-items"></span> steps</strong> from <span id="n-windows"></span> windows. A window is part of
+     the recorded history of a single file, edited by a developer who used an AI code-completion tool: the first state
+     <code>S0</code> in full, then one diff per step (<code>T1</code> turns <code>S0</code> into <code>S1</code>, and so on).
+     Each item is one highlighted step of a window. Items from the same window follow each other, so you read each window once. The tag next to each item's
+     title names the file's language. The sheet holds no labels of any kind.</p>
+  <h3>For each item</h3>
+  <ol>
+    <li>Read <code>S0</code> (skim it if it is long), then the steps from <code>T1</code> up to the highlighted step, in order.
+        The steps after it are there too, closed: the rules allow later steps to inform your reading.</li>
+    <li>For the highlighted step, open <em>Full file before</em> and <em>after</em> to see where the edit sits in the file.
+        The changed lines are marked.</li>
+    <li>Answer every field on the right. The rules define each field and each choice.</li>
+    <li>If the written rules do not settle the step, still give your best answer, and tick the box. That is useful
+        information, not a failure.</li>
+    <li>If you cannot or do not want to judge a step, tick <em>Skip this step</em>. <strong>A skip is not the same as
+        <code>unclear</code>.</strong> <code>unclear</code> is a judgement: you read the step, and the code does not settle it.
+        A skip says nothing about the code, and the step is left to the other labellers.</li>
+  </ol>
+  <h3>Rules</h3>
+  <p>Label by the written rules under <strong>Rules</strong> (top right), not by your own sense of what a change is. Read them once
+     before you start, and look them up whenever a step is hard.</p>
+  <h3>Work alone</h3>
+  <p>Do not look at other labels of these steps, at the outputs of the labelling runs, or at anyone else's answers, and do not
+     discuss the items until you have exported your labels.</p>
+  <h3>Privacy</h3>
+  <p>The code comes from real developers. Private values were replaced by tags such as <code>&lt;PRIVATE_PERSON&gt;</code>, but
+     some may remain. Do not copy code out of this file, and do not share the file.</p>
+  <h3>Saving</h3>
+  <p>Your labels are kept in this browser as you click, for this sheet only. Use <strong>Export labels</strong> when you finish,
+     and send the exported file back. You can also export at any time, for example as a backup or to move to another browser;
+     <strong>Import labels</strong> loads an exported file. There is no time limit, and you can label the steps in any order.</p>
+</div></div>
+<div class="overlay" id="rules"><div class="panel">
+  <button type="button" class="close" data-close>Close</button>
+  <p class="hint">The labelling rules, word for word. The form holds the fields they describe.</p>
+  <div id="rules-body"></div>
+</div></div>
+
+<script type="application/json" id="sheet-data">__SHEET_DATA__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("sheet-data").textContent);
+const ITEMS = DATA.items;   // this labeller's items, in their own order (each window's items together)
+const FIELDS = DATA.fields;
+const BY_ID = Object.fromEntries(ITEMS.map(item => [item.item_id, item]));
+// The key holds the labeller's code, so two people's sheets opened in one browser never mix.
+const STORE_KEY = "step-labelling-sheet:" + DATA.sheet_id + ":" + DATA.labeller;
+const FORMAT = "human_labels_v2";
+
+let storageWorks = true;
+let state = loadState();
+let current = null;
+
+// ---------- storage ----------
+function emptyState() { return {sheet_id: DATA.sheet_id, items: {}, last_export_utc: null}; }
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved && saved.sheet_id === DATA.sheet_id) return saved;
+  } catch (e) { storageWorks = false; }
+  return emptyState();
+}
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { storageWorks = false; }
+  document.getElementById("banner").classList.toggle("open", !storageWorks);
+}
+function entry(id) { return state.items[id] || (state.items[id] = {}); }
+
+// ---------- status ----------
+function missing(e) { return FIELDS.filter(f => !e[f.name]).map(f => f.name.replace(/_/g, " ")); }
+function status(id) {
+  const e = state.items[id] || {};
+  if (e.skipped) return "skipped";   // a skip wins over any answers given before it
+  if (!FIELDS.some(f => e[f.name]) && !e.rules_do_not_settle) return "empty";
+  return missing(e).length ? "partial" : "done";
+}
+
+// ---------- small DOM helpers ----------
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function splitLines(text) {
+  // Lines as an editor shows them; a final line break does not start a new line. A trailing CR is not shown.
+  const parts = text.split("\n");
+  if (parts[parts.length - 1] === "") parts.pop();
+  return parts.map(line => line.replace(/\r$/, ""));
+}
+function numbered(text, marks, markClass) {
+  const box = el("div", "code numbered");
+  splitLines(text).forEach((line, i) => {
+    const row = el("div", "row" + (marks.has(i) ? " " + markClass : ""));
+    row.append(el("span", "ln", String(i + 1)), el("span", "tx", line || " "));
+    box.append(row);
+  });
+  return box;
+}
+function diffView(diff) {
+  // Old and new line numbers come from each hunk header, so every line shows where it sits in the file.
+  const box = el("div", "code diff");
+  let oldNo = null, newNo = null, inHunks = false;
+  for (const line of splitLines(diff)) {
+    let kind = "ctx", left = "", right = "";
+    const hunk = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (hunk) { kind = "hunk"; oldNo = +hunk[1]; newNo = +hunk[2]; inHunks = true; }
+    else if (!inHunks || line.startsWith("\\")) { kind = "meta"; }
+    else if (line.startsWith("+")) { kind = "add"; right = newNo++; }
+    else if (line.startsWith("-")) { kind = "del"; left = oldNo++; }
+    else { left = oldNo++; right = newNo++; }
+    const row = el("div", "row " + kind);
+    row.append(el("span", "ln", String(left)), el("span", "ln", String(right)), el("span", "tx", line || " "));
+    box.append(row);
+  }
+  return box;
+}
+function block(summaryText, className, open) {
+  const details = el("details", "block " + (className || ""));
+  details.open = open;
+  const summary = el("summary", "", summaryText);
+  details.append(summary, el("div", "body"));
+  return details;
+}
+
+// ---------- item page ----------
+function stateView(label, text, marks, markClass) {
+  const details = el("details");
+  const count = marks.length;
+  details.append(el("summary", "", `${label} · ${splitLines(text).length} lines · ${count} changed ${count === 1 ? "line" : "lines"} marked`));
+  details.addEventListener("toggle", () => {
+    if (!details.open || details.querySelector(".code")) return;
+    const view = numbered(text, new Set(marks), markClass);
+    details.append(view);
+    const first = view.querySelector("." + markClass);
+    if (first) view.scrollTop = Math.max(0, first.offsetTop - view.offsetTop - 80);
+  });
+  return details;
+}
+function renderItem(id) {
+  const item = BY_ID[id];
+  const win = DATA.windows[item.window];
+  const t = item.target;
+  const main = document.getElementById("main");
+  main.replaceChildren();
+  const intro = el("div", "intro");
+  const heading = el("h2", "", `Item ${id} · window ${item.window}`);
+  heading.append(el("span", "badge lang", win.language));
+  intro.append(heading,
+    el("div", "", `Label step T${t} (S${t - 1} → S${t}). The window has ${win.n_steps} steps. ` +
+                  `Read S0 and the steps before T${t} first; the later steps may also inform your reading.`));
+  const tools = el("div", "navrow");
+  tools.style.marginTop = "6px";
+  const goTarget = el("button", "", `Go to T${t}`);
+  const openAll = el("button", "", "Open all steps");
+  const closeLater = el("button", "", "Close later steps");
+  tools.append(goTarget, openAll, closeLater);
+  intro.append(tools);
+  main.append(intro);
+
+  const s0Lines = splitLines(win.s0).length;
+  const s0 = block(`S0 · the first state · ${s0Lines} lines`, "", s0Lines <= 80);
+  s0.querySelector(".body").append(numbered(win.s0, new Set(), ""));
+  main.append(s0);
+
+  let targetNode = null;
+  for (const step of win.steps) {
+    const isTarget = step.t === t, isLater = step.t > t;
+    const node = block(`T${step.t} (S${step.t - 1} → S${step.t})`, isTarget ? "target" : (isLater ? "later" : ""), !isLater);
+    const summary = node.querySelector("summary");
+    if (step.facts.some(f => f.includes("AI completion"))) summary.append(el("span", "badge", "AI completion"));
+    if (step.facts.some(f => f.includes("anonymization"))) summary.append(el("span", "badge anon", "anonymization"));
+    if (!step.diff) summary.append(el("span", "badge", "no textual change"));
+    if (isTarget) summary.append(el("span", "badge", "◀ label this step"));
+    if (isLater) summary.append(el("span", "hint", "  later step"));
+    const body = node.querySelector(".body");
+    for (const fact of step.facts) body.append(el("div", "fact", fact));
+    body.append(step.diff ? diffView(step.diff) : el("div", "nochange", "(no textual change)"));
+    if (isTarget) {
+      const marks = win.marks[String(t)];
+      const states = el("div", "states");
+      states.append(stateView(`Full file before this step (S${t - 1})`, win.states[String(t - 1)], marks.removed, "mark-del"),
+                    stateView(`Full file after this step (S${t})`, win.states[String(t)], marks.added, "mark-add"));
+      body.append(states);
+      targetNode = node;
+    }
+    main.append(node);
+  }
+  goTarget.onclick = () => { targetNode.open = true; targetNode.scrollIntoView({behavior: "smooth", block: "start"}); };
+  openAll.onclick = () => main.querySelectorAll("details.block").forEach(d => { d.open = true; });
+  closeLater.onclick = () => main.querySelectorAll("details.later").forEach(d => { d.open = false; });
+  window.scrollTo(0, 0);
+}
+
+// ---------- form ----------
+function buildForm() {
+  // One fixed choice per field, with the field names and options of the prompt's output schema.
+  const box = document.getElementById("fields");
+  for (const field of FIELDS) {
+    const set = el("fieldset");
+    set.append(el("legend", "", field.name));
+    for (const value of field.options) {
+      const label = el("label", "opt");
+      const input = document.createElement("input");
+      input.type = "radio"; input.name = field.name; input.value = value;
+      label.append(input, el("code", "", value));
+      set.append(label);
+    }
+    box.append(set);
+  }
+  const form = document.getElementById("form");
+  form.addEventListener("change", onFormInput);
+  form.addEventListener("submit", event => event.preventDefault());
+}
+function onFormInput() {
+  const form = document.getElementById("form");
+  const e = entry(current);
+  for (const field of FIELDS) {
+    const chosen = form.querySelector(`input[name=${field.name}]:checked`);
+    e[field.name] = chosen ? chosen.value : "";
+  }
+  e.rules_do_not_settle = form.elements.rules_do_not_settle.checked;
+  e.skipped = form.elements.skipped.checked;
+  saveState();
+  showStatus();
+  renderNav();
+}
+function fillForm() {
+  const form = document.getElementById("form");
+  const e = state.items[current] || {};
+  const item = BY_ID[current];
+  document.getElementById("form-title").textContent =
+    `Item ${current} · step T${item.target} · ${DATA.windows[item.window].language}`;
+  for (const field of FIELDS)
+    form.querySelectorAll(`input[name=${field.name}]`).forEach(input => { input.checked = input.value === e[field.name]; });
+  form.elements.rules_do_not_settle.checked = !!e.rules_do_not_settle;
+  form.elements.skipped.checked = !!e.skipped;
+  showStatus();
+}
+function showStatus() {
+  const skipped = status(current) === "skipped";
+  const still = missing(state.items[current] || {});
+  const box = document.getElementById("status");
+  box.className = "status " + (skipped ? "skipped" : still.length ? "todo" : "done");
+  box.textContent = skipped ? "Skipped. Untick the box to label this step."
+    : still.length ? "Still needed: " + still.join(", ") : "Complete. Saved in this browser.";
+  document.getElementById("fields").classList.toggle("off", skipped);
+  document.querySelectorAll("#form input:not([name=skipped])").forEach(input => { input.disabled = skipped; });
+}
+
+// ---------- navigation ----------
+function renderNav() {
+  const nav = document.getElementById("nav");
+  nav.replaceChildren();
+  for (const item of ITEMS) {
+    const button = el("button", item.item_id === current ? "current" : "");
+    button.type = "button";
+    const name = el("span", "", item.item_id + " ");
+    name.append(el("span", "where", `${item.window} T${item.target}`));
+    button.append(name, el("span", "dot " + status(item.item_id)));
+    button.onclick = () => show(item.item_id);
+    nav.append(button);
+  }
+  const count = kind => ITEMS.filter(item => status(item.item_id) === kind).length;
+  document.getElementById("progress").textContent =
+    `${count("done")} of ${ITEMS.length} labelled, ${count("skipped")} skipped`;
+  document.getElementById("exported").textContent =
+    state.last_export_utc ? "last export " + new Date(state.last_export_utc).toLocaleString() : "not exported yet";
+}
+function show(id) {
+  current = id;
+  state.current = id;
+  saveState();
+  renderItem(id);
+  fillForm();
+  renderNav();
+}
+function step(offset) {
+  const i = ITEMS.findIndex(item => item.item_id === current);
+  const j = Math.min(ITEMS.length - 1, Math.max(0, i + offset));
+  show(ITEMS[j].item_id);
+}
+function nextOpen() {
+  const i = ITEMS.findIndex(item => item.item_id === current);
+  for (let k = 1; k <= ITEMS.length; k++) {
+    const item = ITEMS[(i + k) % ITEMS.length];
+    if (["empty", "partial"].includes(status(item.item_id))) { show(item.item_id); return; }
+  }
+  alert("Every item is labelled or skipped. Export your labels and send the file.");
+}
+
+// ---------- export and import ----------
+function exportData(stamp) {
+  // One row per item of this sheet, including items not yet labelled; an empty string is an unanswered field.
+  const rows = ITEMS.map(item => {
+    const e = state.items[item.item_id] || {};
+    const row = {item_id: item.item_id};
+    for (const field of FIELDS) row[field.name] = e[field.name] || "";
+    row.skipped = !!e.skipped;
+    row.rules_do_not_settle = !!e.rules_do_not_settle;
+    return row;
+  });
+  return {format: FORMAT, sheet_id: DATA.sheet_id, labeller: DATA.labeller, exported_utc: stamp,
+          fields: FIELDS.map(f => f.name), items: rows};
+}
+function exportLabels() {
+  const stamp = new Date().toISOString();
+  const blob = new Blob([JSON.stringify(exportData(stamp), null, 2)], {type: "application/json"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `labels_${DATA.sheet_id}_${DATA.labeller}.json`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+  state.last_export_utc = stamp;
+  saveState();
+  renderNav();
+}
+function applyImport(data) {
+  // Replaces the labels in this browser with those of an exported file of the same sheet.
+  state = emptyState();
+  for (const row of data.items) {
+    if (!BY_ID[row.item_id]) continue;
+    const e = {};
+    for (const field of FIELDS) e[field.name] = field.options.includes(row[field.name]) ? row[field.name] : "";
+    e.skipped = !!row.skipped;
+    e.rules_do_not_settle = !!row.rules_do_not_settle;
+    state.items[row.item_id] = e;
+  }
+  show(current);
+}
+function importLabels(file) {
+  file.text().then(text => {
+    const data = JSON.parse(text);
+    if (data.format !== FORMAT || data.sheet_id !== DATA.sheet_id || data.labeller !== DATA.labeller) {
+      alert(`This file belongs to another sheet (${data.sheet_id}, labeller ${data.labeller}).`); return;
+    }
+    if (!confirm("Replace the labels in this browser with the labels in the file?")) return;
+    applyImport(data);
+  }).catch(error => alert("Could not read the file: " + error));
+}
+
+// ---------- start ----------
+function openOverlay(id) { document.getElementById(id).classList.add("open"); }
+document.querySelectorAll("[data-close]").forEach(b => { b.onclick = () => b.closest(".overlay").classList.remove("open"); });
+document.querySelectorAll(".overlay").forEach(o => { o.onclick = e => { if (e.target === o) o.classList.remove("open"); }; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => o.classList.remove("open")); });
+document.getElementById("open-instructions").onclick = () => openOverlay("instructions");
+document.getElementById("open-rules").onclick = () => openOverlay("rules");
+document.getElementById("export").onclick = exportLabels;
+document.getElementById("import").onclick = () => document.getElementById("import-file").click();
+document.getElementById("import-file").onchange = e => { if (e.target.files[0]) importLabels(e.target.files[0]); e.target.value = ""; };
+document.getElementById("prev").onclick = () => step(-1);
+document.getElementById("next").onclick = () => step(1);
+document.getElementById("next-open").onclick = nextOpen;
+document.title += " · " + DATA.labeller;
+document.getElementById("labeller").textContent = DATA.labeller;
+document.getElementById("labeller-intro").textContent = DATA.labeller;
+document.getElementById("n-items").textContent = String(ITEMS.length);
+document.getElementById("n-windows").textContent = String(new Set(ITEMS.map(item => item.window)).size);
+document.getElementById("rules-body").innerHTML = DATA.rules_html;  // generated from the prompt by markdown_html, escaped
+buildForm();
+show(BY_ID[state.current] ? state.current : ITEMS[0].item_id);
+if (ITEMS.every(item => status(item.item_id) === "empty")) openOverlay("instructions");
+</script>
+</body>
+</html>

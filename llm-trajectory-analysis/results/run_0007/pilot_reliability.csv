@@ -1,0 +1,13 @@
+measure,estimate,lower 95%,upper 95%
+steps,302.0,,
+windows,32.0,,
+intent agreement (3 classes),0.957,0.9275,0.9813
+intent kappa (3 classes),0.8909,0.8232,0.9509
+both decided,0.8841,0.834,0.9225
+intent agreement where both decided,0.9925,0.9818,1.0
+intent kappa where both decided,0.9712,0.9348,1.0
+cut agreement (3 classes),0.957,0.9275,0.9813
+cut kappa (3 classes),0.8909,0.8232,0.9509
+cut yes within 1 step,0.9538,0.8973,0.9906
+file identity agreement,0.9967,0.988,1.0
+edit kind agreement,0.9967,0.9894,1.0

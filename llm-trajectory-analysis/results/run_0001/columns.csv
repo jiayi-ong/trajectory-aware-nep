@@ -1,0 +1,15 @@
+column,dtype,n_null,n_empty,n_placeholder,timestamp_repr,n_parse_failures
+outcome_completion_id,str,0,0,0,,
+edit_completion_id,str,0,0,0,,
+edit_timestamp,int64,0,0,0,epoch_s,0.0
+outcome_timestamp,int64,0,0,0,epoch_s,0.0
+is_outcome,bool,0,0,0,,
+user_id,str,0,0,0,,
+model,str,0,0,0,,
+edit_full_file,str,0,0,0,,
+edit_full_snippet,str,3092,640,0,,
+edit_snippet,str,4710,875,0,,
+outcome,str,1,0,0,,
+outcome_snippet,str,0,0,0,,
+outcome_full_snippet,str,0,0,0,,
+outcome_full_file,str,0,0,0,,

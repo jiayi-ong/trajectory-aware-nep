@@ -1,0 +1,3 @@
+family,snapshots,tree-sitter error,ast error (Python only),broken (either),broken only by redaction tags,"median error-byte share, when tree-sitter finds errors"
+js_ts,9589,0.3202628011262905,,0.3202628011262905,11,0.03283292189743199
+python,28151,0.3231146318070406,0.4075876523036482,0.40762317502042555,183,0.006956521739130435

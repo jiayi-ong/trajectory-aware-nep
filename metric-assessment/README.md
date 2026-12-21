@@ -11,7 +11,9 @@ This area tests the **metrics themselves** before they are used to score real ne
 
 The last point is the research question, *does measuring persistence change how models compare?*, asked of the metrics. The grounding is [`docs/nep-evaluation.md`](../docs/nep-evaluation.md).
 
-Every test runs on **simulated** trajectories, where the true answer is known by construction. How the simulator works, how to configure it, and what it cannot represent are in [`docs/simulation.md`](../docs/simulation.md). Every verdict is therefore conditional on the simulator's generative model. The verdicts are evidence for choosing and interpreting metrics; the effects they point to still need to be checked on DECODE.
+The metric set chosen for the first report is in [`decisions/2026-12-20-report-metric-set.md`](decisions/2026-12-20-report-metric-set.md).
+
+Notebooks 00 to 11 run on **simulated** trajectories, where the true answer is known by construction. Notebook 12 checks the chosen metrics on real DECODE trajectories from the training and validation splits. No notebook reads the test split. How the simulator works, how to configure it, and what it cannot represent are in [`docs/simulation.md`](../docs/simulation.md). Every verdict of notebooks 00 to 11 is therefore conditional on the simulator's generative model. The verdicts are evidence for choosing and interpreting metrics; the effects they point to still need to be checked on DECODE.
 
 ## Layout
 
@@ -21,6 +23,7 @@ Every test runs on **simulated** trajectories, where the true answer is known by
 | `notebooks/` | `NN_<topic>.ipynb`: one property per notebook, committed with its outputs. |
 | `results/NN_<topic>/` | `summary.csv` (shared format, below), the notebook's own tables, `resolved_config.yaml` and `provenance.json`. Raw evidence tables go to `raw/`, which is gitignored: the seed, the config and the commit regenerate them exactly. |
 | `findings/` | `NN_<topic>.md`: the written findings of the notebook with the same prefix. |
+| `decisions/` | Dated records of what was decided from the findings. |
 
 ## Notebooks
 
@@ -38,6 +41,7 @@ Every test runs on **simulated** trajectories, where the true answer is known by
 | `09_P9_estimability` | P9 estimability | Are its cluster-bootstrap intervals honest at 114 developers? How large is its design effect, and how much power does it have? | 3, 9, 13 |
 | `10_P10_persistence_rankings` | P10 persistence and rankings | Does it rank models differently from joint edit F1, and for the right reason? Which metrics duplicate each other? | 9 |
 | `11_scorecard` | all | Collects every verdict into a metric × property table. | |
+| `12_report_metrics_on_decode` | (report) | Do the chosen metrics have support on real trajectories, how often do real edits last, and is the claim's interval honest at 45 developers? | 3, 7.2, 13 |
 
 ## Running
 
@@ -52,6 +56,7 @@ PYTHONUTF8=1 uv run --with nbclient --with ipykernel jupyter-execute --inplace m
 | Notebook | Runtime |
 |---|---|
 | 00, 01, 11 | under 1 minute |
+| 12 | about 2 minutes |
 | 08 | 1–2 minutes |
 | 04, 05, 07 | 3–6 minutes |
 | 03, 06 | 8–9 minutes |
@@ -89,7 +94,7 @@ So:
 
 ## Summary format
 
-Each notebook writes `results/NN_<topic>/summary.csv`. It has one row per check, with these columns:
+Notebooks 00 to 10 each write `results/NN_<topic>/summary.csv`. Notebook 12 writes its own tables instead, so the scorecard stays about the simulated assessments. Each `summary.csv` has one row per check, with these columns:
 
 | Column | Meaning |
 |---|---|

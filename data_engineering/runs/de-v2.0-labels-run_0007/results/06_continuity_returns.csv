@@ -1,0 +1,5 @@
+continuity,continuity_reason,steps,with_return,share_with_return
+ends,teacher different_file,2,0,0.0
+uncertain,low similarity,1386,292,0.2107
+uncertain,low similarity and tie,4,1,0.25
+uncertain,tie of unknown order,268,136,0.5075

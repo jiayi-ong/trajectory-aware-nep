@@ -1,0 +1,86 @@
+run_id: run_0003
+description: 'Window pilot: trajectory_v2 on clean-stream windows of reserved developers,
+  Opus 5.5 at high effort'
+created_utc: '2026-12-14T01:47:46.208058+00:00'
+config:
+  run_id: run_0003
+  description: 'Window pilot: trajectory_v2 on clean-stream windows of reserved developers,
+    Opus 5.5 at high effort'
+  clean_streams_dir: data/processed/clean_streams
+  output_root: outputs/llm-trajectory-analysis
+  results_root: llm-trajectory-analysis/results
+  sampling:
+    seed: 20261213
+    reserved_share: 0.1
+    window_steps: 16
+    context_steps: 2
+    min_steps: 2
+    max_prompt_chars: 120000
+    windows_per_stratum: 6
+  llm:
+    model: claude-opus-5-5
+    effort: high
+    max_tokens: 32000
+    concurrency: 4
+    sdk_max_retries: 4
+    max_attempts: 2
+    timeout_s: 120
+    max_cost_usd: 15.0
+    progress_interval_s: 30
+    trajectory_prompt: trajectory_v2
+    synthesis_prompt: synthesis_v1
+    prices_usd_per_mtok:
+      input: 4.0
+      output: 20.0
+      cache_write: 5.0
+      cache_read: 0.2
+    prices_source: https://platform.claude.com/docs/en/about-claude/pricing, read
+      2026-12-02
+provenance:
+  git_commit: 0e029d8e600b33f65f2e1cb52840ae6add16c8c8
+  python_version: 3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934
+    64 bit (AMD64)]
+  platform: Windows-10-10.0.26300-SP0
+  packages:
+    numpy: 2.4.6
+    pandas: 3.1.1
+    pyarrow: 26.0.1
+    scipy: 1.17.1
+    rapidfuzz: 3.14.6
+    pyyaml: 6.0.4
+    psutil: 7.2.2
+    matplotlib: 3.11.2
+    torch: null
+    transformers: null
+  timestamp_utc: '2026-12-14T01:47:46.198639+00:00'
+  anthropic_version: 2.20.0
+dataset:
+  clean_streams_dir: data/processed/clean_streams
+  version: 881621221ba0794bcf12b3248e79fc243cd54203ae799b0c6f2cb4d23e1c7a9a
+  clean_streams_git_commit: 30b3ebd7a62fb7728398d7a7618182754796b0dd
+  clean_streams_built_utc: '2026-12-14T01:47:29.270734+00:00'
+versions:
+  prompts:
+    trajectory_v2: c25f030b28cf536bb1ed6e6ce833039f40c9d60fd957616773db4ee9dbdca6e0
+stages:
+  prepare:
+    finished_utc: '2026-12-14T01:47:46.214693+00:00'
+    n_reserved_developers: 153
+    n_reserved_by_cluster: 30
+    n_streams: 678
+    n_windows: 945
+    n_eligible: 917
+    n_sampled: 29
+    n_sampled_steps: 260
+    n_prompt_chars: 677434
+  annotate:
+    sessions:
+    - started_utc: '2026-12-14T01:50:53.159067+00:00'
+      finished_utc: '2026-12-14T01:53:23.540794+00:00'
+      calls: 29
+      cost_usd: 2.8669120000000006
+      stopped_by: null
+    status_counts:
+      ok: 25
+      invalid_output: 4
+    total_cost_usd: 2.8669120000000006

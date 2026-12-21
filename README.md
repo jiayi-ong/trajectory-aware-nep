@@ -65,11 +65,11 @@ You need Python 3.11 to 3.13 and [uv](https://docs.astral.sh/uv/).
 git clone <repository-url>
 cd trajectory-aware-nep
 
-uv sync --extra test              # CPU: tests, scoring, analysis and the dummy backend
-uv sync --extra hf --extra test   # adds torch and transformers for the Hugging Face backend
+uv sync --extra test --extra llm --extra parsing              # CPU: tests, scoring, analysis and the dummy backend
+uv sync --extra test --extra llm --extra parsing --extra hf   # adds torch, transformers and peft for the Hugging Face backend and training
 ```
 
-Scoring, analysis and the test suite never import torch. They run on CPU without model weights. With plain pip, use `pip install -e ".[test]"` (add `hf` for the model backend).
+Scoring, analysis and the test suite never import torch. They run on CPU without model weights. With plain pip, use `pip install -e ".[test,llm,parsing]"` (add `hf` for the model backend).
 
 ## Quick start
 
@@ -96,12 +96,19 @@ src/nep_eval/          # reusable, tested logic
   inference/           # run directory, sessions, work accounting, workers
   scoring/             # status resolution, parsing, metric inputs, output tables, the scored folder
   analysis/            # gathering and checks, descriptive tables, paired tests, flips, power, output checks
-src/nep_data/          # placeholder: stable data-transformation package
+src/nep_assess/        # metric assessment: simulated developers, scenario cases, metric runs, bootstrap statistics
+src/nep_train/         # fine-tuning: example tables and labels, the training loop, the scoring plan, the arm comparison
+src/nep_data/          # steps of the data-engineering suite: clean streams, states, splits, segments, manifest, export
+src/nep_eda/           # functions shared by the EDA notebooks
+src/nep_traj_analysis/  # package of llm-trajectory-analysis/
 evaluation/            # the pipeline: notebooks/, configs/, methods/, analyses/ (see evaluation/README.md)
 tests/                 # unit/, integration/, fixtures/ with hand-derived expected scores
 docs/                  # project context, design specs and plans
 eda/                   # EDA and validation of raw coding sequences: notebooks/, findings/, results/
-data_engineering/      # preprocessing studies (notebooks/, findings/, results/), pipeline configs/ and scripts/
+data_engineering/      # from DECODE to evaluation data: protocol.md, notebooks/, findings/, results/; saved runs/, discontinued rounds in archive/
+llm-trajectory-analysis/  # LLM-assisted trajectory analysis of raw DECODE data: configs/, scripts/, notebooks/, results/, findings/
+metric-assessment/     # assessment of the candidate metrics: notebooks/, findings/, results/, configs/, decisions/
+training/              # fine-tuning of two model families on two training targets: notebooks/, configs/, decisions/, findings/, gcp/
 data/                  # gitignored: raw/ and processed/ data, never committed
 scripts/               # reserved for later work
 ```
@@ -109,8 +116,9 @@ scripts/               # reserved for later work
 ## Testing
 
 ```bash
-uv run pytest -m "not hf"   # the CI suite: unit and end-to-end tests, CPU only, no torch
-uv run pytest -m hf         # Hugging Face smoke tests; needs the hf extra and downloads a tiny model
+uv run pytest -m "not hf and not llm and not torch"   # the CI test job: unit and end-to-end tests, CPU only, no torch
+uv run pytest -m "torch and not hf"                   # the CI train job: needs the hf extra, no downloads
+uv run pytest -m hf                                   # Hugging Face smoke tests; needs the hf extra and downloads a tiny model
 ```
 
 The end-to-end tests run the three notebooks on six simulated trajectories from three developers, with the dummy model. They compare every per-example value and pooled value with `tests/fixtures/expected_scores.yaml`. Those values were derived by hand in [`expected_scores_derivation.md`](tests/fixtures/expected_scores_derivation.md), never by the code under test. The same suite covers resuming after an interrupted write and refusing to compare conditions with different schedules. GitHub Actions runs it on every push and pull request.
@@ -136,6 +144,13 @@ The end-to-end tests run the three notebooks on six simulated trajectories from 
 - [`evaluation/README.md`](evaluation/README.md): how to run, score and analyse, on Colab and locally.
 - [`docs/superpowers/specs/2026-12-13-eval-pipeline-design.md`](docs/superpowers/specs/2026-12-13-eval-pipeline-design.md): the evaluation pipeline design. Code comments cite it as "design N".
 - [`docs/superpowers/specs/2026-11-29-nep-eval-iteration1-design.md`](docs/superpowers/specs/2026-11-29-nep-eval-iteration1-design.md): the iteration 1 design. Code comments cite its sections as "spec N".
+- [`eda/README.md`](eda/README.md): the checks of the raw DECODE data, with the [findings and data-level decisions](eda/findings/consolidated_findings_and_decisions.md).
+- [`data_engineering/README.md`](data_engineering/README.md): how the evaluation data is built from DECODE, and its saved runs. Its rules: [`data_engineering/protocol.md`](data_engineering/protocol.md).
+- Guiding principles: [data engineering](docs/data-engineering.md), [trajectory normalization](docs/trajectory_normalization.md), [behavioral segmentation](docs/behavioral_segmentation.md) and [evaluation](docs/nep-evaluation.md).
+- [`docs/llm-assisted-trajectory-analysis.md`](docs/llm-assisted-trajectory-analysis.md): the LLM-assisted trajectory analysis spec.
+- [`docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md`](docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md): its design. Code in `src/nep_traj_analysis/` cites its sections as "design N". Running it: [`llm-trajectory-analysis/README.md`](llm-trajectory-analysis/README.md).
+- [`docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md`](docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md): the design of the change-point labels that the data-engineering suite uses.
+- [`docs/superpowers/specs/2026-12-14-human-labelling-design.md`](docs/superpowers/specs/2026-12-14-human-labelling-design.md): the design of the batches in which people check those labels.
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): implementation and restructure records.
 
 ## Contributing

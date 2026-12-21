@@ -1,0 +1,17 @@
+id,statement,test,exceptions,cases,informs,status
+A02.1,"IDs are never null, blank or a missing-value string",section 1,0,160842,all steps,holds
+A02.2,All developer IDs share one format,section 2: formats other than the most common,43,1141,splits (for DE),fails
+A02.3,Every snapshot is recorded after its group's outcome,section 3: rows with lag <= 0,0,53614,ordering,holds
+A02.4,outcome_timestamp is constant within a group,section 3: groups with several values,1,5831,keys,holds with exceptions
+A02.5,"(group, snapshot) identifies a row",section 4: groups with repeated pairs,1,5831,keys,holds with exceptions
+A02.6,A group has one completion model,section 4,0,5831,keys,holds
+A02.7,Copies of a shared snapshot carry the same file text,section 5: edit_full_file across copies,83,9057,observation table,holds with exceptions
+A02.8,"Copies of a shared snapshot carry the same timestamp, flag and developer",section 5,0,27171,observation table,holds
+A02.9,The outcome fields are constant within a group,section 5: groups where any outcome field varies,2824,5831,outcome fields; lead 1 (notebooks 04-05),fails
+A02.10,Every group has a snapshot flagged as the AI completion,section 6: groups with none,3167,5831,lead 5 (notebook 05),fails
+A02.11,The model column holds exactly the paper's 20 identifiers,section 7: symmetric difference,0,20,none,holds
+A02.12,Code text uses LF line endings only,"section 8: CRLF or lone CR, all code fields",0,367495,normalization,holds
+A02.13,LF is the only line break in code text,"section 8: other line breaks, all code fields",0,367495,diffs (split_lines vs splitlines),holds
+A02.14,Code text has no control characters or byte-order mark,section 8,4,367495,normalization,holds with exceptions
+A02.15,Raw counts equal the published counts,section 9: figures that differ,0,7,documentation,holds
+A02.16,"A snapshot whose ID is a group ID is that group's developer's, recorded at or before its acceptance","section 10: other developer, or recorded later",0,2270,stream forming; y0,holds

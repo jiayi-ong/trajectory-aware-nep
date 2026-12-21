@@ -46,7 +46,7 @@ Across all ten properties, where can each metric be trusted, and which changes t
 
 ## Interpretation and implications
 
-The scorecard does not crown single metrics. It says **under which conditions** each metric can be trusted. Read with the findings files, it suggests the following. This is a proposal for the research team, conditional on the simulator, and not a decision.
+The scorecard does not crown single metrics. It says **under which conditions** each metric can be trusted. Read with the findings files, it suggests the following. This is a proposal for the research team, conditional on the simulator, and not a decision. The set chosen for the first report is in [`decisions/2026-12-20-report-metric-set.md`](../decisions/2026-12-20-report-metric-set.md).
 
 **The research question.** Notebook 10 shows the mechanism by which measuring persistence can change how models compare. A model that also predicts the edits a developer soon undoes wins every immediate metric and loses every persistence metric. Models that differ only in how many lasting edits they predict are ranked alike by all metrics. How much this matters on real data depends on how much churn DECODE has, which is the first thing to measure there.
 
