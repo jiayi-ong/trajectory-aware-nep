@@ -1,18 +1,22 @@
 # Does requiring persistence change next-edit scores?
 
-> **Archived.** This work is kept as a record and is not developed further. Nothing in the repository uses it, and no
-> decision of the project cites it.
+> **Archived.** This folder is a persistence ablation on DECODE, kept as a record and not developed further.
+> Its questions continue in active work, two of them in the same author's follow-up (#15):
 >
-> - **The DECODE pilot** is replaced by [metric-assessment notebook 12](../../../metric-assessment/findings/12_report_metrics_on_decode.md),
->   which measures how often next-step edits last on the cleaned training and validation splits. This pilot read the raw
->   DECODE streams of all developers. The project's test developers are drawn from those developers (DR-03 in
->   [`data_engineering/protocol.md`](../../../data_engineering/protocol.md)), so its numbers include test data and may
->   not inform any choice.
-> - **The three-model plan** was never run. [`model-comparison-follow-up.md`](../../../metric-assessment/decisions/model-comparison-follow-up.md)
->   replaces it, with unquantized checkpoints, stable F1 at k = 4 and the project's developer split.
-> - **The three controlled cases** are replaced by `test_report_horizon_with_exact_next_prediction` in
->   [`tests/unit/test_metrics_stability.py`](../../../tests/unit/test_metrics_stability.py), at k = 4.
->   `test_ablation_cases.py` still runs with the test suite.
+> - **The three controlled cases** show that one correct next-step insertion scores 1 on edit F1 whether the line is
+>   later kept, removed or restored, while stable F1 credits only the line that is kept. The same author's
+>   `test_report_horizon_with_exact_next_prediction` in
+>   [`tests/unit/test_metrics_stability.py`](../../../tests/unit/test_metrics_stability.py) carries this design forward
+>   at the report's horizon, k = 4. `test_ablation_cases.py` still runs with the test suite.
+> - **The three-model plan** was not run. The same author's
+>   [`model-comparison-follow-up.md`](../../../metric-assessment/decisions/model-comparison-follow-up.md) carries it
+>   forward, with unquantized checkpoints, stable F1 at k = 4 and the project's developer split.
+> - **The DECODE pilot** asks how much requiring persistence changes next-edit scores.
+>   [Metric-assessment notebook 12](../../../metric-assessment/findings/12_report_metrics_on_decode.md) measures this on
+>   the cleaned training and validation splits, and the project cites that notebook. The pilot read the whole raw
+>   DECODE release (its two `train` shards are DECODE's only split), which includes the project's test developers
+>   (DR-03 in [`data_engineering/protocol.md`](../../../data_engineering/protocol.md)), so its numbers stay a record and
+>   inform no choice.
 >
 > **Re-running.** The commands below assume this folder's former location, `evaluation/ablation/`, and the pipeline at
 > `a48373b`. Check out the tag that marks that state first: `git checkout eval-ablation-v1`.
