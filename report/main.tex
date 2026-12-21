@@ -6,8 +6,8 @@
 %                 (Appendix A), which names the file behind the claim.
 %   \fillin{x}    a placeholder that the team still has to fill (contributions).
 %
-% Sources: origin/dev 103a9dd (includes feat/fine-tuning, PR #16) and the local
-%          branch analysis/report-checks (descriptive checks on saved scores).
+% Sources: dev ebacd32 (includes feat/fine-tuning, PR #16, and the descriptive checks
+%          on saved scores, PRs #17, #18 and #20).
 % \doc{ID} tags point to the documentation map, Appendix A.
 % Compile: pdflatex, bibtex, pdflatex, pdflatex (or: tectonic main.tex)
 % =====================================================================
@@ -630,7 +630,7 @@ The result depends on how developers are weighted. With weights that give each d
   legend style={font=\scriptsize,draw=none,fill=none,at={(0.5,1.02)},anchor=south,legend columns=2,/tikz/every even column/.append style={column sep=4pt}},
   legend image code/.code={\draw[#1,draw=none] (0cm,-0.08cm) rectangle (0.22cm,0.12cm);},
   clip=false]
-% training/findings/extra_analyses/{deepseek,qwen}/rollback.csv and adhoc_size.txt (analysis/report-checks)
+% training/findings/extra_analyses/{deepseek,qwen}/rollback.csv and adhoc_size.txt
 \addplot[fill=cred,draw=none] coordinates {(DeepSeek,82.5) (Qwen,76.5)};
 \addplot[fill=corange,draw=none] coordinates {(DeepSeek,84.1) (Qwen,76.8)};
 \addplot[fill=cpink,draw=none] coordinates {(DeepSeek,59.7) (Qwen,55.9)};
@@ -782,7 +782,7 @@ Part & Topic & What it adds & Supports \\
 \label{app:docmap}
 \supports{every superscript tag in the text}
 
-Each tag in the text, such as \doc{T6}, names one row below. Paths are relative to the root of the repository, on branch \code{dev} at commit \code{103a9dd}. Rows marked \textdagger{} hold descriptive checks on the saved scores, which are on the branch \code{analysis/report-checks} and not yet in \code{dev}. A path that ends in \code{/} is a folder. Findings files (\code{*.md}) state the results, and the notebook or module of the same name computes them.
+Each tag in the text, such as \doc{T6}, names one row below. Paths are relative to the root of the repository, on branch \code{dev} at commit \code{ebacd32}. A path that ends in \code{/} is a folder. Findings files (\code{*.md}) state the results, and the notebook or module of the same name computes them.
 
 {\scriptsize
 \setlength{\tabcolsep}{4pt}
@@ -866,11 +866,11 @@ ID & Path & What it holds \\
 \dm{S3} & \nolinkurl{evaluation/methods/power_and_mde.md} & The smallest detectable effect \\
 \dm{S4} & \nolinkurl{tests/unit/test_interaction.py} & Tests of $I$ and of the control \\
 \multicolumn{3}{@{}l}{\textit{Descriptive checks on the saved scores}} \\*
-\dm{X1}\textdagger & \nolinkurl{training/findings/extra_analyses/README.md} & What each check file holds, and the commands \\
-\dm{X2}\textdagger & \nolinkurl{training/scripts/extra_analyses.py} & Rollback, block ratios, the perfect row, checks of $I$ \\
-\dm{X3}\textdagger & \nolinkurl{training/adhoc_analysis/extra_analyses.py} & Persistence by size, weights, subgroups, intervals \\
-\dm{X4}\textdagger & \nolinkurl{training/findings/extra_analyses/deepseek/} & Outputs of both scripts for DeepSeek \\
-\dm{X5}\textdagger & \nolinkurl{training/findings/extra_analyses/qwen/} & Outputs of both scripts for Qwen \\
+\dm{X1} & \nolinkurl{training/findings/extra_analyses/README.md} & What each check file holds, and the commands \\
+\dm{X2} & \nolinkurl{training/scripts/extra_analyses.py} & Rollback, block ratios, the perfect row, checks of $I$ \\
+\dm{X3} & \nolinkurl{training/adhoc_analysis/extra_analyses.py} & Persistence by size, weights, subgroups, intervals \\
+\dm{X4} & \nolinkurl{training/findings/extra_analyses/deepseek/} & Outputs of both scripts for DeepSeek \\
+\dm{X5} & \nolinkurl{training/findings/extra_analyses/qwen/} & Outputs of both scripts for Qwen \\
 \end{longtable}
 }
 
@@ -1955,8 +1955,7 @@ Item & Version \\
 DECODE files & dataset version beginning \code{881621221ba0} (two Parquet files, 53,614 rows) \\
 Data export & \code{de-v2.0-dedb4b9b020f}, from the run tagged \code{de-v2.0-labels-run\_0007} \\
 Models & revisions in \app{app:setup} \\
-All code, findings and decisions & branch \code{dev}, commit \code{103a9dd}. Training and scoring of both families ran on commit \code{2a59c18}, and the analysis on the code of commit \code{874dd7b} \\
-Descriptive checks & branch \code{analysis/report-checks}, commit \code{a558e73}: the rows marked \textdagger{} in \app{app:docmap} \\
+All code, findings and decisions & branch \code{dev}, commit \code{ebacd32}. Training and scoring of both families ran on commit \code{2a59c18}, and the analysis on the code of commit \code{874dd7b} \\
 \bottomrule
 \end{tabularx}
 \end{center}
