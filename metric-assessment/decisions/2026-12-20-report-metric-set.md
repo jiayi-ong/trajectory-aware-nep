@@ -1,6 +1,6 @@
 # Decision: the metric set of the first report
 
-Decided on 2026-12-20, while the models were training and before any of them was scored. It applies to the report on the [20-hour training design](../../training/decisions/2026-12-19-twenty-hour-design.md) (the file is on `feat/fine-tuning`). The other candidate metrics stay implemented and can return later (section 3).
+Decided on 2026-12-20, while the models were training and before any of them was scored. It applies to the report on the [20-hour training design](../../training/decisions/2026-12-19-twenty-hour-design.md). The other candidate metrics stay implemented and can return later (section 3).
 
 **The research question of the report:** does training on lasting edits (arm B) change a model's trajectory metric more than its end-state metric, compared with training on the next state (arm A)?
 

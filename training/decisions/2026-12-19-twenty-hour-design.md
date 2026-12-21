@@ -137,6 +137,6 @@ The target is 2.5% per family. The level is the lowest of the four that meets it
 
 **The smallest effect that can be found** is about 0.03 to 0.08 in F1 at this level, depending on how much the arm effect varies between developers. An unresolved result is therefore likely, and is reported with its detectable effect.
 
-**Data.** The simulation uses the real developer sizes and edit-block counts of the training and validation splits, with synthetic predictions. From the test split it uses only the number of developers (section 6). It is `metric-assessment/notebooks/12_report_metrics_on_decode.ipynb` on `feat/evaluation`.
+**Data.** The simulation uses the real developer sizes and edit-block counts of the training and validation splits, with synthetic predictions. From the test split it uses only the number of developers (section 6). It is `metric-assessment/notebooks/12_report_metrics_on_decode.ipynb`.
 
-**Secondary metrics.** `04_compare_arms` also reports precision and recall of the two main metrics, location F1, content F1, Future@W, work reduction and exact match. They are descriptive. The full set, and the reasons for what is left out, are in `metric-assessment/decisions/2026-12-20-report-metric-set.md` on `feat/evaluation`.
+**Secondary metrics.** `04_compare_arms` also reports precision and recall of the two main metrics, location F1, content F1, Future@W, work reduction and exact match. They are descriptive. The full set, and the reasons for what is left out, are in `metric-assessment/decisions/2026-12-20-report-metric-set.md`.
