@@ -1,2 +1,5 @@
 *.sh text eol=lf
 training/gcp/gcp.env text eol=lf
+# Test fixtures are hashed (their checksums enter the run fingerprint), so their bytes must be
+# the same on every platform, whatever core.autocrlf says.
+tests/fixtures/** text eol=lf

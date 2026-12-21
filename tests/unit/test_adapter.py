@@ -18,7 +18,7 @@ FIXTURES = REPO / "tests" / "fixtures"
 
 # Fingerprint of evaluation/configs/inference/ci.yaml (paths as written in the
 # YAML, fixture file shas, full schedule), computed before adapter fields existed.
-CI_FINGERPRINT = "42e060bd264469d9d88daf2300c1285c4a51d311b5ca1c26ceeed2bf804d6c87"
+CI_FINGERPRINT = "28e4a150a0f49a26658f761359516a1fca953a0aab89581545ea1db65383672a"
 
 
 def _with_model(config: InferenceConfig, **changes: object) -> InferenceConfig:
