@@ -1,0 +1,2046 @@
+% =====================================================================
+% Do Predicted Edits Last?  Project report, NeurIPS 2026 style (preprint)
+%
+% How to read the source
+%   \doc{T1,X4}   superscript tags; each ID is a row of the documentation map
+%                 (Appendix A), which names the file behind the claim.
+%   \fillin{x}    a placeholder that the team still has to fill (contributions).
+%
+% Sources: dev ebacd32 (includes feat/fine-tuning, PR #16, and the descriptive checks
+%          on saved scores, PRs #17, #18 and #20).
+% \doc{ID} tags point to the documentation map, Appendix A.
+% Compile: pdflatex, bibtex, pdflatex, pdflatex (or: tectonic main.tex)
+% =====================================================================
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{url}
+\usepackage[colorlinks=true,allcolors=linkred]{hyperref}
+
+\usepgfplotslibrary{groupplots}
+\usepackage{etoolbox}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% ---- colors: red, orange, pink for figures; blue only for placeholders
+\definecolor{linkred}{HTML}{8C1D18}
+\definecolor{cred}{HTML}{A61E1E}
+\definecolor{corange}{HTML}{EE8434}
+\definecolor{cpink}{HTML}{F6C4CF}
+\definecolor{cpale}{HTML}{FDF0EC}
+\definecolor{cink}{HTML}{2B2B2B}
+\definecolor{cmute}{HTML}{6B6B6B}
+\definecolor{cpend}{HTML}{1F4E9E}
+
+% ---- placeholders (team contributions only)
+\newcommand{\fillin}[1]{\textcolor{cpend}{[#1]}}
+
+% ---- tags that point to the documentation map (Appendix A)
+\newcommand{\docsep}{}
+\newcommand{\docitem}[1]{\docsep\hyperref[doc:#1]{#1}\gdef\docsep{,}}
+\newrobustcmd{\doc}[1]{\textsuperscript{\gdef\docsep{}\forcsvlist{\docitem}{#1}}}
+
+% ---- compact lists, tables and captions
+\setlist[itemize,1]{leftmargin=1.3em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate,1]{leftmargin=1.6em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\app}[1]{Appendix~\ref{#1}}
+\newcommand{\sect}[1]{Section~\ref{#1}}
+\newcommand{\step}[2]{\paragraph{(#1) #2.}}
+\newcommand{\stepq}[2]{\paragraph{(#1) #2?}}
+\makeatletter
+% The line under an appendix heading. It stays with the heading that follows.
+\newcommand{\supports}[1]{{\footnotesize\textit{Supports: #1.}}\par\nobreak\vskip 4pt\nobreak\@afterheading}
+\makeatother
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\dm}[1]{\phantomsection\label{doc:#1}#1}
+\graphicspath{{./}}
+\emergencystretch=1.5em
+
+% ---- notation
+\newcommand{\SA}{S_{\mathrm{A}}}
+\newcommand{\SB}{S_{\mathrm{B}}}
+\newcommand{\FA}{F_{\mathrm{A}}}
+\newcommand{\FB}{F_{\mathrm{B}}}
+\newcommand{\LCS}{\mathrm{LCS}}
+
+\title{Do Predicted Edits Last? Training and Testing Next-Edit Models on Real Editing Histories}
+
+\author{%
+  Garima (gj2405) \quad Kyle (kc3936) \quad Ruochen (rf2960)\\
+  \textbf{Alisa (sz3410) \quad Jia Yi / James (jo2838)}\\[3pt]
+  Data Science Capstone, Data Science Institute, Columbia University\\
+  Industry mentor: Atin Sood, IBM
+}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+A model can match a developer's next edit and still predict code that the developer changes again a few steps later. We ask how often correctly anticipated edits persist, and whether measuring persistence changes how models compare. From the 53,614 rows of the DECODE dataset, we reconstruct 37,277 prediction points from 1,130 developers. Only 44\% of the edit blocks in a developer's next step are still intact one step later. We fine-tune DeepSeek-Coder-1.3B and Qwen2.5-Coder-1.5B in two arms: arm A learns the next state of the file, and arm B learns only the edits that are still fully in place one state later. Of the edits that the trained models anticipated correctly, 75\% to 86\% were still in place two states later, compared with 41\% to 42\% of the developers' own next edits on the same files. One quantity, fixed before scoring, tests whether arm B's standing against arm A differs between a persistence score and a next-edit score. For Qwen, arm B's deficit was 0.021 smaller on the persistence score (99\% interval $[0.009, 0.032]$), but the difference disappeared when both arms made the same number of edits. For DeepSeek, the difference was not resolved above the smallest detectable effect of 0.033. The ranking of the models never changed. Arm B mainly learned to edit less, so a persistence score should be read together with the number of edits that a model makes.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Motivation and business problem}
+\label{sec:motivation}
+
+Code assistants suggest edits in the editor, and developers keep, revise or remove them. The next edit is therefore one moment in a longer process, and matching it does not show that a suggestion was useful. In the data we study, 21\% of the first edits after an accepted completion remove that completion, and 31\% of completions are abandoned within the first 15 minutes \citep{liang2026decode}.\doc{E2}
+
+The distinction matters for teams that choose, tune or sell code assistants. A good suggestion should reduce future editing. A benchmark that rewards short-lived matches may overstate usefulness, and may lead a team to the wrong model or the wrong training data. We have no cost figure for short-lived suggestions, so this argument remains qualitative.
+
+Two observations indicate that the problem is real. On the synthetic editing tasks of the DECODE paper, 71\% of the errors of frontier models came from undoing a developer's edit \citep{liang2026decode}.\doc{E2} In our data, fewer than half of the edits in a developer's next step are still intact one step later (\sect{sec:res-persist}). Lasting is not the same as correct, however. Lasting code can be wrong, and a temporary edit can be useful work. We therefore treat persistence as an additional, observable property of a prediction, not as a measure of its quality.\doc{P2}
+
+\subsection{Existing work}
+\label{sec:related}
+
+\paragraph{Next-edit prediction.}
+DECODE \citep{liang2026decode} is our data source. Its authors predict the final snippet of each trajectory, the sequence of edits that follows one accepted completion, rather than the next edit. Their LoRA fine-tuning \citep{hu2022lora} raised similarity to that snippet from 0.29 to 0.47 for Qwen2.5-Coder-3B, which suggests that small models can learn from this data.\doc{E2} \citet{lu2025nep} introduced next-edit prediction as a task with exact, partial and position match scores, but their matching rules do not address timing or persistence in real histories. Coeditor \citep{wei2024coeditor} and CoEdPilot \citep{liu2024coedpilot} study multi-round editing on data built from commits, which do not show what a developer did between commits. NES \citep{chen2026nes} learns from editing histories and reports how often its suggestions are accepted, and EditFlow \citep{liu2026editflow} tests whether a recommendation fits the order in which a developer works.\doc{P3} We chose DECODE over five other sources because it records real edits in time order (\app{app:six-datasets}).
+
+\paragraph{Survival of AI-written code.}
+Other studies follow code that a tool wrote, and measure how long it survives after it was merged \citep{rahman2026survive,xia2026fate} or accepted. In one analysis of editor telemetry, only 14\% of accepted code suggestions survived intact \citep{davalos2026fingerprint}. Microsoft counts the characters of accepted suggestions that are not reverted 30 seconds or 5 minutes after acceptance \citep{microsoft2026unified}, so windows in industry are minutes long. \citet{rahman2026revisiting} show that survival verdicts can depend on how survival is measured, which is why we test our persistence metrics before we use them. We found no work that scores a model's \emph{predicted edit} by whether it lasts, although our search was not exhaustive.
+
+\subsection{Problem statement}
+\label{sec:problem}
+
+The business objective is to give teams a way to tell whether a model predicts edits that developers keep, and whether training can improve this. We pursue four technical objectives: (1) reconstruct clean editing histories, (2) choose metrics that measure lasting edits and test them before use, (3) train two arms that differ in their label, and (4) compare the arms with intervals that respect developers. Our research question is:\doc{P2}
+\begin{center}
+\emph{How often do correctly anticipated edits persist across later observations,\\ and does measuring persistence change how models compare?}
+\end{center}
+
+The first half asks whether the edits that a model gets right are the ones that developers keep. We take the predicted edits that appear in the developer's next state, and report the share that is still fully in place at the third state.\doc{M1} The second half asks whether a persistence score can change a comparison of models. We compare two training arms, A and B, on two metrics: $S$ scores the edits that last, and $F$ scores the next edit. The tested quantity is
+\begin{equation}
+  I = (\SB - \SA) - (\FB - \FA).
+  \label{eq:interaction}
+\end{equation}
+If arm B's lead over arm A, or its deficit, differs between $S$ and $F$, measuring persistence changes how the two models compare.\doc{T1,S2} Equivalently, $I$ tests whether training on lasting edits helps lasting edits more than next edits (\app{app:question}). Both halves matter in practice. The first tells a team whether correct suggestions are worth keeping, and the second whether adding a persistence score would change which model it picks.
+
+That persistence changes the comparison is a hypothesis, and an unchanged comparison would also be a result. The claim covers two arms within each of two model families, at one short training budget. It does not cover models in general.\doc{T1}
+
+\subsection{Overview}
+\label{sec:overview}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=cred,line width=0.6pt,rounded corners=2pt,fill=cpale,align=center,inner sep=4pt,text width=2.18cm,minimum height=1.2cm},
+  small/.style={draw=corange,line width=0.6pt,rounded corners=2pt,fill=white,align=center,inner sep=3pt,text width=2.95cm,minimum height=0.78cm},
+  arr/.style={-{Stealth[length=4.5pt]},line width=0.7pt,draw=cmute}]
+  \node[box] (eda) {\textbf{EDA}\\What does each field mean?};
+  \node[box,right=0.55cm of eda] (de) {\textbf{Data engineering}\\What are ``next'' and ``lasting''?};
+  \node[small,above right=-0.5cm and 0.6cm of de] (met) {\textbf{Metric assessment}\\20 candidates, 2 chosen};
+  \node[small,below right=-0.5cm and 0.6cm of de] (trn) {\textbf{Training design}\\2 arms, 2 model families};
+  \node[box,right=4.2cm of de] (test) {\textbf{One test}\\$I$, with a control for editing less};
+  \draw[arr] (eda) -- (de);
+  \draw[arr] (de.east) -- ++(0.28,0) |- (met.west);
+  \draw[arr] (de.east) -- ++(0.28,0) |- (trn.west);
+  \draw[arr] (met.east) -- ++(0.3,0) |- ([yshift=3pt]test.west);
+  \draw[arr] (trn.east) -- ++(0.3,0) |- ([yshift=-3pt]test.west);
+  \node[below=2pt of eda,text=cmute] {53,614 rows};
+  \node[below=2pt of de,text=cmute] {37,277 anchors};
+  \node[below=2pt of test,text=cmute] {one claim per family};
+\end{tikzpicture}
+\caption{The project in one line. Each stage fixes what the next stage may assume.}
+\label{fig:overview}
+\end{figure}
+
+Figure~\ref{fig:overview} shows the stages. The EDA establishes what each recorded field means and which records are broken. Data engineering builds one clean history per file, and defines ``next'' and ``lasting'' on it. We then test 20 candidate metrics on simulated histories, and design a training experiment with two kinds of labels. One quantity, $I$, compares the arms, with a control for editing less. We contribute a documented procedure that turns DECODE into editing histories, a metric set that was tested before use, a matched training experiment on two model families, and an evaluation pipeline that keeps inference, scoring and analysis apart. Superscript tags such as \doc{T1} point to the documentation map in \app{app:docmap}, which names the file in the repository behind each claim. \app{app:repro} gives versions, data access and ethics.
+
+% =====================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Data}
+\label{sec:data}
+
+% [DATA-01] [DATA-02]
+DECODE records what developers did after they accepted an AI completion in their editor \citep{liang2026decode,jtliang2026decodedata}. It holds 53,614 rows from 1,141 developers. Three units recur in this report. A \emph{row} is one line of the dataset. A \emph{group} holds all rows of one accepted completion, and there are 5,831 groups. A \emph{snapshot} is one recorded version of a file, and there are 37,740 distinct snapshots, because the same snapshot can appear in several groups. The recorder saved a snapshot after one second without typing, and discarded it if it fell within ten seconds of the previous one. One step between snapshots can therefore hold several edits.\doc{E1,E2}
+
+% [DATA-03] [DATA-04] [DATA-06] [DATA-07]
+Trajectories are short, with a median of 4 snapshots (maximum 424) and a median duration of 49.7 minutes. By rows, the code is 75.33\% Python, 14.91\% JavaScript and 9.76\% TypeScript. Our raw counts equal the published ones, so later differences come from our own rules. The sample covers accepted completions only, from 1,141 of the 4,110 developers in the original pool.\doc{E2}
+
+% [TOOL-05]
+DECODE requires approved access. We therefore print none of its code, and every example in this report is made up. \app{app:data} gives the published facts about the dataset, and \app{app:access} the access conditions.
+
+\subsection{Exploratory data analysis}
+\label{sec:eda}
+
+% [LEAD-01] [EDA-17] [EDA-18]
+A first labeling run over a sample of trajectories raised seven leads. Three had the largest consequences: we did not know what the outcome fields of a row contain, whether a ``full file'' is really full, and whether a group follows one file. To settle them, the formal EDA tested 104 written assumptions on all data. Each is marked as holding, holding with exceptions (under 1\% of cases) or failing (1\% or more): 19 hold, 19 hold with exceptions and 66 fail (\app{app:assumptions}).\doc{E3} The EDA read all developers, including those who later entered the test set, but no rule was tuned to a model score.\doc{E1}
+
+\begin{table}[t]
+\caption{Key insights of the EDA and the data-engineering rule that each one led to. Source: \doc{E1,E4,E5}.}
+\label{tab:eda}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}L{5.0cm}L{3.35cm}Y@{}}
+\toprule
+Insight & Size & Rule in data engineering \\
+\midrule
+% [EDA-02] [EDA-03]
+On a shared row, the outcome fields belong to another group & 61.7\% of shared rows & Resolve the file after the completion ($y_0$) per group, which recovers 892 values by elimination \\
+% [EDA-04] [EDA-05] [EDA-22]
+$y_0$ is the requested file plus the completion & 96.2\% of testable groups & Insert $y_0$ as its own state, which adds 5,355 states \\
+% [LEAD-02] [EDA-06]
+Groups are overlapping selections from one history & 29.6\% of rows repeat a snapshot & Use the \emph{stream} (one file's history) as the unit, not the group \\
+% [EDA-07]
+Pieces that overlap in time do not form one history & 15.2\% unlike steps if joined, 3.1\% inside a piece & Join only pieces that follow each other in time \\
+% [EDA-08] [EDA-21]
+Some ``full files'' are windows or are cut short & 1,261 snapshots (3.3\%) & Drop them, and rebuild no text \\
+% [EDA-12]
+Some developers share code & 84 developers in 30 clusters & Keep each cluster on one side of the split \\
+% [EDA-11]
+The time between snapshots has a valley & at 7.15 hours & Mark sessions, but never end follow-up there \\
+% [EDA-13]
+The snippet columns are shuffled on shared rows & 80.5\% of tested rows & Compute every edit from full files \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:eda} lists the insights that shaped data engineering.
+% [EDA-15] [EDA-14]
+Two further findings change how results are read. Returns to earlier code are a mixture: 22\% undo a capture defect, 17\% span a long pause and 26\% remain unexplained. We therefore do not read a return as a rejected idea (\app{app:gaps}).\doc{E6} In 2.3\% of changed steps, a redaction tag and its value swap, and we label these steps instead of removing them.
+
+% [EDA-01] [EDA-09] [EDA-19]
+The data is fit for use after cleaning. Cleaning keeps 96.7\% of snapshots, 94.4\% of raw changed steps and 1,130 of 1,141 developers. Large files lose more: files of 10,000 characters or more keep 85.3\% of their changed steps, compared with 96.5\% for smaller files. Cuts that are never restored cannot be detected. \app{app:cleaning} gives the rules, with the losses by file size in \app{app:retention} and the blind spots in \app{app:blindspots}.\doc{E1,E7}
+
+\subsection{Data engineering}
+\label{sec:de}
+
+Each rule below removes one way in which the recorder, and not the developer, could decide whether an edit lasts. The steps build on one another, so we present them in the order in which we applied them.
+
+% ---------------------------------------------------------------- (a)
+\step{a}{Rules fixed in advance}
+% [DE-01] [DE-02] [DE-03]
+We wrote the rules down before running the analyses that depend on them, and report any rule changed after seeing its data as exploratory. An \emph{anchor} is any state of a stream except the last, and is the file that the model sees. The \emph{target} is the next distinct state. Horizons count distinct states, and uncertainty is computed over developer clusters. Claims are limited to the observed persistence of text in one file (\app{app:notation}).\doc{D1} These definitions require histories that can be trusted, which is the next step.
+
+% ---------------------------------------------------------------- (b)
+\step{b}{From rows to clean streams}
+% [DE-04] [EDA-06]
+An incorrect history would contain edits that nobody made. We therefore apply the EDA's decisions in a fixed order: keep one text per snapshot, join groups that share snapshots into pieces, join pieces that follow each other in time, drop capture defects, insert $y_0$, and label each step by who wrote it. The 3,546 pieces become 3,265 streams, with 41,834 states and 38,570 steps. These counts equal those of the EDA, which computed them independently. Table~\ref{tab:funnel} shows every loss, and \app{app:cleaning} lists the rules.\doc{D11,E7}
+
+% [EDA-10]; 2,189 of 37,277 steps: data_engineering/findings/05_syntax_and_mid_edit.md; src/nep_train at 3fe10da has no filter on step labels
+The step labels separate what the tool wrote from what the developer did. Of the 38,570 steps, 35,675 are developer steps, 2,189 hold an AI insertion that we can see, 242 hold one that we cannot see, and 464 may hold one. We keep all of them. The next edit of an anchor is therefore an accepted completion in at least 5.9\% of cases, and both training and scoring include these cases.\doc{D6} Clean streams still contain repeated captures, which raises the question of what counts as one step.
+
+\begin{table}[t]
+\caption{From rows to anchors. Every loss has one stated reason. Source: \doc{E7,D2,D8}.}
+\label{tab:funnel}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}L{4.3cm}rrY@{}}
+\toprule
+Stage & Count & Change & Reason \\
+\midrule
+% [DATA-01] [EDA-08] [EDA-05] [DE-09] [DE-29]
+Raw rows & 53,614 & & \\
+Distinct snapshots & 37,740 & $-$15,874 & Copies of a snapshot in several groups \\
+Snapshots kept & 36,479 & $-$1,261 & Windows and cut files \\
+States & 41,834 & $+$5,355 & File right after an accepted completion ($y_0$) \\
+Distinct states & 40,541 & $-$1,293 & Consecutive captures with identical text \\
+Anchors (= targets) & 37,277 & $-$3,264 & The last state of a stream has no next state \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------- (c)
+\step{c}{Normalization: what counts as one step}
+% [DE-09] [DE-10]
+The recorder sometimes saves the same file twice. As a target, such a repeat would be a ``no edit'' that the recorder made. We therefore merge identical neighbors, and 41,834 states become 40,541. Repeats were only 3.4\% of targets, but one developer held 49\% of those in the test set, so they would have distorted that developer's results. The merge also has a consequence for the metrics: every target now contains an edit, so metrics of needless intervention have nothing to measure.\doc{D3}
+
+% [DE-11]
+The remaining 37,277 steps are small. The median step changes 5 lines, 49.9\% change 2 to 5 lines, and 7.4\% change more than 100.\doc{D3}
+
+% [DE-12] [DE-13]
+Small steps raise a second question, which bears directly on persistence. Do edits get overwritten only because the recorder cuts too finely? If so, short-lived edits would be an artifact, and a coarser clock would remove them. We tested a clock that waits until at least $L$ lines have changed, for $L$ from 1 to 128. At every step size, the next step changes about half or more of the lines that a step wrote (0.48 to 0.66). Moving to $L=4$ would lower this share by 4 points, but would lose 30\% of anchors and hide 87\% of exact returns to earlier text. We therefore keep $L=1$. Because we set this test after seeing step sizes, we report it as exploratory.\doc{D1,D3}
+
+This result matters for the research question. It suggests that heavy rewriting is mostly behavior, and not an effect of where the recorder cut, although a line diff cannot tell a finished line from a half-typed one. \app{app:clock} gives the full table and the adoption rule, and \app{app:normalization} the other details of normalization. With ``one step'' defined, we can divide the steps among training, validation and test.
+
+% ---------------------------------------------------------------- (d)
+\step{d}{Splits and weights}
+% [DE-07] [DE-08] [DE-30] [GAP-02]
+A model must not see a test developer's code during training, including code that two developers share. We therefore split by developer cluster, into 913 training, 114 validation and 114 test developers, and each of the 40,360 distinct texts falls in one split only (\app{app:splits}).\doc{D4} A few developers dominate the data: ten hold 57.4\% of test states, while the median developer has 10 states. All intervals therefore resample developers instead of edits (\app{app:bootstrap}). We also define weights that give each developer the same total. The two main metrics nevertheless pool all test edits, so developers with many anchors count more, and a developer-balanced version of $I$ serves as a sensitivity check (\app{app:sensitivity}). The next two steps describe each edit, so that results can be read by type.
+
+% ---------------------------------------------------------------- (e)
+\step{e}{Location and syntax}
+% [DE-05] [DE-06] [DE-14] [DE-15]
+We record where a step lands and whether its code parses. We map 89.3\% of steps to a function, class or block, but only 3.3\% of the steps we can decide move to another unit. Location therefore describes a step and does not cut the stream. About a third of states do not parse, and 26.0\% of steps leave a syntax error near the change. Half-typed code is normal in this data, so we never filter on it. Such a filter would remove large edits first (\app{app:location}).\doc{D5,D6} Neither attribute tells us whether two states belong to the same file, which persistence requires.
+
+% ---------------------------------------------------------------- (f)
+\step{f}{Continuity: when an edit may be called lost}
+% [DE-16] [GAP-08]
+An edit is lost only if we can still follow the same file. Otherwise its outcome is unknown. We mark follow-up as uncertain after a step whose text similarity is below 0.5 or whose order in time is unknown. By this rule, 95.55\% of steps continue and 4.45\% are uncertain (Figure~\ref{fig:followup}).\doc{D1,D7} Pauses and changes of intent never end follow-up.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  st/.style={circle,draw=cink,fill=white,minimum size=13pt,inner sep=0pt,line width=0.6pt},
+  anc/.style={st,fill=cred,text=white,draw=cred},
+  tgt/.style={st,fill=corange,draw=corange!80!black},
+  unk/.style={st,fill=white,draw=cmute,dashed,text=cmute},
+  ln/.style={line width=0.7pt,draw=cink},
+  lu/.style={line width=0.7pt,draw=cmute,dashed}]
+  \foreach \n/\y/\lab in {a/0/Observed,b/-0.72/Unknown,c/-1.44/Censored}{
+    \node[anchor=west] at (-4.0,\y) {\textbf{\lab}};
+    \node[st] (\n-h1) at (-1.8,\y) {}; \node[st] (\n-h2) at (-0.8,\y) {};
+    \node[anc] (\n-x) at (0.2,\y) {$x$}; \node[tgt] (\n-y1) at (1.2,\y) {\scriptsize$y_1$};
+    \draw[ln] (\n-h1)--(\n-h2)--(\n-x)--(\n-y1);}
+  \node[st] (a2) at (2.2,0) {\scriptsize$y_2$}; \node[st] (a3) at (3.2,0) {\scriptsize$y_3$}; \node[st] (a4) at (4.2,0) {\scriptsize$y_4$};
+  \draw[ln] (a-y1)--(a2)--(a3)--(a4);
+  \node[anchor=west] at (4.65,0) {each edit is kept or lost};
+  \node[st] (b2) at (2.2,-0.72) {\scriptsize$y_2$}; \node[unk] (b3) at (3.2,-0.72) {\scriptsize$y_3$}; \node[unk] (b4) at (4.2,-0.72) {\scriptsize$y_4$};
+  \draw[ln] (b-y1)--(b2); \draw[lu] (b2)--(b3)--(b4);
+  \node[anchor=west] at (4.65,-0.72) {similarity below 0.5: unknown, not lost};
+  \node[st] (c2) at (2.2,-1.44) {\scriptsize$y_2$}; \draw[ln] (c-y1)--(c2);
+  \draw[line width=1pt,draw=cmute] (2.62,-1.22)--(2.62,-1.66);
+  \node[anchor=west] at (2.75,-1.44) {recording ends: neither kept nor lost};
+  \node[text=cmute] at (-1.3,0.48) {history}; \node[text=cred] at (0.2,0.48) {anchor};
+  \node[text=corange!70!black] at (1.2,0.48) {target}; \node[text=cmute] at (3.2,0.48) {later states};
+\end{tikzpicture}
+\caption{One anchor and its follow-up over four steps ($k=4$). An edit counts as lost only where the file can still be followed.}
+\label{fig:followup}
+\end{figure}
+
+% [DE-17] [DE-19] [DE-18]
+Uncertain cases sit in the largest edits: 41.1\% of edits over 100 lines and 22.7\% of reversals, compared with about 1\% of edits of 2 to 20 lines. Dropping them would make the data describe small edits only. We therefore give persistence as a range, in which unknown cases count first as lost and then as kept. A hand check of 30 uncertain steps found 20 in the same file, 4 in another file and 6 unclear. The rule thus sets aside too much, although this rests on a single reading.\doc{D7}
+
+% [DE-20] [TRN-18]
+Follow-up becomes thinner with distance: 95.6\% of anchors are observed at one step, 70.5\% at four and 52.6\% at eight (\app{app:continuity}).\doc{D8} This step decides two things later on. Arm B's labels need an observed second state, and $S$ needs four.
+
+% ---------------------------------------------------------------- (g)
+\step{g}{Segment labels}
+% [LAB-01] [LAB-03] [LAB-06] [LAB-08]
+We also wanted to describe stretches of work. A language model read windows of up to 16 steps and judged whether each step starts a different local objective. Two runs agreed closely (kappa 0.891 on 302 steps). The first human round did not confirm the labels: people agreed with each other too little (alpha 0.365, below the limit of 0.5 set in advance), so we rejected that batch. This neither confirms nor refutes the labels.\doc{L1,L2}
+% [DE-23] [DE-24] [DE-25] [DE-27] [DE-28]
+A detector trained on the labels reduces to a pause of at least 13.8 minutes, and it missed its own adequacy gate (\app{app:detector}). We therefore base no claim on segments. The main result is unaffected, because the labels change the follow-up status of only 5 of 37,277 steps, all in training data (\app{app:labels}).\doc{L3,L4}
+
+% ---------------------------------------------------------------- (h)
+\step{h}{The final data and what it can support}
+% [DE-29] [DE-33] [DE-31] [DE-32]
+The final data holds 37,277 anchors in 3,212 streams from 1,130 developers: 29,005 for training, 4,076 for validation and 4,196 for test. The exported texts match the evaluation code without a mismatch.\doc{D10} Developers limit the precision, not anchors. The 4,196 test anchors carry about as much information as 301 independent ones, which gives a margin of 0.057 for one proportion (\app{app:neff}).\doc{D9} Only 1 of 12 test subgroups is large enough, so the main claims stay at the level of the whole split. Table~\ref{tab:implications} summarizes what the rules mean for the rest of the report.
+
+\begin{table}[t]
+\caption{What the rules of data engineering mean for training, evaluation and the research question.}
+\label{tab:implications}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}L{2.75cm}YL{4.6cm}@{}}
+\toprule
+Rule & Effect on training and evaluation data & What we can infer about persistence \\
+\midrule
+% [EDA-08] [EDA-19] [DE-09] [DE-10] [DE-12] [DE-07] [DE-20] [LAB-08]
+(b) Clean streams & Edits that the recorder invented are removed where we can detect them & Undetected cuts still look like lost edits, above all in large files \\
+(c) Repeats merged & Every label and every target contains an edit & Nothing about when a model should make no edit \\
+(c) One state, one step & The next edit can be unfinished work, and $k$ counts recorded states & Persistence over recorded steps, not over minutes or days \\
+(d) Split by cluster & Training shares no code with test & Results hold for unseen developers, but few of them limit the precision \\
+(f) Unknown is not lost & Both arms need an observed $y_2$ (85.1\% of anchors), and $S$ needs $y_4$ (70.5\%) & Very large edits are underrepresented \\
+(g) Segments set aside & No label is a training target or enters a score & No claim about intent or objectives \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Training design}
+\label{sec:training}
+
+We build the two arms so that a difference in scores can be traced to what the label teaches. \app{app:setup} describes the models, adapters and compute, and \app{app:design} the label options and exclusions.
+
+\step{a}{The two arms}
+Arm A learns to write the next state, $y_1$. Arm B learns to write the current file with only those edits of $y_1$ that are still fully in place at $y_2$ (Figure~\ref{fig:arms}).\doc{T2,T12} ``Lasting'' means kept exactly: an edit that the developer revises counts as lost, just like one that they undo. Arm B therefore also learns to leave out useful first drafts, and its label can be a file that no developer ever had, although 99.6\% of its Python labels parse.\doc{T1} The untrained base model is the reference. We chose a training experiment over a ranking of many models because it is an intervention with matched arms (\app{app:alternatives}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  \newcommand{\panel}[4]{%
+    \node[draw=#3,line width=0.6pt,rounded corners=2pt,fill=white,inner sep=4pt,anchor=north west,text width=2.42cm,minimum height=2.12cm,align=left] at (#1,0)
+      {\ttfamily\fontsize{6.6}{8.4}\selectfont #4};
+    \node[anchor=south west,inner sep=1pt] at (#1,0.04) {#2};}
+  \newcommand{\ekeep}[1]{\colorbox{cpink}{\strut #1}}
+  \newcommand{\erev}[1]{\colorbox{corange!45}{\strut #1}}
+  \setlength{\fboxsep}{0.6pt}
+  \panel{0}{\textbf{$x$} (current)}{cmute}{def total(xs):\\~~s = sum(xs)\\~~return s}
+  \panel{2.8}{\textbf{$y_1$} (next)}{cmute}{def total(xs):\\\ekeep{~~if not xs:}\\\ekeep{~~~~return 0}\\~~s = sum(xs)\\\erev{~~print(s)}\\~~return s}
+  \panel{5.6}{\textbf{$y_2$} (one later)}{cmute}{def total(xs):\\\ekeep{~~if not xs:}\\\ekeep{~~~~return 0}\\~~s = sum(xs)\\\erev{~~log.info(s)}\\~~return s}
+  \panel{8.4}{\textbf{Label A} $=y_1$}{cred}{def total(xs):\\\ekeep{~~if not xs:}\\\ekeep{~~~~return 0}\\~~s = sum(xs)\\\erev{~~print(s)}\\~~return s}
+  \panel{11.2}{\textbf{Label B}}{cred}{def total(xs):\\\ekeep{~~if not xs:}\\\ekeep{~~~~return 0}\\~~s = sum(xs)\\~~return s}
+\end{tikzpicture}
+\caption{The two labels on a made-up file. The guard (pink) is unchanged at $y_2$ and stays in label B. The \texttt{print} (orange) is revised at $y_2$, so label B leaves it out.}
+\label{fig:arms}
+\end{figure}
+
+\step{b}{Which anchors are used}
+In a first check, arm B's label was the unchanged file on 52.7\% (DeepSeek) and 51.4\% (Qwen) of anchors, above the limit of 25\% set in advance, so arm B would mostly have learned to make no edit. Both arms therefore train only on anchors where at least one edit lasts. Of the four options that we compared, only this one passed the limit and kept arm B's labels clearly better than $y_1$ on stable F1 (0.83 compared with 0.64; \app{app:label-options}).\doc{T1} This leaves 4,891 anchors per arm for DeepSeek and 6,076 for Qwen, and the two labels differ on 67.8\% and 68.7\% of them. The choice has two consequences. Arm B's labels hold a third fewer edit blocks (Table~\ref{tab:training}), so the evaluation needs a control for editing less (\sect{sec:eval}). Test anchors are not filtered in this way, so the training and test populations differ (\app{app:exclusions}).
+
+\begin{table}[t]
+\caption{Models, data and runs. Families are never compared with each other, because model, GPU and precision differ together. Each model's tokenizer decides which anchors fit the length limits, so the counts differ.}
+\label{tab:training}
+\centering
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{6.4cm}YY@{}}
+\toprule
+ & DeepSeek & Qwen \\
+\midrule
+Base model & DeepSeek-Coder-1.3B-base & Qwen2.5-Coder-1.5B \\
+GPU and precision & T4, fp16 & L4, bf16 \\
+Training anchors that fit the length limits & 10,333 & 12,502 \\
+Used per arm (at least one lasting edit) & 4,891 & 6,076 \\
+Edit blocks per label, arm A / arm B & 2.64 / 1.76 & 2.83 / 1.90 \\
+Learning rate, arm A / arm B & $3 \times 10^{-4}$ / $3 \times 10^{-4}$ & $3 \times 10^{-5}$ / $10^{-4}$ \\
+Examples per run $E$ (passes over the data); seed pairs & 4,880 (1.0); 3 of 3 & 9,984 (1.6); 3 of 3 \\
+Test anchors with four later states that fit (developers) & 865 (43) & 1,437 (47) \\
+Scored subset (developers) & 528 (43) & 972 (47) \\
+Valid outputs, range over the seven models & 93.0--97.0\% & 95.0--98.3\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\step{c}{Models and settings}
+We train DeepSeek-Coder-1.3B-base \citep{guo2024deepseekcoder} and Qwen2.5-Coder-1.5B \citep{hui2024qwencoder} with LoRA adapters \citep{hu2022lora} of rank 16 and alpha 32, as in the DECODE paper, on all attention and feed-forward projections. The adapters hold about 1\% of the weights.\doc{T4,T12} The prompt shows the current file and up to three earlier edits, and the model writes one complete next file. Limits of 4,096 prompt tokens and 1,024 output tokens restrict the study to small files.\doc{T13} A written rule picks the learning rate for each arm: we try $3\times10^{-5}$ and $10^{-4}$, add $3\times10^{-4}$ if $10^{-4}$ wins, and keep the rate with the lowest validation loss on changed tokens. Most target tokens only copy the file, so the loss over all tokens would hide differences.\doc{T1}
+
+\step{d}{Budget and what was run}
+Each family had 20 hours on one GPU: 13 for training, 6 for scoring and 1 spare. The six runs of a family (two arms, three seeds) all see the same number of examples, $E$. DeepSeek reached $E=4{,}880$, about one pass over its data and more than the 3,300 to 3,700 that the design expected, because a training example took 1.08 s instead of the 1.70 s of the test run. Qwen reached $E=9{,}984$, about 1.6 passes.\doc{T5,T6,T14} The search chose one rate for both DeepSeek arms, but different rates for the two Qwen arms, so the Qwen arms differ in the rate as well as in the label (\sect{sec:res-diag}). Scoring all test anchors would have taken more than 6 hours. Each family therefore scored one subset with all seven models, drawn one anchor per developer in turn, which caps the developers with the most anchors.\doc{T5,T6,T12} The design had asked to wait for a hand check of the rule that decides what lasts. We started without it because time was limited.\doc{T1}
+
+\subsection{Evaluation design}
+\label{sec:eval}
+
+We tested the metrics on histories with known answers, and fixed the metric set and the claim rule before any model was scored.\doc{M12,T1}
+
+\step{a}{What is scored}
+We compare files as sets of edit blocks. Let $P$ be the blocks that a model predicts from $x$, and $R$ the blocks that the developer made from $x$ to $y_1$. A predicted block $p$ earns credit $q(p,r)=L\cdot C\cdot O$ for an observed block $r$: $L$ is 1 only for the same place, $O$ is 1 only for the same operation, and $C\in[0,1]$ is the similarity of the text. An edit one line away scores 0. $M(P,R)$ is the largest total credit when each block is used at most once. Edit F1 at the next state, and stable F1 over the blocks $R_i^{(k)}$ whose lines are all still in place at every state up to $y_k$, are\doc{M1,M2,M3}
+\begin{equation}
+  F=\frac{2\sum_i M(P_i,R_i)}{\sum_i \bigl(|P_i|+|R_i|\bigr)},\qquad
+  S=\frac{2\sum_i M(P_i,R_i^{(k)})}{\sum_i \bigl(|P_i|+|R_i^{(k)}|\bigr)},\quad k=4 .
+  \label{eq:fs}
+\end{equation}
+All predicted blocks still count in the denominator of $S$, so short-lived extra edits lower it. A partly edited line counts as lost, and a case whose recording ends too early is censored, not failed. Constructed cases check the rule at $k=4$: a kept line earns 1, a line removed at the fourth state earns 0, and a line removed and later restored also earns 0.\doc{M13} \app{app:metrics} gives the full rules and a worked example.
+
+\step{b}{The metric set}
+With two arms, three seeds and about 45 test developers, we can test one claim properly. The set therefore has two main metrics and one tested quantity, and all other metrics are descriptive (Table~\ref{tab:metrics}).\doc{M12} We use $k=4$ for $S$ because arm B's labels use $k=2$, and a more distant horizon is the more independent test. It is not fully independent: every edit that counts at $k=4$ also passes the rule at $k=2$.
+We leave out metrics that reward caution, because a cautious model wins them by 0.16 to 0.25 and arm B is trained to edit less.\doc{M10} Rollback is one of them, so the metric decision leaves it out of the comparison. We use the share of correct predictions that last ($1-\text{rollback}$) only to describe the first half of the question, never to compare the arms. The metric decision does not list this descriptive use.\doc{M12}
+
+\begin{table}[t]
+\caption{The metric set, fixed before scoring. Only $I$ is tested.}
+\label{tab:metrics}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{2.55cm}L{4.55cm}Y@{}}
+\toprule
+Role & Metric & Question it answers \\
+\midrule
+Main, trajectory & $S$: stable F1, $k=4$ & Does the model predict the edits that last? \\
+Main, end state & $F$: edit F1, $h=1$ & Does it predict the next edit? \\
+\textbf{Tested} & $I$, and $I$ at an equal number of edits & Does arm B gain more on $S$ than on $F$? \\
+\midrule
+Persistence & $1-\text{rollback}$ at the third state & How often do correct predictions last? (descriptive only) \\
+Label check & Stable F1, $k=2$ & Does arm B pick the edits that its labels keep? \\
+Explanation & Precision, recall, location F1, content F1, Future@W & Fewer or better edits? Wrong place or wrong text? \\
+Safeguards & Coverage, blocks per example, work reduction, exact match & Missing outputs? Editing less? More work than no edit? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\step{c}{Why these metrics can be trusted}
+We tested 20 candidate metrics against ten properties in a simulator where the true answer is known (\app{app:assessment}). The simulator matches DECODE on the median length of a trajectory (4 and 4) and on the share of first edits that are removals (0.212 and 0.214). All 35 hand-computed cases match the code, and all 22 key comparisons between better and worse policies go in the expected direction.\doc{M4,M5,M6} A simulated model that also predicts edits which the developer soon undoes wins on edit F1 ($+0.100$) and loses on stable F1 ($-0.079$), so scoring persistence can change which model looks better.\doc{M7} This is partly true by construction, because the simulator defines which edits are short-lived. In simulation, the rule that decides whether an edit is still in place has a sensitivity of at least 0.986 and a specificity of 1.000.\doc{M8} Missing outputs can flatter a model by 0.06 to 0.07 in F1, so we show coverage beside every score.\doc{M9}
+
+\step{d}{The test and its control}
+For each family, we claim an effect only if the 99\% interval of $I$ excludes 0 and $I$ has the same sign in all three seeds. The interval resamples developers, because edits of one developer are not independent \citep{cameron2015cluster,field2007bootstrap}, and each draw uses the same developers for both metrics, both arms and all seeds. We use 99\% because, with about 45 developers, the rule at 97.5\% reports an effect that does not exist 4.1\% of the time, against 2.2\% at 99\% (\app{app:falsealarms}).\doc{T1,S1,M11}
+Editing less can raise $I$ without any better choice of edits: dropping 33\% of edits at random already gives an $I$ of $+0.012$ to $+0.030$. As a control, we remove edits at random from the arm that predicts more until both arms predict the same number, and compute $I$ again (\app{app:control}).\doc{T1,S2} Before scoring, we expected to detect effects of 0.028 to 0.079, so an unresolved result was likely (\app{app:power}). We fixed the wording of each possible result in advance (Table~\ref{tab:outcomes}).\doc{M11,M12} During planning, we used counts of test anchors and edit blocks to estimate power, but no model output (\app{app:testuse}).
+
+\begin{table}[t]
+\caption{The three possible results and their wording, fixed before scoring.}
+\label{tab:outcomes}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}YL{4.3cm}@{}}
+\toprule
+Result & What we report & Answer to the second half \\
+\midrule
+Rule met, also at equal edits & Arm B gains more (or less) on lasting than on next edits & Yes: persistence changes how the arms compare \\
+Rule met only before the control & Arm B edits less. This is no evidence about \emph{which} edits last & The comparison changes, because of how many edits are made \\
+Rule not met & Not resolved, with the interval and the smallest detectable effect & Open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+We first describe how long real edits last and check that training worked. We then compare the models with references, test $I$, and return to the first half of the question.
+
+\subsection{How long real edits last}
+\label{sec:res-persist}
+
+One step after they were made, 44\% of edit blocks are intact, 45\% are partly kept and 11\% are gone.\doc{M11} The share that is intact at every state falls to 37\% at $k=3$ and 33\% at $k=4$, and on 63\% of anchors no block is stable at $k=4$. These figures come from 10,278 training and validation anchors of 447 developers (\app{app:more-persistence}). Test anchors behave in the same way: 44\% (DeepSeek) and 47\% (Qwen) of blocks are intact one step later, and 33\% and 34\% are stable at $k=4$.\doc{X3,X4,X5}
+
+Edits that do not last are mostly revised, not undone. Even a perfect prediction of the next state therefore scores 1.00 on $F$ but only about 0.5 on $S$: 0.53 on validation data, and 0.50 and 0.52 on the two scored subsets.\doc{M11,X2} The levels of the two metrics cannot be compared, whereas differences between arms can. Developers also rewrite a great deal on the way: over eight steps, the median path holds 2.1 times the line work of its net change.\doc{D8}
+
+\subsection{Training diagnostics}
+\label{sec:res-diag}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\begin{groupplot}[group style={group size=4 by 1,horizontal sep=0.62cm},
+  width=4.05cm,height=3.35cm,
+  axis x line*=bottom,axis y line*=left,axis line style={draw=cmute},tick style={draw=cmute},
+  xlabel={examples (thousands)},xlabel style={yshift=3pt},
+  yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/fixed zerofill},
+  title style={yshift=-4pt,font=\scriptsize\bfseries},
+  extra x tick style={grid=major,grid style={cmute,dashed},tick label style={opacity=0}},
+  every axis plot/.append style={line width=0.7pt},
+  cycle list={{cred,mark=*,mark size=0.8pt},{corange,mark=square*,mark size=0.8pt},{cpink!70!cred,mark=triangle*,mark size=1pt}}]
+% training/findings/findings-deepseek-run.md section 3 and section 5 (base model)
+\nextgroupplot[title={DeepSeek, arm A},xmin=0,xmax=5.2,xtick={0,2,4},ymin=0.535,ymax=0.59,ytick={0.54,0.56,0.58},extra x ticks={4.891}]
+\addplot coordinates {(1.008,0.5551)(2.016,0.5473)(3.024,0.5490)(4.032,0.5488)(4.880,0.5421)};
+\addplot coordinates {(1.008,0.5636)(2.016,0.5514)(3.024,0.5517)(4.032,0.5406)(4.880,0.5430)};
+\addplot coordinates {(1.008,0.5702)(2.016,0.5475)(3.024,0.5531)(4.032,0.5488)(4.880,0.5468)};
+\addplot[only marks,mark=diamond*,mark size=2pt,cink] coordinates {(0,0.5851)};
+\nextgroupplot[title={DeepSeek, arm B},xmin=0,xmax=5.2,xtick={0,2,4},ymin=0.54,ymax=0.585,ytick={0.55,0.57},extra x ticks={4.891}]
+\addplot coordinates {(1.008,0.5684)(2.016,0.5527)(3.024,0.5545)(4.032,0.5583)(4.880,0.5495)};
+\addplot coordinates {(1.008,0.5664)(2.016,0.5683)(3.024,0.5483)(4.032,0.5457)(4.880,0.5566)};
+\addplot coordinates {(1.008,0.5793)(2.016,0.5486)(3.024,0.5465)(4.032,0.5562)(4.880,0.5524)};
+\addplot[only marks,mark=diamond*,mark size=2pt,cink] coordinates {(0,0.5754)};
+% training/findings/findings-qwen-run.md section 3 and section 5 (base model)
+\nextgroupplot[title={Qwen, arm A},xmin=0,xmax=10.4,xtick={0,5,10},ymin=0.625,ymax=0.685,ytick={0.63,0.65,0.67},extra x ticks={6.076}]
+\addplot coordinates {(1.008,0.6568)(2.016,0.6351)(3.024,0.6422)(4.032,0.6417)(5.040,0.6369)(6.048,0.6394)(7.056,0.6387)(8.064,0.6319)(9.072,0.6384)(9.984,0.6314)};
+\addplot coordinates {(1.008,0.6504)(2.016,0.6380)(3.024,0.6383)(4.032,0.6398)(5.040,0.6360)(6.048,0.6361)(7.056,0.6376)(8.064,0.6362)(9.072,0.6388)(9.984,0.6370)};
+\addplot coordinates {(1.008,0.6521)(2.016,0.6449)(3.024,0.6400)(4.032,0.6368)(5.040,0.6347)(6.048,0.6344)(7.056,0.6408)(8.064,0.6370)(9.072,0.6328)(9.984,0.6311)};
+\addplot[only marks,mark=diamond*,mark size=2pt,cink] coordinates {(0,0.6799)};
+\nextgroupplot[title={Qwen, arm B},xmin=0,xmax=10.4,xtick={0,5,10},ymin=0.578,ymax=0.618,ytick={0.58,0.60},extra x ticks={6.076}]
+\addplot coordinates {(1.008,0.6048)(2.016,0.5863)(3.024,0.5959)(4.032,0.5906)(5.040,0.5828)(6.048,0.5914)(7.056,0.6064)(8.064,0.5949)(9.072,0.5996)(9.984,0.5990)};
+\addplot coordinates {(1.008,0.6022)(2.016,0.5872)(3.024,0.6013)(4.032,0.5826)(5.040,0.5825)(6.048,0.5868)(7.056,0.5993)(8.064,0.6015)(9.072,0.6109)(9.984,0.5994)};
+\addplot coordinates {(1.008,0.5866)(2.016,0.5896)(3.024,0.5976)(4.032,0.5840)(5.040,0.5859)(6.048,0.5929)(7.056,0.6038)(8.064,0.5933)(9.072,0.5940)(9.984,0.5995)};
+\addplot[only marks,mark=diamond*,mark size=2pt,cink] coordinates {(0,0.6134)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{\textbf{Every run improved on the base model; Qwen arm B overfitted in its second pass.} Validation loss (NLL) on changed tokens, by examples seen, one line per seed (0 red, 1 orange, 2 pink). The diamond is the base model, and the dashed line marks the end of the first pass. Each arm is validated on its own labels, so levels cannot be compared between arms.}
+\label{fig:diag}
+\end{figure}
+
+All twelve runs were numerically healthy. No optimizer step was skipped, and no gradient reached the clipping limit of 1.0: the largest norm was 0.08 for DeepSeek and 0.23 for Qwen. Merging the adapters into the base weights for scoring changed the validation loss by at most 3.1\% of the training gain, within the limit of 5\% (\app{app:diag}).\doc{T5,T6,T7}
+
+The search for the learning rate behaved differently in the two families. Both DeepSeek arms chose $3\times10^{-4}$, the highest rate tried, and the loss was still falling at that rate, so a higher rate might have trained faster. The Qwen arms chose different rates: arm A chose $3\times10^{-5}$, the lowest rate, ahead of $10^{-4}$ by only 0.0008 in loss, and arm B chose $10^{-4}$.\doc{T9,T10} For Qwen, the comparison of the arms therefore mixes the label with the rate.
+
+Validation loss fell below the base model in every run (Figure~\ref{fig:diag}). The DeepSeek runs used about one pass, and four of the six met the plateau rule. The Qwen runs of arm A changed little after 2,000 examples. In all three Qwen runs of arm B, the loss was lowest at 4,032 to 5,040 examples and then rose by about 3\% during the second pass, which suggests overfitting. The plateau rule, an improvement under 1\% over three checks, also reads such a rise as a plateau. The final adapter was scored, as planned.\doc{T6,T7}
+
+Did arm B learn what its labels teach? It fitted them in part. Its validation loss on its own labels fell from 0.575 to 0.550 (DeepSeek, seed 0) and from 0.613 to 0.599 (Qwen), although by less than arm A's loss on arm A's labels. It did not learn to pick lasting edits better than arm A: on stable F1 at $k=2$, the metric that matches its labels, arm B is lower in every seed of both families (0.128 against 0.157 for DeepSeek, and 0.109 against 0.124 for Qwen).\doc{T5,T6,X3} The test of $I$ can thus show whether arm B's way of editing changes the comparison, but not whether a model that knows which edits last would do so.
+
+\subsection{Scores against references}
+\label{sec:res-scores}
+
+\begin{table}[t]
+\caption{Models and references on the scored test anchors. Arms are means over three seeds. Blocks: predicted edit blocks per valid output. Work: work reduction, negative when a prediction leaves more line edits than no edit. Cov.: share of valid outputs. The perfect next state uses the developer's own $y_1$ as the prediction.}
+\label{tab:scores}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\linewidth}{@{}Yccccc@{\hskip 9pt}ccccc@{}}
+\toprule
+ & \multicolumn{5}{c}{DeepSeek, 528 anchors} & \multicolumn{5}{c@{}}{Qwen, 972 anchors} \\
+\cmidrule(r{7pt}){2-6}\cmidrule{7-11}
+ & $F$ & $S$ & Blocks & Work & Cov. & $F$ & $S$ & Blocks & Work & Cov. \\
+\midrule
+No change & 0 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 1 \\
+Base model & 0.017 & 0.013 & 0.32 & $-0.125$ & 0.956 & 0.057 & 0.027 & 0.50 & $-0.215$ & 0.951 \\
+Arm A & \textbf{0.190} & \textbf{0.141} & 0.81 & $-0.142$ & 0.948 & \textbf{0.178} & \textbf{0.109} & 1.01 & $-0.171$ & 0.956 \\
+Arm B & 0.149 & 0.120 & 0.50 & $-0.043$ & 0.947 & 0.143 & 0.096 & 0.70 & $-0.099$ & 0.980 \\
+\midrule
+Perfect next state & 1.000 & 0.504 & 1.87 & 1.000 & 1 & 1.000 & 0.517 & 2.17 & 1.000 & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Fine-tuning raised edit F1 from 0.017 to 0.190 (DeepSeek) and from 0.057 to 0.178 (Qwen) in arm A, and both arms beat the base model on both metrics (Table~\ref{tab:scores}).\doc{X2,X4,X5} The order is the same under $F$ and under $S$, in both families and in every seed: arm A, then arm B, then the base model. Scoring persistence thus did not change which of these models looks best. No model saves work, because work reduction is negative for all of them. The no-change baseline scores 0 by construction, since every target holds an edit, and the perfect next state shows the ceiling of each metric.\doc{X2,X4,X5} The numbers of the mid-term benchmark cannot be compared with these, because cleaning, matching and the sampling unit changed (\app{app:changes}).
+
+\subsection{The main result}
+\label{sec:res-main}
+
+\begin{table}[t]
+\caption{The tested quantity. Differences are arm B minus arm A, averaged over three seeds, with 99\% developer-cluster intervals. The result uses the wording of Table~\ref{tab:outcomes}.}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & DeepSeek & Qwen \\
+\midrule
+Scored anchors (developers) & 528 (43) & 972 (47) \\
+$\SB-\SA$ & $-0.024$ $[-0.050, 0.000]$ & $-0.012$ $[-0.029, 0.005]$ \\
+$\FB-\FA$ & $-0.045$ $[-0.067, -0.023]$ & $-0.032$ $[-0.053, -0.014]$ \\
+$I$ & $\mathbf{+0.022}$ $[-0.002, 0.048]$ & $\mathbf{+0.021}$ $[0.009, 0.032]$ \\
+\quad seeds 0 / 1 / 2 & $+0.018$ / $+0.019$ / $+0.028$ & $+0.015$ / $+0.021$ / $+0.027$ \\
+$I$ at an equal number of edits & $-0.009$ $[-0.034, 0.017]$ & $-0.004$ $[-0.016, 0.009]$ \\
+\quad seeds 0 / 1 / 2 & $-0.005$ / $-0.020$ / $-0.002$ & $-0.010$ / $+0.002$ / $-0.003$ \\
+Smallest detectable $I$ & 0.033 & 0.015 \\
+Claim rule met: before / after the control & no / no & yes / no \\
+\textbf{Result} & \textbf{Not resolved} & \textbf{Arm B edits less} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For Qwen, $I=+0.021$, and its 99\% interval $[0.009, 0.032]$ excludes 0, with the same sign in all three seeds, so the claim rule is met (Table~\ref{tab:main}). At an equal number of edits, $I=-0.004$ $[-0.016, 0.009]$, and its sign differs between seeds. In the wording fixed in advance, arm B edits less, and this is no evidence about which edits last.\doc{T6,M12} For DeepSeek, $I=+0.022$ is positive in all seeds, but its interval $[-0.002, 0.048]$ includes 0. The result is not resolved above the smallest detectable effect of 0.033. At an equal number of edits, $I=-0.009$, negative in all three seeds.\doc{T5}
+
+In both families, $I$ is positive because arm B lost less to arm A on $S$ than on $F$: 0.012 against 0.032 for Qwen, and 0.024 against 0.045 for DeepSeek (Figure~\ref{fig:results}, right).\doc{T5,T6} This answers the second half of the question for these arms. Measuring persistence did not change the order of the models, but it shrank arm B's deficit, for Qwen by an amount that the test resolves. The control suggests that the deficit shrank because arm B makes fewer edits, not because it chooses lasting ones.
+
+The result depends on how developers are weighted. With weights that give each developer the same total, $I$ becomes $+0.005$ $[-0.051, 0.037]$ for Qwen and $-0.004$ $[-0.072, 0.034]$ for DeepSeek.\doc{X3,X4,X5} Other checks change $I$ little: leaving out any one developer keeps it between $+0.019$ and $+0.023$ (Qwen) and between $+0.016$ and $+0.027$ (DeepSeek), and leaving out accepted completions or counting invalid outputs as misses moves it by at most 0.004 (\app{app:sensitivity}).\doc{X2,X4,X5}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\begin{axis}[
+  width=\linewidth,height=4.5cm,
+  ybar,bar width=7.5pt,
+  ymin=0,ymax=100,ytick={0,25,50,75,100},yticklabel={\pgfmathprintnumber{\tick}\%},
+  symbolic x coords={DeepSeek,Qwen},xtick=data,enlarge x limits=0.42,
+  axis x line*=bottom,axis y line*=left,axis line style={draw=cmute},tick style={draw=none},
+  ymajorgrids,grid style={draw=black!10},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},
+  every node near coord/.append style={font=\scriptsize,text=cink},
+  legend style={font=\scriptsize,draw=none,fill=none,at={(0.5,1.02)},anchor=south,legend columns=2,/tikz/every even column/.append style={column sep=4pt}},
+  legend image code/.code={\draw[#1,draw=none] (0cm,-0.08cm) rectangle (0.22cm,0.12cm);},
+  clip=false]
+% training/findings/extra_analyses/{deepseek,qwen}/rollback.csv and adhoc_size.txt
+\addplot[fill=cred,draw=none] coordinates {(DeepSeek,82.5) (Qwen,76.5)};
+\addplot[fill=corange,draw=none] coordinates {(DeepSeek,84.1) (Qwen,76.8)};
+\addplot[fill=cpink,draw=none] coordinates {(DeepSeek,59.7) (Qwen,55.9)};
+\addplot[fill=cmute!45,draw=none] coordinates {(DeepSeek,40.8) (Qwen,41.9)};
+\legend{Arm A correct,Arm B correct,Real same size,Real next edits}
+\end{axis}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\begin{axis}[
+  width=\linewidth,height=4.5cm,
+  xmin=-0.08,xmax=0.06,ymin=0.4,ymax=4.6,
+  scaled x ticks=false,xtick={-0.06,-0.03,0,0.03},xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2,font=\scriptsize},
+  xlabel={$I$ with 99\% interval},xlabel style={yshift=3pt},
+  ytick={1,2,3,4},
+  yticklabels={Qwen\\equal edits,Qwen,DeepSeek\\equal edits,DeepSeek},
+  yticklabel style={align=right,font=\scriptsize},
+  axis x line*=bottom,axis y line*=left,axis line style={draw=cmute},tick style={draw=none},
+  clip=false]
+% training/findings/findings-{deepseek,qwen}-run.md section 6
+\draw[cmute,dashed] (axis cs:0,0.4) -- (axis cs:0,4.6);
+\draw[cred,line width=1.2pt] (axis cs:-0.0024,4) -- (axis cs:0.0477,4);
+\draw[corange,line width=1.2pt] (axis cs:-0.0340,3) -- (axis cs:0.0169,3);
+\draw[cred,line width=1.2pt] (axis cs:0.0092,2) -- (axis cs:0.0319,2);
+\draw[corange,line width=1.2pt] (axis cs:-0.0160,1) -- (axis cs:0.0090,1);
+\addplot[only marks,mark=*,mark size=2.6pt,cred] coordinates {(0.0216,4) (0.0208,2)};
+\addplot[only marks,mark=*,mark size=2.6pt,corange] coordinates {(-0.0089,3) (-0.0036,1)};
+\addplot[only marks,mark=o,mark size=1.4pt,cink] coordinates {(0.0181,4.25) (0.0191,4.25) (0.0277,4.25) (-0.0053,3.25) (-0.0195,3.25) (-0.0019,3.25) (0.0148,2.25) (0.0207,2.25) (0.0271,2.25) (-0.0099,1.25) (0.0021,1.25) (-0.0029,1.25)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{\textbf{Correct predictions mostly last; the gain of arm B on $S$ vanishes at an equal number of edits.} \textbf{Left:} share of correctly predicted blocks (pooled over seeds) still in place at the third state, against real next-step blocks of the same size and operation (mean over the six models) and all real next-step blocks on the same anchors. \textbf{Right:} $I$ before (red) and after (orange) the control, with one small circle per seed.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Do correct predictions last?}
+\label{sec:res-rq1}
+
+Correctly anticipated edits last far more often than the edits that developers make. Of the predicted blocks that appear exactly in the developer's next state, 80\% to 86\% are still fully in place at the third state for the six DeepSeek models, and 75\% to 78\% for the six Qwen models (Figure~\ref{fig:results}, left).\doc{X2,X4,X5} Of the developers' own next edits on the same anchors, only 41\% and 42\% last as long. The two arms hardly differ in this share. Each share rests on 53 to 167 correct blocks per model, and the 99\% interval of every model lies above 63\%.\doc{X3}
+
+Part of the gap comes from size. Correct predictions are mostly edits of one or two lines, and small real edits last more often. Real edits of the same size and operation last 58\% to 62\% (DeepSeek) and 55\% to 57\% (Qwen) of the time, so size explains less than half of the gap.\doc{X3} We suspect that the rest reflects which edits are predictable: completing a half-typed line or fixing an obvious error is both easy to anticipate and likely to stay. We cannot separate these explanations, because a correct prediction selects its own edits.
+
+\subsection{What explains the result}
+\label{sec:res-explain}
+
+These comparisons are descriptive. They help to read $I$, and support no claim of their own (\app{app:seeds}).
+
+Arm B edits less because its labels do. It predicts 0.50 blocks per output against 0.81 for arm A (DeepSeek), and 0.70 against 1.01 (Qwen). The ratios of these counts, 0.61 and 0.69, are close to the ratio of edit blocks in the two labels, 0.67 in both families.\doc{X2,X4,X5} Arm B's precision on $F$ is slightly higher (0.345 against 0.310 for DeepSeek, 0.288 against 0.275 for Qwen), and its recall is clearly lower (0.095 against 0.137, and 0.096 against 0.132). If arm B had learned which edits last, its gain in precision should be larger on $S$ than on $F$. It is not: the ratio B/A of precision is 1.06 on $S$ and 1.11 on $F$ for DeepSeek, and 1.04 and 1.05 for Qwen. Arm B is also lower on location F1, content F1 and Future@W in both families, so it misses places as well as text.\doc{X4,X5}
+
+By language, the Qwen effect sits mostly in Python ($I=+0.026$, 640 anchors), and it disappears there too at an equal number of edits ($+0.003$).\doc{T7} We chose these groups after seeing the results, and none meets our margin of 0.10. In the DeepSeek cases that we read, arm B mostly made no edit at all, whether the developer's edit was later revised or lasted (\app{app:cases}).
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Conclusion}
+\label{sec:conclusion}
+
+Matching the next edit is not enough to judge a next-edit model: only 44\% of real edit blocks are still intact one step later.\doc{M11}
+
+\emph{How often do correctly anticipated edits persist?} Most of the time. Of the edit blocks that the models predicted correctly, 75\% to 86\% were still in place two states later, about twice the share of the developers' own next edits, and more than real edits of the same size. A model that gets an edit right thus tends to get a lasting edit right.\doc{X3,X4,X5}
+
+\emph{Does measuring persistence change how models compare?} Not the order: arm A, arm B and the base model rank the same under both metrics, in both families. It does change the size of a gap. For Qwen, arm B trailed arm A by less on the persistence score, and the test resolved this difference, but it disappears at an equal number of edits and with equal weights per developer. For DeepSeek, the test was not resolved above 0.033. Three findings hold without any model: raw DECODE rows give wrong histories unless the outcome fields are repaired, edits that do not last are mostly revised rather than undone, and in simulation a persistence score changes rankings for the intended reason.\doc{T5,T6,X5,E4,E6,M7}
+
+We met objectives 1, 2 and 4, and objective 3 in part: the arms differ in their labels, but arm B did not learn to pick lasting edits, and the Qwen arms also differ in their learning rate. For a team that chooses models, the result has a direct use. A persistence score such as $S$ rewards a model that edits less, even when it chooses no better. It should therefore be reported beside next-edit accuracy, together with the number of edits, precision, recall and coverage, and persistence comparisons should be repeated at an equal number of edits.\doc{T6,T10,M12}
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+We order the limitations by how much each could change the answer.
+
+\begin{itemize}
+\item \textbf{Power and weighting.} The tests could detect only effects of 0.033 (DeepSeek) and 0.015 (Qwen) or more, so smaller effects may exist. With equal weights per developer, $I$ vanishes in both families, so the Qwen result rests on developers with many anchors.
+\item \textbf{Training.} Arm B did not learn to pick lasting edits within one to two passes, so we tested the effect of its labels on how much it edits, not the effect of knowing which edits last. The Qwen arms also differ in learning rate, arm A's rate lies at the edge of the grid, and Qwen arm B was scored after its validation loss had risen by about 3\%.\doc{T6,T10} Three seeds show whether a sign holds, not how much runs vary.
+\item \textbf{Measure.} An error in the rule for ``lasting'' would affect both arm B's labels and $S$, and we have not checked the rule by hand on real code (\app{app:handcheck}). In addition, $S$ is nested in arm B's label rule.
+\item \textbf{Population.} The findings may not carry over to long files, to code written without an accepted completion, or to anchors where no edit lasts, which neither arm saw in training. The scored subsets cap heavy developers, so they weight developers differently from the full test set.
+\item \textbf{Data.} Persistence is least certain for large files and large edits, which lose the most in cleaning and follow-up (Appendices~\ref{app:blindspots} and~\ref{app:continuity}). Segment labels remain unconfirmed by people, but enter no claim.
+\item \textbf{Meaning.} Text that stays is no proof of correct, intended or useful code.
+\end{itemize}
+
+\subsection{Future work}
+\label{sec:future}
+
+The next steps each address one limitation, nearest first. The rule for ``lasting'' should be checked by hand on real edits, above all on moved and re-indented code. The arms should then be trained with one shared rate, kept at their best validation checkpoint, with more seeds, and scored on all test anchors. If the true effect were as large as the DeepSeek estimate, about 100 developers would be needed to detect it (scaling the detectable effect with the square root of the number of developers). A follow-up planned in the repository ranks three models on the same split at $k=4$, which asks the ranking question with more than two models.\doc{M14} Because most edits that do not last are revised, a later metric could give partial credit for small revisions. For the segment labels, five open rule questions should be settled before a larger labeling run (\app{app:openquestions}).
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+% =====================================================================
+\section*{Team contributions}
+\label{sec:contributions}
+
+\begin{itemize}
+\item \textbf{Garima (gj2405):} \fillin{contribution}
+\item \textbf{Kyle (kc3936):} \fillin{contribution}
+\item \textbf{Ruochen (rf2960):} Led the initial trajectory-aware evaluation workbench and metric assessment, implementing leakage-safe prediction tasks, no-change and repeat-last-edit baselines, a scorecard, paired bootstrap comparisons, and checks of edit F1 and stable F1 on hand-worked and simulated cases. Supported the team's revised scoring protocol and report writing by clarifying persistence, censoring, coverage, and the limits of text-based evaluation.
+\item \textbf{Alisa (sz3410):} \fillin{contribution}
+\item \textbf{Jia Yi / James (jo2838):} \fillin{contribution}
+\end{itemize}
+We thank our industry mentor, Atin Sood, for guidance throughout the project.
+
+
+% =====================================================================
+\newpage
+\appendix
+\raggedbottom
+\small
+\setcounter{table}{0}\renewcommand{\thetable}{A\arabic{table}}\renewcommand{\theHtable}{A\arabic{table}}
+\setcounter{figure}{0}\renewcommand{\thefigure}{A\arabic{figure}}\renewcommand{\theHfigure}{A\arabic{figure}}
+\setcounter{equation}{0}\renewcommand{\theequation}{A\arabic{equation}}\renewcommand{\theHequation}{A\arabic{equation}}
+
+\section*{Appendix outline}
+\phantomsection\label{app:outline}
+
+Each part serves the reader who wants to check a step or repeat it. The last column names the places in the main report that each part supports.
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}clYL{3.4cm}@{}}
+\toprule
+Part & Topic & What it adds & Supports \\
+\midrule
+\ref{app:docmap} & Documentation map & The file behind every tag & All sections \\
+\ref{app:notation} & Notation & Symbols, terms, the two wordings of the question & \ref{sec:problem}, \ref{sec:de}(a), \ref{sec:eval}(a) \\
+\ref{app:data} & Raw data & Published facts, the 104 assumptions, recovery of outcome fields & \ref{sec:data}, \ref{sec:eda} \\
+\ref{app:cleaning} & Cleaning & Rules D1--D10, losses by file size, blind spots & \ref{sec:eda}, \ref{sec:de}(b), \ref{sec:limitations} \\
+\ref{app:normalization} & Normalization & Merged repeats, the coarser clock, four ways to measure a window & \ref{sec:de}(c), \ref{sec:res-persist} \\
+\ref{app:steps} & Splits, location, continuity & Balance, parsers, thresholds, hand check, follow-up & \ref{sec:de}(d)--(f) \\
+\ref{app:labels} & Segment labels & Prompt, agreement, human round, detector, types & \ref{sec:de}(g), \ref{sec:future} \\
+\ref{app:metrics} & Metric definitions & Equations, a worked example, the 20 candidates & \ref{sec:problem}, \ref{sec:eval}(a)--(b) \\
+\ref{app:assessment} & Metric assessment & Simulator, scorecard, retention rule, hand check & \ref{sec:eval}(c), \ref{sec:limitations} \\
+\ref{app:setup} & Model training setup & Models, adapters, objective, optimization, prompt, compute & \ref{sec:training}(c)--(d), \ref{sec:res-diag} \\
+\ref{app:design} & Training design details & Label B, label options, exclusions, alternatives, rehearsal & \ref{sec:training}(a)--(b) \\
+\ref{app:diag} & Training diagnostics & Search, loss tables, run health, merge check & \ref{sec:res-diag} \\
+\ref{app:stats} & Statistics & Bootstrap, false alarms, power, control, sensitivity & \ref{sec:de}(d),(h), \ref{sec:eval}(d), \ref{sec:res-main} \\
+\ref{app:results} & Additional results & All scores, seeds, subgroups, cases & \ref{sec:res-persist}--\ref{sec:res-explain} \\
+\ref{app:repro} & Reproducibility & Versions, pipeline, data access, use of test data & \ref{sec:overview}, \ref{sec:data}, \ref{sec:eval}(d) \\
+\ref{app:changes} & Since the mid-term & Then and now, six datasets, changed plans & \ref{sec:related}, \ref{sec:res-scores} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Documentation map}
+\label{app:docmap}
+\supports{every superscript tag in the text}
+
+Each tag in the text, such as \doc{T6}, names one row below. Paths are relative to the root of the repository, on branch \code{dev} at commit \code{ebacd32}. A path that ends in \code{/} is a folder. Findings files (\code{*.md}) state the results, and the notebook or module of the same name computes them.
+
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{longtable}{@{}lL{7.85cm}L{4.95cm}@{}}
+\toprule
+ID & Path & What it holds \\
+\midrule
+\endfirsthead
+\toprule
+ID & Path & What it holds \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\textit{Project and context}} \\*
+\dm{P1} & \nolinkurl{README.md} & How the parts of the repository connect, and data access \\
+\dm{P2} & \nolinkurl{docs/data-engineering.md} & Research question, scope of claims, persistence is not correctness \\
+\dm{P3} & \nolinkurl{docs/nep-evaluation.md} & The task, and notes on related work and datasets \\
+\dm{P4} & \nolinkurl{evaluation/README.md} & The pipeline: inference, scoring and analysis kept apart \\
+\dm{P5} & Mid-term report (course submission, not in the repository) & The mid-term benchmark and the six datasets compared \\
+\multicolumn{3}{@{}l}{\textit{Exploratory data analysis}} \\*
+\dm{E1} & \nolinkurl{eda/findings/consolidated_findings_and_decisions.md} & All EDA findings and the decisions they led to, retention, blind spots \\
+\dm{E2} & \nolinkurl{eda/findings/decode_prior_knowledge.md} & Published facts and results about DECODE \\
+\dm{E3} & \nolinkurl{eda/findings/raw_data_register.md} & The 104 assumptions and their status \\
+\dm{E4} & \nolinkurl{eda/findings/05_cross_group_outcomes.md} & Outcome fields of shared rows, and their recovery \\
+\dm{E5} & \nolinkurl{eda/findings/03_groups_and_streams.md} & Groups, streams, gaps between snapshots, shared code \\
+\dm{E6} & \nolinkurl{eda/findings/09_returns.md} & Returns to earlier code \\
+\dm{E7} & \nolinkurl{eda/findings/12_cleaning_funnel.md} & The funnel from rows to clean streams \\
+\multicolumn{3}{@{}l}{\textit{Data engineering}} \\*
+\dm{D1} & \nolinkurl{data_engineering/protocol.md} & Rules fixed in advance (DR-01 to DR-11) \\
+\dm{D2} & \nolinkurl{data_engineering/runs/de-v2.0-labels-run_0007/README.md} & The saved run behind the data export \\
+\dm{D3} & \nolinkurl{data_engineering/findings/04_states_and_clock.md} & Merged repeats, step sizes, the coarser clock \\
+\dm{D4} & \nolinkurl{data_engineering/findings/03_splits.md} & The split by developer cluster \\
+\dm{D5} & \nolinkurl{data_engineering/findings/02_locations.md} & Where steps land \\
+\dm{D6} & \nolinkurl{data_engineering/findings/05_syntax_and_mid_edit.md} & Syntax errors, mid-edit steps, step labels \\
+\dm{D7} & \nolinkurl{data_engineering/findings/06_continuity.md} & The continuity rule and its hand check \\
+\dm{D8} & \nolinkurl{data_engineering/findings/10_evaluation_manifest.md} & Final anchors, follow-up by distance, four window measures \\
+\dm{D9} & \nolinkurl{data_engineering/findings/11_adequacy.md} & Effective sample size and margins by subgroup \\
+\dm{D10} & \nolinkurl{data_engineering/findings/12_export.md} & The export and its check against the evaluation code \\
+\dm{D11} & \nolinkurl{src/nep_data/} & Code of every cleaning and construction step \\
+\multicolumn{3}{@{}l}{\textit{Segment labels}} \\*
+\dm{L1} & \nolinkurl{llm-trajectory-analysis/findings/run_0007.md} & Labeling prompt, agreement between runs, open rule questions \\
+\dm{L2} & \nolinkurl{llm-trajectory-analysis/findings/v3_light_r1.md} & The human labeling round \\
+\dm{L3} & \nolinkurl{data_engineering/findings/07_cut_labels_and_features.md} & Where labels land, and the features of a cut \\
+\dm{L4} & \nolinkurl{data_engineering/findings/08_cut_detector.md} & The cut detector and its adequacy gate \\
+\dm{L5} & \nolinkurl{data_engineering/findings/09_segments_and_typology.md} & Segment types \\
+\multicolumn{3}{@{}l}{\textit{Metrics}} \\*
+\dm{M1} & \nolinkurl{docs/metric-definitions.md} & Definitions of retention and of every metric \\
+\dm{M2} & \nolinkurl{src/nep_eval/retention.py} & The retention rule $\rho(b,h)$ \\
+\dm{M3} & \nolinkurl{src/nep_eval/metrics/} & Code of every metric, such as \code{edit\_f1.py} and \code{stability.py} \\
+\dm{M4} & \nolinkurl{metric-assessment/README.md} & Design of the assessment and its ten properties \\
+\dm{M5} & \nolinkurl{metric-assessment/findings/00_simulator_check.md} & The simulator compared with DECODE \\
+\dm{M6} & \nolinkurl{metric-assessment/findings/11_scorecard.md} & The scorecard of the 20 candidates \\
+\dm{M7} & \nolinkurl{metric-assessment/findings/10_P10_persistence_rankings.md} & When persistence changes a ranking \\
+\dm{M8} & \nolinkurl{metric-assessment/findings/08_P8_retention_alignment.md} & Accuracy of the retention rule \\
+\dm{M9} & \nolinkurl{metric-assessment/findings/05_P5_degenerate.md} & Trivial strategies and missing outputs \\
+\dm{M10} & \nolinkurl{metric-assessment/findings/06_P6_horizon.md} & Short histories, and metrics that reward caution \\
+\dm{M11} & \nolinkurl{metric-assessment/findings/12_report_metrics_on_decode.md} & Persistence of real edits, false alarms, detectable effects \\
+\dm{M12} & \nolinkurl{metric-assessment/decisions/2026-12-20-report-metric-set.md} & The metric set, fixed before scoring \\
+\dm{M13} & \nolinkurl{tests/unit/test_metrics_stability.py} & Constructed cases for stable F1, including $k=4$ \\
+\dm{M14} & \nolinkurl{metric-assessment/decisions/model-comparison-follow-up.md} & A planned comparison of three models \\
+\multicolumn{3}{@{}l}{\textit{Training}} \\*
+\dm{T1} & \nolinkurl{training/decisions/2026-12-19-twenty-hour-design.md} & The training design, the claim rule and the control \\
+\dm{T2} & \nolinkurl{docs/superpowers/specs/2026-12-18-sft-training-target-design.md} & Specification of the labels, the loss and the search \\
+\dm{T3} & \nolinkurl{training/README.md} & The training pipeline, notebooks 00 to 05, and resuming \\
+\dm{T4} & \nolinkurl{training/configs/} & Training, inference and scoring settings per family \\
+\dm{T5} & \nolinkurl{training/findings/findings-deepseek-run.md} & The DeepSeek run: search, losses, scoring, merge check, result \\
+\dm{T6} & \nolinkurl{training/findings/findings-qwen-run.md} & The Qwen run, with the same sections \\
+\dm{T7} & \nolinkurl{training/notebooks/05_diagnostics.ipynb} & Loss curves, run health and $I$ by language (figures in \nolinkurl{training/figures/}) \\
+\dm{T8} & \nolinkurl{training/notebooks/04_compare_arms.ipynb} & The main test and the secondary metrics \\
+\dm{T9} & \nolinkurl{training/decisions/deepseek/} & Smoke test, search and budget decisions of DeepSeek \\
+\dm{T10} & \nolinkurl{training/decisions/qwen/} & The same decisions for Qwen \\
+\dm{T11} & \nolinkurl{training/findings/findings-rehearsal-and-scoring-speed.md} & The rehearsal and the speed of scoring \\
+\dm{T12} & \nolinkurl{src/nep_train/} & Code of labels, model, loss, training and the scoring subset \\
+\dm{T13} & \nolinkurl{src/nep_eval/prompts.py} & The prompt \code{basic\_diffs\_v1} \\
+\dm{T14} & \nolinkurl{training/findings/findings-gpu-test-run.md} & The GPU test run \\
+\multicolumn{3}{@{}l}{\textit{Statistics}} \\*
+\dm{S1} & \nolinkurl{evaluation/methods/paired_tests.md} & The paired developer-cluster bootstrap \\
+\dm{S2} & \nolinkurl{src/nep_train/interaction.py} & $I$, the control for editing less, and the claim rule \\
+\dm{S3} & \nolinkurl{evaluation/methods/power_and_mde.md} & The smallest detectable effect \\
+\dm{S4} & \nolinkurl{tests/unit/test_interaction.py} & Tests of $I$ and of the control \\
+\multicolumn{3}{@{}l}{\textit{Descriptive checks on the saved scores}} \\*
+\dm{X1} & \nolinkurl{training/findings/extra_analyses/README.md} & What each check file holds, and the commands \\
+\dm{X2} & \nolinkurl{training/scripts/extra_analyses.py} & Rollback, block ratios, the perfect row, checks of $I$ \\
+\dm{X3} & \nolinkurl{training/adhoc_analysis/extra_analyses.py} & Persistence by size, weights, subgroups, intervals \\
+\dm{X4} & \nolinkurl{training/findings/extra_analyses/deepseek/} & Outputs of both scripts for DeepSeek \\
+\dm{X5} & \nolinkurl{training/findings/extra_analyses/qwen/} & Outputs of both scripts for Qwen \\
+\end{longtable}
+}
+
+% =====================================================================
+\section{Notation and glossary}
+\label{app:notation}
+\supports{Sections \ref{sec:problem}, \ref{sec:de}(a) and \ref{sec:eval}(a)}
+
+\subsection{Symbols}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}Y@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$x$ & The anchor: the file that the model sees last \\
+$y_1$, $y_h$ & The next distinct state, and the state $h$ steps after the anchor \\
+$\hat y$ & The file that the model predicts \\
+$y_0$ & The file right after an accepted completion. The metric code also writes $y_0$ for the anchor, but this report does not \\
+$P$, $R$, $R^{(k)}$ & Predicted edit blocks, observed edit blocks ($x\to y_1$), and the observed blocks that are in place at every state up to $y_k$ \\
+$q(p,r)$, $M(P,R)$ & Match credit of two blocks, and the largest total credit over one-to-one pairs \\
+$\rho(b,h)$ & Share of the line effects of block $b$ that are still present at $y_h$ \\
+$h$, $k$ & Steps after the anchor, and the number of states over which an edit must last. The count $k$ includes $y_1$ \\
+$F$, $S$ & Edit F1 at $h=1$, and stable F1 at $k=4$ \\
+$I$ & The tested quantity, Equation~\ref{eq:interaction} \\
+A, B & The arm trained on the next state, and the arm trained on lasting edits \\
+$E$ & Training examples per run, equal for all six runs of a family \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Terms}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{2.6cm}Y@{}}
+\toprule
+Term & Meaning \\
+\midrule
+Row & One line of the dataset \\
+Group & All rows of one accepted completion \\
+Snapshot & One recorded version of a file \\
+Piece & Groups connected by shared snapshots, in time order \\
+Stream & A piece, or pieces joined because one continues the other. The history of one file \\
+State & One distinct text in a stream, including the inserted $y_0$ \\
+Step & The change between two consecutive states \\
+Anchor & A state from which a prediction is made: every state except the last of its stream \\
+Edit block & One contiguous insertion, deletion or replacement of lines \\
+Reversal & A step whose target equals an earlier, non-adjacent state, or that belongs to an excursion to another text and back \\
+Censored & Follow-up ended before the outcome was known. Not a failure \\
+Uncertain & Follow-up exists, but may have moved to another file \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The research question in two wordings}
+\label{app:question}
+
+% [CTX-01] [MET-21]
+The project asks: \emph{How often do correctly anticipated edits persist across later observations, and does measuring persistence change how models compare?} The metric decision asks the second half as a training question: \emph{Does training on lasting edits change a model's trajectory metric more than its end-state metric, compared with training on the next state?}
+
+Both readings of the second half have the same test. Rearranging Equation~\ref{eq:interaction} gives $I=(\SB-\FB)-(\SA-\FA)$. The first form compares how far arm B leads arm A on each metric, which is the question about model comparison. The second compares how far each arm stands on $S$ relative to $F$, which is the question about training.
+
+% =====================================================================
+\section{Raw data and assumptions}
+\label{app:data}
+\supports{Sections \ref{sec:data} and \ref{sec:eda}}
+
+\subsection{Published facts about DECODE}
+
+% [DATA-02] [DATA-03] [DATA-04] [DATA-07]; decode_prior_knowledge.md, sections 1-3
+The figures below come from \citet{liang2026decode}. The completions came from 20 models. Of the 5,831 trajectories, 22.0\% concern data analysis and visualization, 20.2\% web development and 15.5\% machine learning. The median completion has 97 characters, and the median distance from the first to the last state is 329 character edits. The authors redacted personal data, located edits with a line diff, and removed files whose header changed too much (similarity below 0.50 for Python and 0.40 for JavaScript and TypeScript). In their check of 125 first and last pairs, their procedure detected 94.7\% of edits.
+
+\subsection{The 104 assumptions}
+\label{app:assumptions}
+
+% [EDA-17]; counts per theme from eda/findings/raw_data_register.md
+The first labeling run raised seven leads: what the outcome fields contain, file switches inside groups, inconsistent redaction, full files that are windows, what the mark \code{is\_outcome} means, what the edit snippets are, and what returns to earlier code are. We turned them into 104 assumptions. Each one states what we would need to be true, and code tests it on all data. Table~\ref{tab:assumptions} groups them by theme. Many failures are informative rather than harmful: an assumption such as ``the first snapshot equals $y_0$'' fails, and the failure tells us how to build the history.
+
+\begin{table}[h]
+\caption{The 104 assumptions by theme. H: holds. E: holds with exceptions (under 1\% of cases). F: fails (1\% or more).}
+\label{tab:assumptions}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{2.75cm}rrrY@{}}
+\toprule
+Theme & H & E & F & Failure with the largest consequence, and what we do \\
+\midrule
+Keys, identifiers, text & 8 & 4 & 1 & Developer identifiers come in four formats (43 of 1,141 differ). We treat them as opaque keys \\
+Groups, streams, gaps & 3 & 1 & 9 & A step inside a group skips stream states in 9,668 of 47,772 cases. We use stream steps \\
+Language & 1 & 2 & 0 & None. 28 streams without a family form their own stratum \\
+Outcome fields and $y_0$ & 1 & 6 & 17 & A shared row carries its own group's $y_0$ in only 38.3\% of 16,772 cases. We resolve $y_0$ per group \\
+Marked request states & 2 & 0 & 7 & 457 of 2,727 marked snapshots are no group's request. Steps out of them may hold an AI insertion \\
+Edit snippets & 0 & 0 & 8 & A shared row's snippet belongs to its own group in only 19.5\% of 2,655 cases. We do not use snippets \\
+Capture defects & 0 & 3 & 6 & 974 of 31,339 inner snapshots lose their end and get it back. We drop them \\
+File identity & 0 & 1 & 6 & Steps created by merging groups are dissimilar more often. We flag them \\
+Returns & 0 & 0 & 6 & 575 of 2,630 clear returns undo a capture defect. We do not read returns as rejected ideas \\
+Redaction and copies & 1 & 1 & 3 & 765 of 32,840 changed transitions hold a tag flip. We label them \\
+Adequacy of the result & 2 & 1 & 1 & Large files keep 11.2 points less. We report by file size \\
+Published figures & 1 & 0 & 2 & One of four published medians cannot be reproduced. We compute our own \\
+\midrule
+Total & 19 & 19 & 66 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{How the outcome fields were recovered}
+\label{app:recovery}
+
+% [EDA-02] [EDA-03]; findings/05_cross_group_outcomes.md; A05.1, A05.5, A05.13, A05.14
+When several groups share a snapshot, the dataset holds one copy of that snapshot per group. We expected each copy to carry the outcome of its own group. Instead, the copies carry the outcomes of all the holders in random order, independently for each field. Only the assignment is wrong: in 4,110 of 4,117 testable snapshots, the copies are exactly a permutation of the holders' own values. This makes recovery possible in four steps. (1) Read a group's own value from rows that no other group shares, which settles 4,661 groups. (2) On a shared snapshot where every holder but one is known, assign the remaining copy to the remaining holder. (3) Repeat step 2 until nothing changes, which took seven rounds. (4) Read every shared snapshot again with all values filled in, and discard a recovered value that a snapshot contradicts.\doc{E4}
+
+Steps 2 to 4 recover 892 groups. Where the true value is known, the rule returns it in 9,139 of 9,155 tests (99.8\%). An independent check agrees: recovered values equal the requested file plus the completion in 97.0\% of cases, compared with 96.0\% for the groups' own values. In 24 groups, the unshared rows hold variants that differ in one line, and we take the more frequent one. For 254 groups, $y_0$ stays unresolved.
+
+\subsection{Gaps between snapshots, shared code and returns}
+\label{app:gaps}
+
+% [EDA-11]; 03_groups_and_streams.md section 3
+\paragraph{Gaps.} The time between snapshots has two modes, at 30 seconds and at 20.6 hours, with a valley between them. The valley lies at 8.11, 7.15 or 6.10 hours for half, normal and double smoothing, and 6.4\% to 6.7\% of gaps lie above it. Its position thus depends little on the smoothing.
+
+% [EDA-12]; 03_groups_and_streams.md
+\paragraph{Shared code.} Some pairs of developers share distinctive lines of code. At one shared line, 551 developers fall into a single cluster, mostly by chance. At five lines, 84 developers form 30 clusters with 22.5\% of rows. At 20 lines, 45 developers form 18 clusters. We use five lines, because a lower level would join unrelated developers and a higher level would miss likely links. The pairs themselves separate between 10 and 17 lines, so the 40 pairs that share 5 to 9 lines are the less certain ones.
+
+% [EDA-15]; 09_returns.md section 3
+\paragraph{Returns.} In 2,630 states, a file moves clearly closer to an earlier text. Of these, 21.9\% undo a capture defect, 31.2\% come back from an unlike text, 17.1\% span a pause of at least 7.15 hours, 3.5\% are quick corrections and 26.3\% remain unexplained. Only 5 of them restore the earlier text exactly.
+
+% =====================================================================
+\section{Cleaning rules and funnel}
+\label{app:cleaning}
+\supports{Sections \ref{sec:eda}, \ref{sec:de}(b) and \ref{sec:limitations}}
+
+\subsection{Rules D1 to D10}
+
+Table~\ref{tab:rules} lists the rules in the order in which they apply.
+
+\begin{table}[h]
+\caption{The cleaning rules and how many records each one affects.}
+\label{tab:rules}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}lL{2.3cm}YL{3.6cm}@{}}
+\toprule
+ & Object & Rule & Affected \\
+\midrule
+% consolidated_findings section 7
+D1 & Rows & Keep one row per group and snapshot & 11 repeated rows of one group \\
+D2 & Text & Keep one text per snapshot. Where copies differ, prefer the copy that a neighboring state agrees with & 83 snapshots, each differing in one redacted line \\
+D3 & Fields & Replace per-row outcome fields by values resolved per group, and drop the snippet columns & All rows \\
+D4 & Streams & Join groups that share snapshots, then join pieces that follow each other in time & 285 links joined, 253 kept apart \\
+D5 & Capture defects & Drop snapshots that start mid-line, or lose their start or end and get it back & 291, 9 and 974 snapshots (13 under two) \\
+D6 & $y_0$ & Own value, else elimination, else the more frequent variant, else unresolved & 4,661 / 892 / 24 / 254 groups \\
+D7 & Place of $y_0$ & Insert $y_0$ at the time of acceptance, unless it is stale or differs in capture from a neighbor & 5,355 inserted \\
+D8 & Step labels & AI insertion seen, unseen or possible, or developer step & 38,570 steps \\
+D9 & Redaction & Label steps in which a tag and its value swap & 4 steps with only a swap, 731 with a real change as well \\
+D10 & Language & Majority over five snapshots of the stream & 3,265 streams \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{What cleaning keeps, by language and file size}
+\label{app:retention}
+
+% [EDA-09] [EDA-16]; consolidated_findings section 9
+Retention is the share of raw changed steps that remain as developer steps. The lower bound also excludes every step that carries any flag, which describes the reach of our tests and not a known defect rate.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Stratum & Raw changed steps & Kept & Added after $y_0$ & Retention & Lower bound \\
+\midrule
+All & 33,108 & 31,254 & 3,155 & 94.4\% & 54.7\% \\
+Python & 24,680 & 23,245 & 2,281 & 94.2\% & 55.7\% \\
+JavaScript and TypeScript & 8,394 & 7,977 & 850 & 95.0\% & 51.8\% \\
+Below 10,000 characters & 26,863 & 25,926 & 2,720 & 96.5\% & 57.2\% \\
+10,000 characters or more & 6,245 & 5,328 & 435 & 85.3\% & 43.7\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The first edit after an acceptance, and pieces that overlap}
+
+% [EDA-04] [EDA-05] [EDA-22] [EDA-06] [EDA-07]
+A trajectory that starts at the first recorded snapshot misses what the developer did first with the completion, because $y_0$ is almost never that snapshot. Inserting $y_0$ adds 5,125 changed developer steps that start from a state the tool wrote. We do not insert it for 107 groups where the developer kept typing between request and acceptance, for 115 where $y_0$ and a neighbor differ in capture, and for 254 where it is unresolved. An inserted $y_0$ fits its place: at the same time gap, it is no less similar to the next snapshot than any other state, apart from 14 cases in 5,469.\doc{E1}
+
+Pieces that follow each other in time join cleanly: their junction steps are unlike in 2.8\% of cases, exactly as often as inside a piece. If the pieces overlap in time, a joint order makes 15.2\% of steps jump between unlike texts, compared with 3.1\% inside a piece. They may be two copies of one file or two recordings, and the data cannot tell which, so they stay apart.\doc{E5}
+
+\subsection{Blind spots}
+\label{app:blindspots}
+
+% [EDA-19]; consolidated_findings section 5
+\begin{itemize}
+\item \textbf{Cuts that are never restored} look like deletions. Of 1,710 cuts of five or more lines at the end of a file, 979 are not restored within seven states.
+\item \textbf{Cuts at a line end} look like a deletion that was undone. We keep 560 such snapshots as edits.
+\item \textbf{The ends of pieces} cannot be tested, because the tests need a neighbor on each side. This concerns 6,346 kept snapshots.
+\item \textbf{Files that end mid-line} against both neighbors number 598. We keep and flag them.
+\end{itemize}
+
+\paragraph{Redaction.} About a fifth of snapshots hold a redaction tag such as \code{<SECRET>}. Tags sometimes return to their literal value in a later snapshot, which shows that the source redaction missed some values. We did not scan for remaining personal data, which is one reason why we print no dataset code.\doc{E1}
+
+% =====================================================================
+\section{Normalization}
+\label{app:normalization}
+\supports{Section \ref{sec:de}(c)}
+
+\subsection{Merging repeated captures}
+
+% [DE-09]; 04_states_and_clock.md section 3
+Only consecutive identical texts are merged, so a file that changes and returns (A, B, A) keeps both changes. All 125 exact returns survive, and each remaining step is exactly one changed step of the clean streams. The removal is spread almost evenly, although the test set loses slightly more, because one test developer holds 49\% of its repeats.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrr@{\hskip 22pt}lrrr@{}}
+\toprule
+Group & Before & After & Kept & Group & Before & After & Kept \\
+\midrule
+Python & 28,650 & 27,756 & 96.9\% & Training & 29,938 & 29,005 & 96.9\% \\
+JavaScript, TypeScript & 9,864 & 9,465 & 96.0\% & Validation & 4,199 & 4,076 & 97.1\% \\
+Below 10,000 characters & 32,273 & 31,071 & 96.3\% & Test & 4,433 & 4,196 & 94.7\% \\
+10,000 characters or more & 6,297 & 6,206 & 98.6\% & Reversals & 2,857 & 2,661 & 93.1\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Steps that only change presentation}
+
+% 04_states_and_clock.md section 3-4
+We keep steps that change only whitespace. In Python, indentation decides which block a statement belongs to, and 244 steps that look like pure whitespace changes alter the syntax tree. By a token rule that respects this, 1,054 steps (2.8\%) change presentation only and 717 (1.9\%) change comments only. Both are labeled, and neither is removed.
+
+\subsection{A coarser clock}
+\label{app:clock}
+
+% [DE-12] [DE-13]; protocol DR-04b
+\paragraph{Definition.} The first distinct state of a stream is a work state. A later state becomes a work state once it differs from the last one by at least $L$ changed lines. $L=1$ keeps every distinct state. Because we count net change, rewriting the same lines does not add up, and churn stays inside one step.
+
+\paragraph{Measure.} The \emph{rework} of a step is the share of its lines that the next step deletes or replaces. We average it per developer and then over developers, which gives $r(L)$.
+
+\paragraph{Decision rule.} If the recorder cuts inside edits, part of the rework should fall roughly like $c/L$. We adopt the smallest $L$ at which doubling the step size lowers rework by at most 0.025, unless fewer than half of the anchors remain.
+
+\begin{table}[h]
+\caption{The coarser clock on training data. The gain is $r(L)-r(2L)$, paired by developer. Intervals are at the 95\% level.}
+\label{tab:clock}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrllrr@{}}
+\toprule
+$L$ & Anchors & Median & Rework $r(L)$ & Gain from doubling $L$ & Blocks & Steps with every \\
+ & kept & lines & & & touched & block touched \\
+\midrule
+1 & 100\% & 5 & 0.553 [0.539, 0.568] & $-$0.001 [$-$0.004, 0.003] & 0.50 & 0.45 \\
+2 & 97\% & 5 & 0.556 [0.542, 0.573] & 0.044 [0.034, 0.054] & 0.50 & 0.45 \\
+4 & 70\% & 8 & 0.495 [0.480, 0.511] & 0.002 [$-$0.008, 0.012] & 0.50 & 0.35 \\
+8 & 45\% & 17 & 0.479 [0.462, 0.499] & $-$0.025 [$-$0.035, $-$0.015] & 0.51 & 0.28 \\
+16 & 29\% & 36 & 0.498 [0.477, 0.519] & $-$0.048 [$-$0.062, $-$0.035] & 0.54 & 0.25 \\
+32 & 19\% & 75 & 0.543 [0.518, 0.567] & $-$0.043 [$-$0.059, $-$0.026] & 0.58 & 0.22 \\
+64 & 12\% & 135 & 0.597 [0.571, 0.624] & $-$0.048 [$-$0.066, $-$0.030] & 0.63 & 0.23 \\
+128 & 7\% & 224 & 0.662 [0.631, 0.692] & & 0.69 & 0.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading.} The rule adopts $L=1$ (Table~\ref{tab:clock}). Rework falls from $L=2$ to $L=8$ and then rises, so the assumed $c/L$ shape does not hold. Even at the step size with the least rework, the next step changes 48\% of the lines. We conclude, with medium confidence, that most rework is not a product of where the recorder cut.
+
+\paragraph{Two weak points.} We set the test after seeing step sizes and a first check of the training labels. In addition, its first comparison is nearly empty, because only 2.6\% of steps change a single line. A grid that started at $L=2$ would have adopted $L=4$. We did not take that option, because it rests on the $c/L$ shape that the data rejects, and because it costs 30\% of anchors and 87\% of exact returns.
+
+\subsection{Options that we rejected}
+
+% protocol DR-04b, alternatives
+A grid on total line work counts churn as progress, so a step could end where it began and no-edit targets would return. Merging bursts of typing by time and place needs two further thresholds, and chooses the end of a burst with hindsight.
+
+\subsection{Four ways to measure a window}
+\label{app:windows}
+
+% [DE-21]; 10_evaluation_manifest.md section 3
+A horizon of $h$ steps spans very different amounts of time and work. We count distinct states, and record the other three measures for every anchor. The table gives medians over observed windows, with the 90th percentile in brackets.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}rllllr@{}}
+\toprule
+$h$ & Captures & Elapsed time & Line work along the path & Net change & Path / net \\
+\midrule
+1 & 1 (1) & 46 s (32 min) & 5 (40) & 5 (40) & 1.0 \\
+2 & 2 (2) & 2.3 min (3.0 h) & 11 (78) & 8 (62) & 1.3 \\
+4 & 4 (4) & 7.0 min (21 h) & 25 (141) & 15 (88) & 1.7 \\
+8 & 8 (9) & 21 min (48 h) & 55 (255) & 26 (122) & 2.1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Splits, locations, syntax and continuity}
+\label{app:steps}
+\supports{Sections \ref{sec:de}(d) to (f)}
+
+\subsection{Splits}
+\label{app:splits}
+
+% [DE-07] [DE-08]; protocol DR-03, 03_splits.md section 3
+The unit is a developer cluster: one of the 30 clusters with shared code, or a single developer. We group the units by the number of their states, shuffle each group once with a fixed seed, and fill test, then validation, then training. Developers whose data was used for labeling never enter the test set. We drew the split once and did not redraw it to improve balance.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Split & Developers & Streams & States & Changed steps & Top developer & Top ten & Median states \\
+\midrule
+Training & 913 & 2,605 & 32,542 & 29,005 & 6.1\% & 20.2\% & 10 \\
+Validation & 114 & 344 & 4,543 & 4,076 & 25.8\% & 60.2\% & 10 \\
+Test & 114 & 316 & 4,749 & 4,196 & 14.5\% & 57.4\% & 10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The splits differ in composition, because a few developers hold many states. Python files of 10,000 characters or more make up 25.2\% of validation states but 11.3\% of test states. Files of that size in JavaScript or TypeScript make up 4.4\% of training states and 1.0\% of test states.
+
+\subsection{Location and syntax}
+\label{app:location}
+
+% [DE-05] [DE-06]; 02_locations.md section 3-4
+\paragraph{Location.} A parser assigns each changed line to a function, class, method or block of module-level code. A step switches location when it shares no unit with the step before. Among decided steps, 3.3\% switch at the level of methods and 2.4\% at the level of functions and classes. Switches are rare for two reasons: 29.6\% of mapped steps touch several units, and many scripts are one large module-level block. For 10.6\% of steps, the changed lines lie in code that does not parse at the top level.
+
+% [DE-14] [DE-15]; 05_syntax_and_mid_edit.md section 3
+\paragraph{Syntax.} We compared two parsers on 30,114 Python states. The error-tolerant parser rejects 33.2\% of them, and Python's own parser rejects 42\%, including all but one of the former. The broken part is usually small, with a median of 0.9\% of the file. A step counts as \emph{mid-edit} when its target has an error within two lines of a change. Of the 9,685 mid-edit steps, 46\% start from a file that parses and 54\% from one that was already broken. The rate rises from 17.5\% for one-line targets to 40.1\% for targets of more than 100 lines, so a filter on syntax would remove large edits first.
+
+\subsection{Continuity}
+\label{app:continuity}
+
+% [DE-16] [DE-17] [DE-18]; 06_continuity.md section 3
+\paragraph{Rule.} A step \emph{ends} follow-up if a label says that the file changed, which occurs twice. It makes follow-up \emph{uncertain} if similarity is below 0.5 (1,386 steps), if two captures share one timestamp (268) or both (4). Otherwise it continues (35,617).
+
+\paragraph{Threshold.} At similarity limits of 0.4, 0.5 and 0.6, 1,054, 1,658 and 2,231 steps are uncertain. The count grows steadily, without a plateau, so 0.5 is a choice and not a break in the data.
+
+\paragraph{Hand check.} We read 30 uncertain steps by hand, once. In 20, the file was the same but heavily rewritten, often by one large deletion. In 4, the content came from a different file. In 6, we could not tell. Treating uncertain follow-up as observed is thus right about two times in three. We still keep the stricter rule as primary, because a false loss is worse than an unknown outcome.
+
+\paragraph{Follow-up by distance and edit size.} The primary policy leaves uncertain cases unresolved. The alternative policy counts them as observed, and the two together give the range for persistence.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}rrrrr@{\hskip 20pt}lrr@{}}
+\toprule
+$h$ & Observed & Uncertain & Censored & Alternative & Target size & Uncertain steps & Observed, $h=4$ \\
+\midrule
+1 & 95.6\% & 4.5\% & 0\% & 99.99\% & 2--5 lines & 1.1\% & 76.8\% \\
+2 & 85.1\% & 6.9\% & 8.0\% & 91.4\% & 6--20 lines & 0.8\% & \\
+4 & 70.5\% & 10.6\% & 18.9\% & 79.0\% & 21--100 lines & 5.3\% & \\
+8 & 52.6\% & 15.5\% & 31.9\% & 63.4\% & over 100 lines & 41.1\% & 27.8\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Segment labels, human round, detector and types}
+\label{app:labels}
+\supports{Sections \ref{sec:de}(g), \ref{sec:limitations} and \ref{sec:future}}
+
+\subsection{Question, prompt and agreement}
+
+% [LAB-01] [LAB-02] [GAP-09] [LAB-03]
+The labeling model (Claude Opus 5.5 at high effort) sees the first file of a window in full and then one diff per step, for up to 16 steps with up to 2 earlier steps as context. It answers one question per step, \emph{does the step start a different local objective?}, with yes, no or unclear. A \emph{cut} is a yes, or a move to a different file. We narrowed the question over three prompt versions: two runs agreed less on a type of boundary (kappa 0.777) than on change or no change (0.844). The final run labeled 302 steps in 32 windows for \$3.63.\doc{L1}
+
+% [LAB-03] [LAB-04] [LAB-05] [LAB-06] [LAB-07]
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}L{3.5cm}Y@{}}
+\toprule
+Comparison & Result & Reading \\
+\midrule
+Two runs, 302 steps & kappa 0.891 [0.823, 0.951] & The labels are repeatable \\
+Blind second reading, 76 steps & kappa 0.683 [0.416, 0.917] & Repeatable is not the same as right \\
+Steps after a pause of 7.15 h or more & 44\% cut, 12\% elsewhere & Agrees with a fact that the prompt never showed \\
+Between people, 43 steps & alpha 0.365 [0.086, 0.499] & Below the limit of 0.5, so the batch is rejected \\
+Model and people, 34 settled steps & 88.2\% agree & Always answering ``no'' would reach 82.4\% \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The human round}
+
+% v3_light_r1.md sections 2-4
+Four of five invited people labeled 60 steps in 8 windows, two to four people per step, with the same windows and rules as the model and without its labels. Their agreement, measured with Krippendorff's alpha \citep{hayes2007alpha}, stayed below the limit set in advance, and would be 0.453 without the labeler who deviated most. Among the other three, no pair put ``yes'' against ``no'': all nine differences were about whether to abstain. The round therefore says little about the model's labels, for or against, and data engineering uses no label from it.\doc{L2}
+
+\subsection{Five open rule questions}
+\label{app:openquestions}
+
+% [GAP-10]; run_0007.md section 3.8
+Disagreement between the runs and the second reading turned on questions that the written rules leave open:\doc{L1} (1) Is the setup of a trial run, such as a row limit, its own objective? (2) How should a step be labeled that continues earlier work and adds an unrelated change? (3) Does a bare class or a placeholder text count as unfinished work in the first state? (4) Is a changed default, such as another model name, its own objective? (5) Is a comment's wording enough evidence for a new objective?
+
+\subsection{The detector and segment types}
+\label{app:detector}
+
+% [DE-22] [DE-23] [DE-24] [DE-25] [DE-26]; 07, 08 and 09 findings
+Of the 302 labels, 259 fall on steps that the detector may use: 42 yes (from 12 developers), 193 no and 24 unclear. The time since the previous step is the strongest single signal (AUC 0.82), ahead of edit size (0.78) and dissimilarity (0.76). We moved up a ladder of models only if the gain in average precision excluded zero. A logistic regression on the pause alone beat a fixed pause of 7.15 hours (average precision 0.52 against 0.28, gain $+0.24$ [0.16, 0.37]), and no model with more features beat it. With thresholds matched to the rates of the labels, a cut is a pause of at least 13.8 minutes. On 32 held-out steps with 7 cuts, precision is 0.33, recall 0.71 and F1 0.45. Our adequacy gate asked for 40 held-out cuts from 20 developers, and we have 7 from 5, so the detector is provisional.\doc{L3,L4}
+
+The cuts give 8,760 segments with a median of 2 steps. Clustering them by size, duration and spread adopted five types, but three and six types also pass the same checks, and 92.1\% of training segments sit inside one stratum of a simple rule (first segment or later, one step or several). The types therefore mostly restate pauses and sizes, and we use them for description only.\doc{L5}
+
+% =====================================================================
+\section{Metric definitions}
+\label{app:metrics}
+\supports{Sections \ref{sec:problem} and \ref{sec:eval}(a) to (b)}
+
+\subsection{Edit blocks and match credit}
+
+% metric-definitions.md 2.1, 2.2
+A line diff between two files gives a set of blocks. An \emph{insert} sits at a gap between lines, and a \emph{delete} or \emph{replace} covers a span of lines. Lines are compared exactly, including whitespace. A predicted block $p$ with text $a$ and an observed block $r$ with text $b$ earn
+\begin{equation}
+  q(p,r)=L\cdot C\cdot O,\qquad C=\frac{2\,\LCS(a,b)}{|a|+|b|},
+\end{equation}
+where $L=1$ only for an identical span, $O=1$ only for the same operation, and $\LCS$ is the length of the longest common subsequence of characters. $M(P,R)$ is the largest total credit over one-to-one pairs, found by optimal assignment. Location F1 uses $q=L$ alone, and content F1 uses $q=C$ alone.
+
+\subsection{Retention}
+\label{app:retentionrule}
+
+% metric-definitions.md 3; [CTX-09]
+Retention compares every later state with the anchor $x$, not with the state before it, so that a block keeps its place in the line numbers of $x$. A line of $y_h$ that matches no line of $x$ is new, and the matched lines around it show where in $x$ it belongs. For a block $b$,
+\begin{equation}
+  \rho(b,h)=\frac{a_h(b)+d_h(b)}{a(b)+d(b)},
+\end{equation}
+where $a(b)$ and $d(b)$ count the lines that $b$ adds and removes, $a_h(b)$ the added lines that are still present at their place in $y_h$, and $d_h(b)$ the removed lines that are still absent from $y_h$.
+A block is \emph{in place} at $h$ when $\rho(b,h)=1$, \emph{gone} when $\rho(b,h)=0$ and \emph{partly kept} in between. A partly edited line counts as lost. Identical text elsewhere in the file does not count. Moved code appears as a deletion and an insertion, so a moved block may count as lost.
+
+\subsection{Metrics of the report}
+
+% metric-definitions.md 4: M1, M3, M5, M6, M7, A6, A10
+Equation~\ref{eq:fs} defines $F$ and $S$, with
+\begin{equation}
+  R_i^{(k)}=\{\,r\in R_i:\ \rho_i(r,h)=1\ \text{for every } h=1,\dots,k\,\}.
+\end{equation}
+Precision divides $\sum_i M$ by $\sum_i|P_i|$, and recall by $\sum_i|R_i|$ or $\sum_i|R_i^{(k)}|$. All sums run over the valid examples before dividing. The other metrics are:
+\begin{itemize}
+\item \textbf{Rollback at the third state.} Of the predicted blocks with $\rho(p,1)=1$, the share with $\rho(p,3)<1$. We report $1-\text{rollback}$ as the share of correct predictions that last.
+\item \textbf{Future@W.} Let $R_{i,j}$ be the blocks from $x$ to $y_j$ that stay in place for $k=2$ states. The score of an example is the best edit F1 against $R_{i,j}$ over $j=1,\dots,W$ with $W=3$, averaged over examples.
+\item \textbf{Work reduction.} $1-\sum_i d(\hat y_i,y_{i,1})/\sum_i d(x_i,y_{i,1})$, where $d$ counts removed plus added lines. It is negative when a prediction leaves more work than no edit would.
+\item \textbf{Exact match.} The share of examples with $\hat y=y_1$. An invalid output counts as a miss.
+\item \textbf{Coverage.} The share of scheduled examples with a valid output.
+\end{itemize}
+
+\subsection{A worked example}
+\label{app:example}
+
+Consider a made-up file with five lines. The developer makes three edits in one step, $x\to y_1$: they extend the import in line 1 (\textit{a}), insert a check after line 3 (\textit{b}), and change the return value in line 5 (\textit{c}). Later, edit \textit{a} stays, edit \textit{b} is revised at $y_2$, and edit \textit{c} is undone at $y_2$. Hence $|R|=3$ and $R^{(4)}=\{a\}$.
+
+\begin{center}
+\begin{minipage}[t]{0.30\linewidth}
+\ttfamily\scriptsize\raggedright
+\textrm{\footnotesize\textbf{$x$}}\\
+import csv\\
+~\\
+def load(path):\\
+~~rows = read(path)\\
+~~return rows
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}
+\ttfamily\scriptsize\raggedright
+\textrm{\footnotesize\textbf{$y_1$}}\\
+import csv, sys \textrm{\color{cred}(a)}\\
+~\\
+def load(path):\\
+~~check(path) \textrm{\color{cred}(b)}\\
+~~rows = read(path)\\
+~~return rows[1:] \textrm{\color{cred}(c)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}
+\ttfamily\scriptsize\raggedright
+\textrm{\footnotesize\textbf{$y_2=y_3=y_4$} (shown as one state)}\\
+import csv, sys \textrm{\color{cred}(a kept)}\\
+~\\
+def load(path):\\
+~~validate(path) \textrm{\color{cred}(b revised)}\\
+~~rows = read(path)\\
+~~return rows \textrm{\color{cred}(c undone)}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Prediction & Matched credit & $F$ & $S$ \\
+\midrule
+All three edits, as in $y_1$ & 3 on $R$, 1 on $R^{(4)}$ & $2\cdot3/(3+3)=1.00$ & $2\cdot1/(3+1)=0.50$ \\
+Only edit \textit{a} & 1 on $R$, 1 on $R^{(4)}$ & $2\cdot1/(1+3)=0.50$ & $2\cdot1/(1+1)=1.00$ \\
+\textit{a}, and \textit{c} with \code{rows[2:]} & 1.94 on $R$, 1 on $R^{(4)}$ & $2\cdot1.94/(2+3)=0.78$ & $2\cdot1/(2+1)=0.67$ \\
+No edit & 0 & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The first two rows show why the two metrics can rank the same predictions in opposite orders. We checked these values with the evaluation code.
+
+\subsection{Missing, invalid and censored cases}
+
+% metric-definitions.md 2.3; [CTX-10]
+An example whose follow-up ends before $k$ states is censored for $S$ and leaves the sum. An invalid output leaves $F$ and $S$ but lowers coverage and exact match. A ratio with an empty denominator is unavailable, never 0 or 1. For a comparison of two arms, both are scored on the examples where both outputs are valid.
+
+\subsection{The 20 candidates}
+\label{app:candidates}
+
+\begin{table}[h]
+\caption{The 20 candidate metrics, and why each one is in or out of this report. ``Described'' means reported, but never used to compare the arms.}
+\label{tab:candidates}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{2.9cm}L{4.5cm}lY@{}}
+\toprule
+Metric & What it measures & Use & Reason \\
+\midrule
+% 2026-12-20-report-metric-set.md sections 1 and 3; metric-definitions.md section 4
+Edit F1 & Right text, place and operation & main & The next edit \\
+Stable F1 & The same, for edits that last & main & Lasting edits. Not conditional on editing \\
+Exact match & Whole file right & shown & Strict view \\
+Location F1, content F1 & Right place; right text & shown & Separate two kinds of miss \\
+Future@W & Match with later lasting work & shown & Second view on persistence \\
+Work reduction & Line work saved & shown & Shows harmful edits \\
+Coverage & Valid outputs & shown & Only signal of missing outputs \\
+Rollback & Predicted edits lost by the third state & described & Rewards caution, so left out of the comparison. $1-\text{rollback}$ describes the first half of the question \\
+\midrule
+Durability, survival & How much of a prediction stays & out & Leave out predictions without edits, so they favor a cautious model \\
+Line burden & Proposed lines never seen or lost & out & Same \\
+Lead, lead in lines & How early a lasting edit is predicted & out & Same \\
+False intervention, unnecessary lines & Edits where the developer made none & out & No such targets after normalization \\
+Terminal F1 & Match with the last recorded state & out & Depends on where the recording ends \\
+Exact match within $H$ & Whole file right at any of $H$ states & out & Acts like an immediate metric \\
+Worsening rate & Predictions that add work & out & Ranks models almost like work reduction (0.98) \\
+Line Jaccard & Shared lines of the whole file & out & Dominated by unchanged code. Negative control \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:candidates} covers all 20 candidates, with four pairs sharing a row. Source: \doc{M6,M12}.
+
+% =====================================================================
+\section{Metric assessment}
+\label{app:assessment}
+\supports{Sections \ref{sec:eval}(c), \ref{sec:limitations} and \ref{sec:future}}
+
+\subsection{The simulator}
+
+% [MET-02]; 00_simulator_check.md
+The simulator writes editing histories of small files with known ground truth: for every edit, it knows whether the edit lasts. Scripted policies, such as a perfect next-state predictor or a model that repeats the last edit, then make predictions. The simulator matches DECODE on median length (4 and 4), on the share of removals among first edits (0.212 and 0.214) and on trajectories per developer (5.6 and 5). Its mean length is shorter by design (6.4 and 9.19 pairs). It has no moved code, no re-indentation and no overlapping edits.
+
+\subsection{Ten properties}
+\label{app:scorecard}
+
+% metric-assessment/README.md; 11_scorecard.md; [MET-23]
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}lYL{5.6cm}@{}}
+\toprule
+ & Question & Main outcome \\
+\midrule
+P1 & Does the code give hand-computed values? & All 35 cases match \\
+P2 & Does it separate better from worse policies? & All 22 key comparisons pass \\
+P3 & Does it respond in proportion to skill? & One failure: durability shifts because its population changes \\
+P4 & Does it ignore unrelated code? & Line Jaccard does not. Two metrics on a work clock count unrelated edits \\
+P5 & Can a trivial strategy win? & Harm metrics reward doing nothing. Missing outputs raise F1 by 0.06 to 0.07 \\
+P6 & Does it handle short histories fairly? & Conditional metrics reward caution by 0.16 to 0.25 \\
+P7 & Does it depend on the capture rate? & Yes for metrics that count states, by 2 to 13\% at extreme rates \\
+P8 & Is the retention rule accurate? & Sensitivity at least 0.986, specificity 1.000 \\
+P9 & Are intervals honest with few developers? & 95\% intervals cover 0.935 on average at 114 developers \\
+P10 & Does it rank models differently from edit F1? & Yes, when models differ in how many short-lived edits they predict \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{When persistence changes the ranking}
+
+% [MET-04] [MET-05]; 10_P10_persistence_rankings.md
+We simulated 18 models that cross three settings: how many lasting edits they predict, how many soon-undone edits they predict, and how many later edits they anticipate. With 20\% of edits soon undone, the model that also predicts those edits gains on edit F1 by $+0.100$ [0.091, 0.107] and loses on stable F1 by $-0.079$ [$-0.086$, $-0.072$]. With 6\% soon undone, the two effects shrink to $+0.027$ and $-0.020$. Models that differ only in how many lasting edits they predict are ranked the same way by both metrics. The disagreement thus has one cause, and its size depends on how often edits are undone.
+
+\subsection{Accuracy of the retention rule}
+
+% [MET-08]; 08_P8_retention_alignment.md
+We compared the rule with the simulator's truth in four scenarios. Sensitivity is 0.9986 in the reference scenario and 0.9861 [0.9815, 0.9895] when half of all lines are generic. The lowest value for one operation is 0.971. The rule never called an absent edit present. Its errors are thus conservative, and come from repeated identical lines.
+
+\subsection{Hand check on real code}
+\label{app:handcheck}
+
+% [MET-09] [TRN-28]
+The simulator cannot produce the cases most likely to break the rule: moved code, re-indented code and overlapping edits. These need a check on real data.
+
+\subsection{What does not carry over}
+
+% [GAP-11] [MET-16]
+Effect sizes from the simulator do not carry over to DECODE. Simulated short-lived edits are mostly undone, whereas real ones are mostly revised. We use the assessment for direction and correctness only.
+
+% =====================================================================
+\section{Model training setup}
+\label{app:setup}
+\supports{Sections \ref{sec:training}(c)--(d) and \ref{sec:res-diag}}
+
+This part describes how each model was trained and run, so that the runs can be repeated. The design choices behind the two arms are in \app{app:design}, and what the runs produced is in \app{app:diag}.
+
+\subsection{Models}
+\label{app:settings}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}YY@{}}
+\toprule
+% training/configs/{deepseek,qwen}.yaml; findings-{deepseek,qwen}-run.md section 2
+ & DeepSeek & Qwen \\
+\midrule
+Model and tokenizer & \nolinkurl{deepseek-ai/deepseek-coder-1.3b-base} & \nolinkurl{Qwen/Qwen2.5-Coder-1.5B} \\
+Revision & \code{c919139c3a9b} & \code{df3ce67c0e24} \\
+Precision of the frozen weights & fp16, with loss scaling & bf16 \\
+Trainable adapter parameters & 14,991,360 & 18,464,768 \\
+GPU & NVIDIA T4, 15.6 GB, on GCP & NVIDIA L4, 23.7 GB, on Colab \\
+Scoring batch & 8 & 16 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Both are base models, not instruction-tuned ones, and both fit one small GPU. A family keeps its GPU and precision for training and scoring. Because model, GPU and precision change together, we never compare the two families with each other.\doc{T1,T4}
+
+\subsection{Parameter-efficient fine-tuning}
+
+We train low-rank adapters (LoRA) \citep{hu2022lora} and keep the base weights frozen. Each adapted weight matrix $W$ gains an update $\frac{\alpha}{r}BA$, with $B\in\mathbb{R}^{d\times r}$ and $A\in\mathbb{R}^{r\times k}$. We use rank $r=16$ and $\alpha=32$, as in the DECODE paper, without dropout, on the query, key, value and output projections of attention and on the gate, up and down projections of the feed-forward layers. The adapters hold about 1\% of the weights. They are stored in fp32, and the frozen weights stay in the precision of the family. The seed fixes the adapter's starting weights, and it is set before the adapters are created, so both arms of a seed start from the same weights.\doc{T4,T12}
+
+For scoring, each adapter is merged into the base weights. Before scoring, we checked that merging is harmless: it may change the validation loss of seed 0 by at most 5\% of what training gained over the base model (\app{app:merge}).\doc{T5,T6}
+
+\subsection{Objective}
+
+The loss is the negative log-likelihood of the target tokens, $-\sum_j m_{j+1}\log p(x_{j+1}\mid x_{\le j})$, where the mask $m$ is 1 for the label and 0 for the prompt. Losses are summed over tokens and divided by the number of target tokens in the whole update, so one long label weighs no more per token than a short one.\doc{T12} For validation and for the search, we measure the loss on \emph{changed} tokens only: tokens on lines that the label inserts or replaces, and the first token after each deleted run. Most target tokens copy the file, so the loss over all tokens flattens early while the changed tokens still improve.\doc{T2}
+
+\subsection{Optimization}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}Y@{}}
+\toprule
+% training/configs/{deepseek,qwen}.yaml; training/README.md
+Setting & Value \\
+\midrule
+Optimizer & AdamW \citep{loshchilov2019adamw}, $\beta=(0.9,0.999)$, $\epsilon=10^{-8}$, no weight decay, gradient norm clipped at 1.0 \\
+Update & 16 examples, processed one at a time. This needs no padding and the least memory, and does not change the update \\
+Learning rate & Constant after 10 warm-up updates \\
+Memory & Gradient checkpointing on, no key-value cache during training \\
+Rate search, per arm & $3\times10^{-5}$ and $10^{-4}$ on 1,008 examples (63 updates), then $3\times10^{-4}$ only if $10^{-4}$ wins. The lowest changed-token validation loss wins. Values equal to four decimals count as a tie, and a tie goes to the lower rate \\
+Main runs & Seeds 0, 1 and 2 for each arm. The seed fixes the data order and the adapter's starting weights. Seed 0 continues its winning search trial \\
+Budget $E$ & Hours left after the search, minus a margin of 1.5 hours, divided by the measured time per example and by six runs, and at most two passes \\
+Validation & 250 anchors of each arm's own validation labels, every 1,008 examples \\
+Plateau flag & Recorded, not waited for: the loss improved by less than 1\% over the last three checks \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Prompt and decoding}
+
+The prompt \code{basic\_diffs\_v1} shows up to three earlier edits of the stream as diffs, and then the current file in full. The model writes the complete next file. Prompts may hold at most 4,096 tokens and outputs at most 1,024, counted with each family's own tokenizer, and the same limits apply to training and scoring. Decoding is greedy, with one candidate per anchor. An output that does not parse as one complete file inside its code fence, such as one cut off at the output limit, is invalid. It counts against coverage and leaves the sums of $F$ and $S$.\doc{T13,T4}
+
+\subsection{Compute and runs}
+\label{app:compute}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{5.6cm}YY@{}}
+\toprule
+% findings-{deepseek,qwen}-run.md sections 1-4; 05_diagnostics
+ & DeepSeek & Qwen \\
+\midrule
+Smoke test: seconds per training example & 1.08 & 0.58 \\
+Seconds per update of 16 examples, main runs & 16.5--16.7 & 9.40--9.48 \\
+Training tokens per second & about 1,410 & about 2,270 \\
+Peak reserved memory, main runs & 5.45--5.86 GB & 11.5--14.1 GB \\
+Hours: smoke test and search, then six main runs & 2.1, then 1.6 per run & 1.1, then 1.9 per run \\
+Hours of scoring, seven models & 5.9 & 4.0 \\
+Seconds per scored example, wall clock & 5.27--6.10 & 1.91--2.24 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Each family had 20 GPU hours, split into 13 for training, 6 for scoring and 1 spare. DeepSeek trained on a GCP machine from midnight to 10:55 and scored until 17:01 on the same day. Qwen ran on Colab. Every run writes a checkpoint at least every 20 minutes, and a stopped run resumes from its newest complete checkpoint, so a lost session costs at most 20 minutes. A run also refuses to resume on another commit of the code.\doc{T3,T5,T6}
+
+% =====================================================================
+\section{Training design details}
+\label{app:design}
+\supports{Sections \ref{sec:training}(a)--(b)}
+
+\subsection{How label B is built}
+\label{app:label-b}
+
+% spec 5.1; [TRN-10]
+We compute the edit blocks from $x$ to $y_1$, keep those with $\rho(b,2)=1$, and apply only these to $x$. Two identities guard the procedure: applying all blocks must give $y_1$, and applying none must give $x$. For each example, we record the number of blocks before and after filtering, and whether the label equals $x$ or $y_1$.\doc{T2,T12}
+
+\subsection{Four options for arm B's label}
+\label{app:label-options}
+
+% [TRN-06]; twenty-hour design section 3
+We compared the options on 3,000 Qwen training anchors drawn at random. The last column scores the label itself as a prediction at $k=4$. It shows whether the labels of arm B are better than $y_1$ on the trajectory metric at all.\doc{T1}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}Yrrrl@{}}
+\toprule
+Label of arm B & Unchanged file & Differs from $y_1$ & Python parses & Stable F1, B / $y_1$ \\
+\midrule
+Edits intact at $y_2$, all anchors & 52.2\% & 85.4\% & 99.8\% & 0.83 / 0.48 \\
+\textbf{Same, only anchors with a lasting edit} & \textbf{0\%} & \textbf{69.5\%} & \textbf{99.6\%} & \textbf{0.83 / 0.64} \\
+Only the lines that survive to $y_2$ & 3.8\% & 85.4\% & 88.0\% & 0.51 / 0.48 \\
+The next edit as it looks at $y_2$ & 1.1\% & 94.6\% & 82.4\% & 0.42 / 0.48 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The last two options pass the limit on unchanged files, but their labels are hardly better than $y_1$, or worse. We also rejected a higher limit, because the comparison would then mix ``learns which edits last'' with ``learns to make no edit''. Scored in the same way at $k=4$, arm B's chosen labels reach 0.61 on $F$ and 0.84 on $S$, compared with 1.00 and 0.49 for $y_1$, so the arms could separate on both metrics if the models learned their labels.\doc{T2}
+
+\subsection{Anchors that are excluded}
+\label{app:exclusions}
+
+% [TRN-17] [TRN-07] [TRN-09]
+Training needs two observed later states, which 24,623 training anchors from 763 developers have. With each model's own tokenizer, 10,333 (DeepSeek) and 12,502 (Qwen) of them fit all limits. Of these, 5,442 and 6,426 have no edit that lasts to $y_2$, which leaves 4,891 and 6,076. The selected anchors hold more edits than the average anchor that fits: 2.6 compared with 1.9 blocks for DeepSeek, and 2.8 compared with 2.0 for Qwen.\doc{T1} Test anchors keep all anchors with four observed later states that fit the limits, whether or not an edit lasts.
+
+\subsection{Alternatives that we considered}
+\label{app:alternatives}
+
+% spec section 4; [TRN-04]
+\begin{itemize}
+\item \textbf{Ranking many models} would address the general question, but needs many diverse models. Matched arms are an intervention and need fewer.
+\item \textbf{Variants from a parameter search} would be near-copies of one model, with correlated errors.
+\item \textbf{Predicting several future states at once} would change the output format, so that the arms would differ in more than the label.
+\item \textbf{Both families on one GPU type} would take longer. We instead keep each family on its own GPU and never compare families.
+\end{itemize}
+
+\subsection{Rehearsal and speed}
+\label{app:rehearsal}
+
+% [TRN-15] [TRN-22] [TRN-23]; findings-rehearsal-and-scoring-speed.md
+We rehearsed the full chain on the T4 with a tiny model. It exposed two faults that would have stopped the real run, and we corrected both. In the GPU test run, the T4 needed 1.70 s per training example, compared with 0.67 s planned, so two passes for DeepSeek would have taken more than 60 hours. This forced the 20-hour design.\doc{T11,T14} In the real run, a microbatch of one example took 1.08 s, which raised $E$ above the design's estimate. Scoring the DeepSeek base model was planned at 5.58 s per example, which suggested a subset of about 480 test anchors. The rule that drew the subset at scoring time used the measured speed and took 528.\doc{T5}
+
+% =====================================================================
+\section{Training diagnostics}
+\label{app:diag}
+\label{app:curves}
+\supports{Section \ref{sec:res-diag}}
+
+\subsection{Learning-rate search}
+
+Each trial used 1,008 examples. The table gives the changed-token validation loss at the end of each trial, with the winner in bold.\doc{T9,T10}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccc@{\hskip 24pt}ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{DeepSeek} & \multicolumn{3}{c@{}}{Qwen} \\
+\cmidrule(r{20pt}){2-4}\cmidrule{5-7}
+ & $3 \times 10^{-5}$ & $10^{-4}$ & $3 \times 10^{-4}$ & $3 \times 10^{-5}$ & $10^{-4}$ & $3 \times 10^{-4}$ \\
+\midrule
+Arm A & 0.5706 & 0.5600 & \textbf{0.5551} & \textbf{0.6568} & 0.6576 & not run \\
+Arm B & 0.5805 & 0.5772 & \textbf{0.5684} & 0.6112 & \textbf{0.6048} & 0.6180 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both DeepSeek arms chose the highest rate, and the loss was still falling between the last two rates, so a higher rate might have done better. For Qwen, arm A's winner lies at the lowest rate and beats $10^{-4}$ by 0.0008. Arm B's winner lies inside the grid. The rule is applied per arm, so it may give the arms different rates, as it did for Qwen.\doc{T1}
+
+\subsection{Validation loss during training}
+
+Figure~\ref{fig:diag} plots the changed-token validation loss of every run at every check, and the findings files list the values.\doc{T5,T6} The first check of seed 0 is its search trial. Each arm is validated on its own labels, so the losses of the two arms cannot be compared with each other. The table gives the base model, the best check and the last check of each run.
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+ & & Base model & Best (examples seen), seeds 0 / 1 / 2 & Last, seeds 0 / 1 / 2 & Plateau flags \\
+\midrule
+DeepSeek & Arm A & 0.5851 & 0.5421 (4,880) / 0.5406 (4,032) / 0.5468 (4,880) & 0.5421 / 0.5430 / 0.5468 & yes / no / yes \\
+ & Arm B & 0.5754 & 0.5495 (4,880) / 0.5457 (4,032) / 0.5465 (3,024) & 0.5495 / 0.5566 / 0.5524 & yes / no / yes \\
+Qwen & Arm A & 0.6799 & 0.6314 (9,984) / 0.6360 (5,040) / 0.6311 (9,984) & 0.6314 / 0.6370 / 0.6311 & yes / yes / yes \\
+ & Arm B & 0.6134 & 0.5828 (5,040) / 0.5825 (5,040) / 0.5840 (4,032) & 0.5990 / 0.5994 / 0.5995 & yes / yes / yes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In both DeepSeek arms, only the run with seed 1 missed the plateau rule, so the flags do not suggest that one arm would gain more from further training. Qwen arm B ends 2.6\% to 2.9\% above its best value in every seed. The plateau rule asks whether the loss improved by less than 1\% over the last three checks, which is also true when the loss rises. The final adapter of every run was scored: the design records the plateau flag but does not stop a run early.\doc{T2,T6}
+
+\subsection{Run health}
+\label{app:merge}
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Yll@{}}
+\toprule
+% findings-{deepseek,qwen}-run.md sections 3 and 5; 05_diagnostics
+ & DeepSeek & Qwen \\
+\midrule
+Skipped updates (all runs, including the search) & 0 of 2,082 & 0 of 4,059 \\
+Loss scale & 65,536 throughout (fp16) & not needed (bf16) \\
+Gradient norm before clipping: median, largest & 0.027--0.034; 0.077 & 0.059--0.094; 0.229 \\
+Updates clipped at a norm of 1.0 & 0 & 0 \\
+Merge check, seed 0, change as share of the gain: arm A, arm B & 0.04\%, 0.16\% & 0.53\%, 3.13\% \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The merge check compares the validation loss of the unmerged adapter with that of the merged model. In both families, the unmerged values equal those recorded in training, and merging changes the loss by far less than the limit of 5\% of the gain.\doc{T5,T6,T7}
+
+% =====================================================================
+\section{Statistics, power and the control}
+\label{app:stats}
+\supports{Sections \ref{sec:de}(d) and (h), \ref{sec:eval}(d), \ref{sec:res-main} and \ref{sec:limitations}}
+
+\subsection{Developer-cluster bootstrap}
+\label{app:bootstrap}
+
+% [CTX-11] [TRN-19]; 04_compare_arms.ipynb; paired_tests.md section 2
+Edits from one developer share a project, a style and habits, so treating them as independent would give intervals that are too narrow. We therefore draw developers with replacement, as many as the test set holds, and recompute every sum. One draw serves both metrics, both arms and all three seeds. For seed $s$ and draw $b$,
+\begin{equation}
+  I^{*}_{b}=\frac{1}{3}\sum_{s=1}^{3}\Bigl[\bigl(S^{*}_{\mathrm{B},s,b}-S^{*}_{\mathrm{A},s,b}\bigr)-\bigl(F^{*}_{\mathrm{B},s,b}-F^{*}_{\mathrm{A},s,b}\bigr)\Bigr].
+\end{equation}
+The interval runs from the 0.5th to the 99.5th percentile of 10,000 draws. Because both arms are scored on the same examples, pairing is not only more precise but also the correct description of the design: the variance of a difference includes the covariance of the two arms.
+
+\subsection{Effective sample size}
+\label{app:neff}
+
+% [DE-31]; protocol DR-11; 11_adequacy.md
+With weights $w_i$ and a correlation $\rho_d$ between the edits of one developer, the effective number of independent anchors is
+\begin{equation}
+  n_{\text{eff}}=\frac{\bigl(\sum_i w_i\bigr)^2}{\sum_d\bigl[(1-\rho_d)\sum_{i\in d}w_i^2+\rho_d\bigl(\sum_{i\in d}w_i\bigr)^2\bigr]} .
+\end{equation}
+We estimate $\rho_d=0.142$ on training and validation data, from how similar an anchor is to its next state. With developer-balanced weights, the 29,005 training anchors are worth 2,372 independent ones (margin 0.020), the 4,076 validation anchors 308 (0.056) and the 4,196 test anchors 301 (0.057). The margin is the half-width of a 95\% interval for one proportion at its widest. If the correlation were 0.5, the test margin would be 0.074.
+
+% [DE-32]
+By target size, only test targets of 2--5 lines (margin 0.08) and 6--20 lines (0.09) stay under our limit of 0.10. Among subgroups of segment type and language, one of 12 does.
+
+\subsection{False alarms and the choice of 99\%}
+\label{app:falsealarms}
+
+% [MET-17] [GAP-13] [MET-22]; 12_report_metrics_on_decode
+We simulated 2,000 test sets of 45 developers for each of six settings, with the real numbers of anchors and edits of training and validation developers. Both arms received predictions from the same distribution, so every claim is a false alarm. The target is 2.5\% per family, which keeps the two families together near 5\%.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Interval level & 97.5\% & 98.5\% & \textbf{99\%} & 99.5\% \\
+\midrule
+False alarms, mean of six settings & 4.1\% & 2.8\% & \textbf{2.2\%} & 1.5\% \\
+Range over settings & 3.3--4.6\% & 2.4--3.2\% & 2.0--2.6\% & 1.0--1.8\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+We take the lowest level that meets the target on average, a rule written before the full simulation but after a smaller pilot. Percentile intervals are somewhat too narrow with few developers. The sign rule alone would be weak, because three seeds without any effect agree in sign 25\% of the time.
+
+\subsection{Smallest detectable effect}
+\label{app:power}
+
+% [MET-18]; false_alarms.csv (0cf7e9c)
+The smallest detectable effect is the $I$ that the interval would exclude from 0 in 80\% of studies. It depends mainly on how much the effect of the arms varies between developers, which we cannot know in advance.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Spread of the arm effect between developers & none & 0.05 & 0.10 \\
+\midrule
+All test anchors scored & 0.028 & 0.046 & 0.079 \\
+480 anchors, drawn in turn over developers & 0.038 & 0.048 & 0.063 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+These values assume synthetic predictions and test developers who resemble the others. After scoring, we computed the detectable effect from the real standard error of $I$: 0.033 for DeepSeek, within the planned range, and 0.015 for Qwen, below it. For $S$ and $F$ alone, the values are 0.033 and 0.029 (DeepSeek) and 0.022 and 0.025 (Qwen).\doc{M11,S3,T5,T6}
+
+\subsection{The control for editing less}
+\label{app:control}
+
+% [TRN-20] [TRN-21]; twenty-hour design section 5; 04_compare_arms.ipynb
+Where no edit lasts, every predicted block only costs precision on $S$. A model that edits less can therefore raise $S$ relative to $F$ without knowing which edits last. The table shows the size of this artifact, calculated from the block counts of the test anchors with 1.2 predicted blocks per anchor.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Edits dropped at random & Predicted blocks that match & Change in $F$ & Change in $S$ & $I$ \\
+\midrule
+15\% & 10\% & $-$0.008 & $-$0.002 & $+$0.005 \\
+33\% & 10\% & $-$0.018 & $-$0.006 & $+$0.012 \\
+15\% & 25\% & $-$0.019 & $-$0.006 & $+$0.013 \\
+33\% & 25\% & $-$0.045 & $-$0.016 & $+$0.030 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For each seed, the arm with more predicted blocks loses blocks at random until both arms have the same number. We repeat the draw 20 times, average, and test $I$ again with the same claim rule. We did not simulate the false alarms of the test after this control.
+
+\subsection{Sensitivity of the main result}
+\label{app:sensitivity}
+
+The checks below are descriptive and were chosen after scoring, except the weights, which data engineering defined in advance. The table gives $I$ with its 99\% interval and the number of anchors. Source: \doc{X1,X3,X4,X5}.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}Ylrlr@{}}
+\toprule
+Check & DeepSeek & Anchors & Qwen & Anchors \\
+\midrule
+Main test & $+0.022$ [$-0.002$, 0.048] & 528 & $+0.021$ [0.009, 0.032] & 972 \\
+Equal weight per developer & $-0.004$ [$-0.072$, 0.034] & 528 & $+0.005$ [$-0.051$, 0.037] & 972 \\
+Without one of the largest developers & $+0.027$ [0.004, 0.052] & 499 & $+0.020$ [0.008, 0.033] & 916 \\
+Each developer left out: range of $I$ & $+0.016$ to $+0.027$ & & $+0.019$ to $+0.023$ & \\
+\quad intervals that exclude 0 & 2 of 43 & & 47 of 47 & \\
+Developer steps only (no AI insertion as next state) & $+0.023$ [$-0.002$, 0.051] & 492 & $+0.021$ [0.008, 0.033] & 900 \\
+Invalid outputs counted as misses & $+0.018$ [$-0.004$, 0.042] & 528 & $+0.019$ [0.008, 0.029] & 972 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Equal weights change the result most. They shrink arm B's deficit on $F$ from $-0.045$ to $-0.014$ (DeepSeek) and from $-0.032$ to $-0.013$ (Qwen), while the deficit on $S$ changes less ($-0.024$ to $-0.018$, and $-0.012$ to $-0.008$). The difference on $F$ thus comes mostly from developers with many anchors, and the interval of $F$ becomes much wider. Because the subset draws one anchor per developer in turn, nine DeepSeek developers tie at 29 anchors and ten Qwen developers at 56, so ``the largest developer'' is one of these. Leaving out the anchors whose next state is an accepted completion, or counting invalid outputs as misses, moves $I$ by at most 0.004.
+
+% =====================================================================
+\section{Additional results}
+\label{app:results}
+\supports{Sections \ref{sec:res-persist} to \ref{sec:res-explain} and \ref{sec:conclusion}}
+
+\subsection{How long real edits last}
+\label{app:more-persistence}
+
+% [MET-13] [MET-14] [MET-15]; persistence.csv and support_and_references.csv
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}YrL{4.5cm}r@{}}
+\toprule
+Training and validation, 10,278 anchors & Share & Perfect next-state prediction, 1,052 validation anchors & Score \\
+\midrule
+Blocks intact at $y_2$ & 44.3\% & Edit F1 ($F$) & 1.00 \\
+Blocks partly kept at $y_2$ & 45.1\% & Stable F1, $k=4$ ($S$) & 0.53 \\
+Blocks gone at $y_2$ & 10.6\% & Future@W & 0.47 \\
+Blocks stable at $k=2$, $3$, $4$ & 44.3\%, 37.2\%, 32.7\% & Work reduction & 1.00 \\
+Anchors without a stable block, $k=2$, $3$, $4$ & 52.7\%, 58.9\%, 62.7\% & $1-\text{rollback}$ at $y_3$ & 0.42 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Source: \doc{M11}. The test anchors look the same. Of the next-step blocks of all 865 DeepSeek test anchors, 44.1\% are intact one step later, 44.6\% partly kept and 11.4\% gone, and 44.1\%, 38.3\% and 33.4\% are stable at $k=2$, 3 and 4. For the 1,437 Qwen test anchors, the shares are 46.7\%, 41.7\% and 11.6\%, and 46.7\%, 39.1\% and 33.7\%.\doc{X4,X5} The last row on the right is a reference for the first half of the question: of the developers' own next edits in validation data, 42\% are fully in place at the third state. On the scored test subsets, the same share is 41\% (DeepSeek) and 42\% (Qwen).
+
+\subsection{All scores}
+
+The first table gives each model on its family's scored test anchors. The columns after $S$ and after $F$ give the precision and recall of that metric. Loc., Cont. and Fut. are location F1, content F1 and Future@W. Source: \doc{X4,X5,T8}.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Model & $S$ & Prec. & Rec. & $F$ & Prec. & Rec. & Loc. & Cont. & Fut. & Blocks \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{DeepSeek, 528 anchors}} \\
+Base & 0.013 & 0.019 & 0.010 & 0.017 & 0.055 & 0.010 & 0.029 & 0.099 & 0.016 & 0.32 \\
+Arm A, seed 0 / 1 / 2 & 0.139 & 0.126 & 0.156 & 0.177 & 0.310 & 0.123 & 0.256 & 0.314 & 0.134 & 0.73 \\
+ & 0.145 & 0.120 & 0.184 & 0.207 & 0.317 & 0.153 & 0.296 & 0.353 & 0.158 & 0.88 \\
+ & 0.138 & 0.118 & 0.164 & 0.188 & 0.304 & 0.136 & 0.272 & 0.326 & 0.153 & 0.82 \\
+Arm B, seed 0 / 1 / 2 & 0.122 & 0.134 & 0.111 & 0.140 & 0.341 & 0.088 & 0.218 & 0.239 & 0.107 & 0.48 \\
+ & 0.117 & 0.122 & 0.112 & 0.158 & 0.351 & 0.102 & 0.226 & 0.265 & 0.115 & 0.53 \\
+ & 0.120 & 0.129 & 0.112 & 0.147 & 0.344 & 0.093 & 0.223 & 0.250 & 0.107 & 0.49 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{Qwen, 972 anchors}} \\
+Base & 0.027 & 0.033 & 0.023 & 0.057 & 0.148 & 0.035 & 0.090 & 0.147 & 0.040 & 0.50 \\
+Arm A, seed 0 / 1 / 2 & 0.109 & 0.093 & 0.132 & 0.179 & 0.272 & 0.133 & 0.262 & 0.320 & 0.145 & 1.03 \\
+ & 0.112 & 0.096 & 0.133 & 0.180 & 0.282 & 0.132 & 0.265 & 0.317 & 0.150 & 0.98 \\
+ & 0.107 & 0.091 & 0.131 & 0.176 & 0.270 & 0.131 & 0.255 & 0.309 & 0.142 & 1.02 \\
+Arm B, seed 0 / 1 / 2 & 0.101 & 0.100 & 0.101 & 0.155 & 0.303 & 0.104 & 0.226 & 0.277 & 0.128 & 0.72 \\
+ & 0.095 & 0.091 & 0.099 & 0.142 & 0.262 & 0.097 & 0.212 & 0.255 & 0.125 & 0.77 \\
+ & 0.092 & 0.100 & 0.085 & 0.133 & 0.298 & 0.086 & 0.198 & 0.232 & 0.112 & 0.60 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The second table gives the mean of each arm over its three seeds, with 99\% intervals that resample developers. The intervals describe each arm on its own and are no test of the difference between the arms. Source: \doc{X3,X4,X5}.
+
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{DeepSeek} & \multicolumn{2}{c@{}}{Qwen} \\
+\cmidrule(r){2-3}\cmidrule{4-5}
+Metric & Arm A & Arm B & Arm A & Arm B \\
+\midrule
+$S$, $k=4$ & 0.141 [0.110, 0.168] & 0.120 [0.082, 0.160] & 0.109 [0.085, 0.132] & 0.096 [0.073, 0.118] \\
+\quad Precision & 0.122 [0.089, 0.154] & 0.129 [0.080, 0.190] & 0.093 [0.071, 0.122] & 0.097 [0.074, 0.130] \\
+\quad Recall & 0.168 [0.123, 0.211] & 0.112 [0.075, 0.155] & 0.132 [0.096, 0.178] & 0.095 [0.067, 0.134] \\
+$F$, $h=1$ & 0.190 [0.151, 0.224] & 0.149 [0.114, 0.185] & 0.178 [0.142, 0.214] & 0.143 [0.110, 0.177] \\
+\quad Precision & 0.310 [0.260, 0.358] & 0.345 [0.275, 0.424] & 0.275 [0.211, 0.336] & 0.288 [0.223, 0.356] \\
+\quad Recall & 0.137 [0.103, 0.171] & 0.095 [0.069, 0.124] & 0.132 [0.097, 0.171] & 0.096 [0.069, 0.128] \\
+Stable F1, $k=2$ & 0.157 [0.122, 0.186] & 0.128 [0.090, 0.168] & 0.124 [0.103, 0.145] & 0.109 [0.089, 0.130] \\
+Location F1 & 0.275 [0.216, 0.328] & 0.222 [0.163, 0.281] & 0.261 [0.198, 0.319] & 0.212 [0.155, 0.270] \\
+Content F1 & 0.331 [0.284, 0.373] & 0.251 [0.206, 0.299] & 0.315 [0.263, 0.358] & 0.255 [0.208, 0.299] \\
+Future@W & 0.148 [0.116, 0.179] & 0.110 [0.080, 0.143] & 0.145 [0.118, 0.176] & 0.122 [0.097, 0.146] \\
+Work reduction & $-0.142$ [$-0.246$, $-0.054$] & $-0.043$ [$-0.105$, 0.004] & $-0.171$ [$-0.334$, $-0.068$] & $-0.099$ [$-0.195$, $-0.035$] \\
+Exact match & 0.008 [0.001, 0.017] & 0.007 [0.001, 0.015] & 0.011 [0.004, 0.019] & 0.009 [0.002, 0.016] \\
+Coverage & 0.948 [0.910, 0.977] & 0.947 [0.905, 0.976] & 0.956 [0.922, 0.982] & 0.980 [0.962, 0.994] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Coverage differs between single runs, from 0.930 to 0.970 for DeepSeek and from 0.950 to 0.983 for Qwen, where arm B is valid more often. We therefore also count missing outputs as misses. Arm A then scores 0.134 on $S$ and 0.181 on $F$ for DeepSeek, and 0.105 and 0.169 for Qwen. Arm B scores 0.110 and 0.139, and 0.092 and 0.137. \app{app:sensitivity} gives $I$ under this rule.\doc{X3}
+
+\subsection{Seeds, rankings and subgroups}
+\label{app:seeds}
+
+\paragraph{Seeds.} The differences use only anchors where both arms gave a valid output, so they can deviate slightly from the differences of the scores above. Source: \doc{T5,T6,X3}.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{\hskip 18pt}ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{DeepSeek, seed} & \multicolumn{3}{c@{}}{Qwen, seed} \\
+\cmidrule(r{14pt}){2-4}\cmidrule{5-7}
+ & 0 & 1 & 2 & 0 & 1 & 2 \\
+\midrule
+$\SB-\SA$ & $-0.024$ & $-0.029$ & $-0.019$ & $-0.006$ & $-0.015$ & $-0.014$ \\
+$\FB-\FA$ & $-0.042$ & $-0.048$ & $-0.047$ & $-0.021$ & $-0.035$ & $-0.042$ \\
+$I$ & $+0.018$ & $+0.019$ & $+0.028$ & $+0.015$ & $+0.021$ & $+0.027$ \\
+$I$, equal number of edits & $-0.005$ & $-0.020$ & $-0.002$ & $-0.010$ & $+0.002$ & $-0.003$ \\
+Stable F1 at $k=2$, B $-$ A & $-0.025$ & $-0.033$ & $-0.035$ & $-0.009$ & $-0.014$ & $-0.018$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Ranking.} The order of Section~\ref{sec:res-scores}, arm A, then arm B, then the base model under both $F$ and $S$, holds in every seed of both families.\doc{X4,X5}
+
+\paragraph{Subgroups.} We chose these groups after seeing the results. A margin above our limit of 0.10 means that the group is too small for a conclusion, and only one group meets the limit. Language groups come from \code{05\_diagnostics}, which also gives $I$ at an equal number of edits. Source: \doc{X3,T7}.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{\hskip 14pt}ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{DeepSeek} & \multicolumn{3}{c@{}}{Qwen} \\
+\cmidrule(r{10pt}){2-4}\cmidrule{5-7}
+Group & Anchors (dev.) & Margin & $I$ (equal edits) & Anchors (dev.) & Margin & $I$ (equal edits) \\
+\midrule
+2--5 lines & 301 (37) & 0.104 & $+0.029$ & 559 (40) & 0.094 & $+0.029$ [0.005, 0.056] \\
+6--20 lines & 168 (37) & 0.117 & $+0.029$ & 289 (40) & 0.107 & $+0.017$ \\
+\midrule
+Python & 331 (30) & 0.115 & $+0.016$ ($-0.012$) & 640 (33) & 0.104 & $+0.026$ ($+0.003$) \\
+TypeScript & 104 (7) & \multirow{2}{*}{0.162} & $+0.034$ ($+0.007$) & 177 (8) & \multirow{2}{*}{0.148} & $+0.009$ ($-0.023$) \\
+JavaScript & 93 (7) & & $+0.028$ ($-0.007$) & 155 (7) & & $+0.012$ ($-0.015$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The margin of JavaScript and TypeScript is computed for the two together. In the one group that meets the limit, Qwen edits of 2 to 5 lines, $I$ has the size of the main result, but we did not compute its control.
+
+\subsection{DeepSeek cases}
+\label{app:cases}
+
+\paragraph{How the cases were chosen.} We set this rule after scoring, so the cases illustrate the result and are no evidence for it. An anchor falls into one of the first two groups if arm A matched a developer's edit with a credit of at least 0.8 while arm B gave no matching edit, in at least two of three seeds. The edit was later changed in the first group (18 anchors, 10 developers) and lasted to $y_4$ in the second (14 anchors, 10 developers). In the third group, both arms made edits in all seeds and none matched (54 anchors, 24 developers). From each group, we take the two anchors that move $I$ most, with at most one per developer. We describe the cases in words, because printing their code would publish dataset content. For the same reason we drew no Qwen cases, since the selection script prints code.\doc{X3}
+
+\paragraph{Arm B leaves out an edit that was later revised.} (1) \emph{Python, a list of web routes.} The developer extended an import and corrected the route entries to match it, and revised both edits by $y_2$. Arm A made nearly the same two edits in every seed, scoring 0.91 to 0.93 on $F$ and 0 on $S$. Arm B made no edit in two seeds and one of the two edits in the third. (2) \emph{Python, a broken line that lists files.} The developer repaired the line and revised it again by $y_2$. Arm A made a similar repair in every seed (0.93 to 0.96 on $F$, 0 on $S$). Arm B made no edit in any seed.
+
+\paragraph{Arm B leaves out an edit that lasted.} (3) \emph{Python, a cut-off import and a wrong class.} The developer completed the import, replaced the class and began a third edit, and the first two edits lasted to $y_4$. Arm A made exactly these two in every seed (0.80 on $F$, 1.00 on $S$). Arm B made no edit in any seed. (4) \emph{Python, values added to the wrong list.} The developer made five edits, of which three lasted. Arm A made one of the lasting edits exactly, in every seed (0.33 on $F$, 0.50 on $S$). Arm B made no edit in any seed.
+
+\paragraph{Both arms fail.} (5) \emph{TypeScript, a test file.} The developer rewrote the file to test another class, in ten edits, none of which lasted. Both arms instead repaired a misspelled keyword further down, in every seed, and scored 0 on both metrics. (6) \emph{Python, a class under construction.} The developer completed a half-typed line, among five edits of which three lasted. Both arms deleted that line instead, in every seed, and scored 0.
+
+\paragraph{Reading.} In cases 1 to 4, arm B mostly makes no edit at all, whether the developer's edit was later revised or lasted. This agrees with the main result, in which arm B edits less and does not visibly choose the edits that last. Cases 5 and 6 show that a plausible repair scores 0 when the developer did something else.
+
+% =====================================================================
+\section{Reproducibility, data access and ethics}
+\label{app:repro}
+\supports{Sections \ref{sec:overview} and \ref{sec:data}}
+
+\subsection{Versions and pipeline}
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{4.1cm}Y@{}}
+\toprule
+Item & Version \\
+\midrule
+DECODE files & dataset version beginning \code{881621221ba0} (two Parquet files, 53,614 rows) \\
+Data export & \code{de-v2.0-dedb4b9b020f}, from the run tagged \code{de-v2.0-labels-run\_0007} \\
+Models & revisions in \app{app:setup} \\
+All code, findings and decisions & branch \code{dev}, commit \code{ebacd32}. Training and scoring of both families ran on commit \code{2a59c18}, and the analysis on the code of commit \code{874dd7b} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The evaluation pipeline keeps three stages apart. Inference builds the prompts and saves every raw output, but computes no score. Scoring parses each output and computes the evidence of every metric for each example, but never runs a model. Analysis computes intervals and tests from the scored tables, and only its outputs are free of dataset code. A metric can therefore be recomputed without generating again, as the descriptive checks did.\doc{P4,T3}
+
+\subsection{Data access and privacy}
+\label{app:access}
+
+% [TOOL-05] [TOOL-10] [EDA-20]
+DECODE requires approved research access, and we do not redistribute it.\doc{P1} We share code, tables without dataset code, and synthetic data. The repository has no license yet, which limits reuse until one is chosen. The source redaction is incomplete, and we did not scan for remaining personal data.
+
+\subsection{A language model as part of the method}
+
+% [GAP-09] [DE-28]
+A language model produced the segment labels of \app{app:labels}. These labels change the follow-up status of 5 of 37,277 steps, all in training data, and otherwise only describe segments. No label is a training target, and none enters a tested quantity.
+
+\subsection{Use of test data before scoring}
+\label{app:testuse}
+
+% [EDA-18] [MET-20] [TRN-29]
+\begin{itemize}
+\item The EDA read all developers, before the split was drawn. No rule was tuned to a model score.
+\item During planning, we looked once at summary counts of recorded test states: how long edits last, and anchors per developer.
+\item The training decision used the edit-block counts of test anchors to estimate power and the effect of editing less. The two main metrics were set in the same document.
+\item After scoring, the descriptive checks of Sections \ref{sec:res-persist} to \ref{sec:res-explain} read the test anchors again, to describe the result. None of them changed the test.
+\item The metric decision confirmed the two main metrics. Of the test split, it uses only the two numbers of developers, 43 and 47.
+\end{itemize}
+None of these steps involved the output of a model.
+
+\subsection{Possible harm}
+
+% [CTX-03] [DE-03]
+A persistence score could be misread as a score of code quality or of a developer's work. It is neither. It records whether text stays in a file, and developers revise good code for many reasons. We advise against using it to assess people.
+
+% =====================================================================
+\section{Changes since the mid-term report}
+\label{app:changes}
+\supports{Sections \ref{sec:related} and \ref{sec:res-scores}}
+
+\subsection{Then and now}
+
+% [MID-03] [MID-04] [MID-05] [MID-06] [MID-07] [MID-08]
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}L{4.5cm}Y@{}}
+\toprule
+ & Mid-term & Now \\
+\midrule
+Question & How accurate are next-edit predictions, and how often do they match lasting changes? & Do correct predictions last, and does measuring this change a comparison? \\
+Unit & Group of one completion & Stream of one file \\
+Prediction points & 16,748 tasks, 2,292 trajectories & 37,277 anchors, 3,212 streams \\
+Targets without an edit & 1,325 & none \\
+Resampling unit & Trajectory & Developer cluster \\
+Lasting one more state & 34.24\% of edit blocks & 44\% of edit blocks \\
+Models scored & none & 12 trained models and 2 base models \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The two persistence figures cannot be compared, because cleaning, normalization and the rule for counting an edit all changed. At the mid-term, 42\% of groups seemed to have inconsistent starting code. The EDA explains this: the outcome fields of shared rows belong to other groups (\app{app:recovery}).
+
+\subsection{The six datasets that we compared}
+\label{app:six-datasets}
+
+% [MID-02]; mid-term report section 1.2
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}L{3.5cm}Y@{}}
+\toprule
+Dataset & Reported scale & Fit for a question about persistence \\
+\midrule
+Zeta \citep{zed2025zeta} & 583 rows & Pairs recent edits with a rewrite, without later states \\
+Instinct \citep{continue2025instinct} & 9,044 rows & TypeScript examples, with four other languages generated from them synthetically. No later states \\
+Next Edit Prediction \citep{lu2025nep} & 3,211 training examples and a benchmark of 210 & Built from commits and filtered by rules \\
+PyCommits \citep{wei2024coeditor} & 1,650 projects, 217K training commits & Built from commits. The order of edits within a commit is set by a heuristic \\
+CoEdPilot \citep{liu2024coedpilot} & over 180K commits & Built from commits \\
+\textbf{DECODE} \citep{liang2026decode} & 53,614 rows & Real edits in time order, with later states \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Plans that changed}
+
+% [MID-07] [TRN-04]
+The mid-term named the scoring of one real model as the next step. We replaced it with a training experiment, because a single model cannot show whether measuring persistence changes a comparison. We also rebuilt the data from raw rows, since the mid-term benchmark inherited the incorrect outcome fields.
+
+\end{document}

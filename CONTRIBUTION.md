@@ -45,6 +45,7 @@ The project supports Python 3.11 to 3.13 (`requires-python = ">=3.11,<3.14"`); G
 | `evaluation/` | The evaluation pipeline: `notebooks/` (one per stage, orchestration and display only, no methodology), `configs/` (commented `example.yaml` templates and the CI configs that drive the fixture), `methods/` (statistics notes) and `analyses/` (committed analyses). See [`evaluation/README.md`](evaluation/README.md). |
 | `metric-assessment/` | The assessment of the candidate metrics: `notebooks/`, `findings/`, `results/`, `configs/` and `decisions/`. See [`metric-assessment/README.md`](metric-assessment/README.md). |
 | `training/` | Fine-tuning of two model families on two training targets: `notebooks/`, `configs/`, `decisions/`, `findings/` and `gcp/`. See [`training/README.md`](training/README.md). |
+| `report/` | The project report: `main.tex`, the NeurIPS style file it loads and `references.bib`. See [`report/README.md`](report/README.md). |
 | `tests/` | `unit/`, `integration/` and `fixtures/`. |
 | `eda/` | EDA and validation of raw coding sequences: `notebooks/`, `findings/`, `results/`. Functions that two or more of its notebooks use are in `src/nep_eda/`. See [`eda/README.md`](eda/README.md). |
 | `data_engineering/` | The suite that builds the evaluation data from DECODE: `protocol.md` (its rules), `notebooks/`, `findings/`, `results/`, `figures/` and `configs/`. `runs/` holds saved runs and `archive/` discontinued rounds; neither is developed further. See [`data_engineering/README.md`](data_engineering/README.md). |

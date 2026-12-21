@@ -109,6 +109,7 @@ data_engineering/      # from DECODE to evaluation data: protocol.md, notebooks/
 llm-trajectory-analysis/  # LLM-assisted trajectory analysis of raw DECODE data: configs/, scripts/, notebooks/, results/, findings/
 metric-assessment/     # assessment of the candidate metrics: notebooks/, findings/, results/, configs/, decisions/
 training/              # fine-tuning of two model families on two training targets: notebooks/, configs/, decisions/, findings/, gcp/
+report/                # the interim project report: main.tex, its NeurIPS style file and bibliography
 data/                  # gitignored: raw/ and processed/ data, never committed
 scripts/               # reserved for later work
 ```
@@ -151,6 +152,7 @@ The end-to-end tests run the three notebooks on six simulated trajectories from 
 - [`docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md`](docs/superpowers/specs/2026-12-02-llm-trajectory-analysis-design.md): its design. Code in `src/nep_traj_analysis/` cites its sections as "design N". Running it: [`llm-trajectory-analysis/README.md`](llm-trajectory-analysis/README.md).
 - [`docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md`](docs/superpowers/specs/2026-12-13-stream-window-labelling-design.md): the design of the change-point labels that the data-engineering suite uses.
 - [`docs/superpowers/specs/2026-12-14-human-labelling-design.md`](docs/superpowers/specs/2026-12-14-human-labelling-design.md): the design of the batches in which people check those labels.
+- [`report/README.md`](report/README.md): the interim project report and how to build it.
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): implementation and restructure records.
 
 ## Contributing
