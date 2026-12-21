@@ -1,0 +1,126 @@
+\subsection{All scores}
+\begin{pendlist}
+\pend{scoring}{Qwen: all metrics of Table~\ref{tab:metrics} for the base model and the six trained models, with 99\% intervals \fillin{lo, hi}. If coverage differs between arms, also give scores that count missing outputs as misses.}
+\end{pendlist}
+
+\paragraph{DeepSeek.} The first table gives each model on the 528 scored test anchors. The columns after $S$ and after $F$ give the precision and recall of that metric.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Model & $S$ & Prec. & Rec. & $F$ & Prec. & Rec. & Loc. & Cont. & Fut. & Blocks \\
+\midrule
+Base & 0.013 & 0.019 & 0.010 & 0.017 & 0.055 & 0.010 & 0.029 & 0.099 & 0.016 & 0.32 \\
+\midrule
+Arm A, seed 0 & 0.139 & 0.126 & 0.156 & 0.177 & 0.310 & 0.123 & 0.256 & 0.314 & 0.134 & 0.73 \\
+Arm A, seed 1 & 0.145 & 0.120 & 0.184 & 0.207 & 0.317 & 0.153 & 0.296 & 0.353 & 0.158 & 0.88 \\
+Arm A, seed 2 & 0.138 & 0.118 & 0.164 & 0.188 & 0.304 & 0.136 & 0.272 & 0.326 & 0.153 & 0.82 \\
+\midrule
+Arm B, seed 0 & 0.122 & 0.134 & 0.111 & 0.140 & 0.341 & 0.088 & 0.218 & 0.239 & 0.107 & 0.48 \\
+Arm B, seed 1 & 0.117 & 0.122 & 0.112 & 0.158 & 0.351 & 0.102 & 0.226 & 0.265 & 0.115 & 0.53 \\
+Arm B, seed 2 & 0.120 & 0.129 & 0.112 & 0.147 & 0.344 & 0.093 & 0.223 & 0.250 & 0.107 & 0.49 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The second table gives the mean of each arm over its three seeds, with 99\% intervals that resample developers. The intervals describe each arm on its own and are no test of the difference between the arms.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Metric & Base model & Arm A & Arm B \\
+\midrule
+$S$ (stable F1, $k=4$) & 0.013 [0.000, 0.037] & 0.141 [0.110, 0.168] & 0.120 [0.082, 0.160] \\
+\quad Precision & 0.019 [0.000, 0.066] & 0.122 [0.089, 0.154] & 0.129 [0.080, 0.190] \\
+\quad Recall & 0.010 [0.000, 0.028] & 0.168 [0.123, 0.211] & 0.112 [0.075, 0.155] \\
+$F$ (edit F1, $h=1$) & 0.017 [0.003, 0.033] & 0.190 [0.151, 0.224] & 0.149 [0.114, 0.185] \\
+\quad Precision & 0.055 [0.010, 0.166] & 0.310 [0.260, 0.358] & 0.345 [0.275, 0.424] \\
+\quad Recall & 0.010 [0.002, 0.019] & 0.137 [0.103, 0.171] & 0.095 [0.069, 0.124] \\
+Stable F1, $k=2$ & 0.016 [0.000, 0.041] & 0.157 [0.122, 0.186] & 0.128 [0.090, 0.168] \\
+Location F1 & 0.029 [0.008, 0.055] & 0.275 [0.216, 0.328] & 0.222 [0.163, 0.281] \\
+Content F1 & 0.099 [0.054, 0.145] & 0.331 [0.284, 0.373] & 0.251 [0.206, 0.299] \\
+Future@W & 0.016 [0.003, 0.033] & 0.148 [0.116, 0.179] & 0.110 [0.080, 0.143] \\
+Work reduction & $-0.125$ [$-0.275$, $-0.028$] & $-0.142$ [$-0.246$, $-0.054$] & $-0.043$ [$-0.105$, 0.004] \\
+Exact match & 0.000 & 0.008 [0.001, 0.017] & 0.007 [0.001, 0.015] \\
+Coverage & 0.956 [0.922, 0.983] & 0.948 [0.910, 0.977] & 0.947 [0.905, 0.976] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Coverage is almost the same in both arms on average, but it differs between single runs (0.930 to 0.970). We therefore also count missing outputs as misses. Arm A then scores 0.134 on $S$ and 0.181 on $F$, and arm B scores 0.110 and 0.139. The tested quantity becomes $I = +0.018$ $[-0.004, 0.042]$, which leads to the same reading as the main result.
+
+\subsection{Seeds, rankings and subgroups}
+\label{app:seeds}
+\begin{pendlist}
+% [TRN-24]
+\pend{analysis}{Qwen: $\SB-\SA$, $\FB-\FA$ and $I$ for each seed, \fillin{$x_0$, $x_1$, $x_2$}. If one seed has another sign, the claim rule fails, whatever the mean.}
+\pend{analysis}{Qwen: rank the base model, arm A and arm B under $F$ and under $S$, \fillin{order}. If the order is the same, say so beside $I$. If it differs, name the pair that swaps. Descriptive only.}
+\pend{analysis}{Qwen: results by edit size (2--5 and 6--20 lines) and by language, with the number of developers \fillin{$n$}. If a group misses the margin of 0.10, show the count and no interval.}
+\end{pendlist}
+
+\paragraph{DeepSeek: seeds.} Each difference has the same sign in all three seeds. The claim rule for $I$ fails because its interval includes 0, not because of the signs. The differences use only anchors where both arms gave a valid output, so they can deviate slightly from the differences of the scores above.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Seed 0 & Seed 1 & Seed 2 & Mean & 99\% interval \\
+\midrule
+$\SB-\SA$ & $-0.024$ & $-0.029$ & $-0.019$ & $-0.024$ & [$-0.050$, 0.000] \\
+$\FB-\FA$ & $-0.042$ & $-0.048$ & $-0.047$ & $-0.045$ & [$-0.067$, $-0.023$] \\
+$I$ & $+0.018$ & $+0.019$ & $+0.028$ & $+0.022$ & [$-0.002$, 0.048] \\
+$I$, equal number of edits & $-0.005$ & $-0.020$ & $-0.002$ & $-0.009$ & [$-0.034$, 0.017] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{DeepSeek: ranking.} The order is the same under $F$ and under $S$: arm A, then arm B, then the base model. This also holds in each seed. Scoring persistence thus did not change which of these models looks best.
+
+\paragraph{DeepSeek: subgroups.} The scored subset is smaller than the full test set, and every subgroup misses the margin of 0.10. We therefore show counts and estimates, but no intervals and no conclusions.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Group & Anchors & Developers & Margin & Mean $I$ & $I$ in seeds 0 / 1 / 2 \\
+\midrule
+2--5 lines & 301 & 37 & 0.104 & $+0.029$ & $+0.023$ / $+0.023$ / $+0.040$ \\
+6--20 lines & 168 & 37 & 0.117 & $+0.029$ & $+0.028$ / $+0.031$ / $+0.026$ \\
+\midrule
+Python & 331 & 30 & 0.115 & $+0.016$ & $-0.001$ / $+0.005$ / $+0.042$ \\
+JavaScript, TypeScript & 197 & 14 & 0.162 & $+0.031$ & $+0.049$ / $+0.040$ / $+0.005$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Cases}
+\begin{pendlist}
+\pend{analysis}{Qwen: six to ten cases, chosen by the same rule as for DeepSeek and described without dataset code: what changed, what each arm predicted, what happened by $y_4$, and what each metric gave. If cases disagree with the main result, discuss why.}
+\end{pendlist}
+
+\paragraph{DeepSeek: how the cases were chosen.} We set this rule after scoring, so the cases illustrate the result and are no evidence for it. An anchor falls into one of the first two groups if arm A matched a developer's edit with a credit of at least 0.8 while arm B gave no matching edit, in at least two of three seeds. The edit was later changed in the first group (18 anchors, 10 developers) and lasted to $y_4$ in the second (14 anchors, 10 developers). In the third group, both arms made edits in all seeds and none matched (54 anchors, 24 developers). From each group, we take the two anchors that move $I$ most, with at most one per developer.
+
+\paragraph{Arm B leaves out an edit that was later revised.}
+\begin{enumerate}
+\item \textbf{Python, a list of web routes.} The developer extended an import and corrected the route entries to match it. Both edits were revised by $y_2$. Arm A made nearly the same two edits in every seed, and scored 0.91 to 0.93 on $F$ and 0 on $S$. Arm B made no edit in two seeds and one of the two edits in the third.
+\item \textbf{Python, a broken line that lists files.} The developer repaired the line, and revised it again by $y_2$. Arm A made a similar repair in every seed, and scored 0.93 to 0.96 on $F$ and 0 on $S$. Arm B made no edit in any seed.
+\end{enumerate}
+
+\paragraph{Arm B leaves out an edit that lasted.}
+\begin{enumerate}
+\setcounter{enumi}{2}
+\item \textbf{Python, a cut-off import and a wrong class.} The developer completed the import, replaced the class, and began a third edit. The first two edits lasted to $y_4$. Arm A made exactly these two in every seed, and scored 0.80 on $F$ and 1.00 on $S$. Arm B made no edit in any seed.
+\item \textbf{Python, values added to the wrong list.} The developer made five edits, of which three lasted. Arm A made one of the lasting edits exactly, in every seed, and scored 0.33 on $F$ and 0.50 on $S$. Arm B made no edit in any seed.
+\end{enumerate}
+
+\paragraph{Both arms fail.}
+\begin{enumerate}
+\setcounter{enumi}{4}
+\item \textbf{TypeScript, a test file.} The developer rewrote the file to test another class, in ten edits. None of them lasted. Both arms instead repaired a misspelled keyword further down, in every seed, and scored 0 on both metrics.
+\item \textbf{Python, a class under construction.} The developer completed a half-typed line, among five edits of which three lasted. Both arms deleted that line instead, in every seed, and scored 0 on both metrics.
+\end{enumerate}
+
+\paragraph{Reading.} The first two groups share one pattern: arm B mostly makes no edit at all, whether the developer's edit was later revised (cases 1 and 2) or lasted (cases 3 and 4). This agrees with the main result, in which arm B edits less and does not visibly choose the edits that last. Cases 5 and 6 show that a plausible repair scores 0 when the developer did something else.

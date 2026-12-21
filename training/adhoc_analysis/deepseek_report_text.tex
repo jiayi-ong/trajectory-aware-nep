@@ -1,0 +1,72 @@
+% DeepSeek text for the report. Paste each block over the matching PENDING note.
+% Qwen placeholders stay as they are. Standard LaTeX only.
+
+% ===== ABSTRACT (replaces the PENDING sentence; add Qwen later) =====
+For DeepSeek-Coder-1.3B, the comparison was not resolved: training on lasting edits changed the score on lasting edits by $0.022$ more than the score on next edits (99\% interval $[-0.002, 0.048]$), and the smallest detectable effect is $0.033$. The arm trained on lasting edits made fewer edits and scored lower on both metrics.
+
+% ===== TABLE 4, DeepSeek column =====
+% Learning rate, arm A / arm B:   $3 \times 10^{-4}$ / $3 \times 10^{-4}$
+% Examples per run E (passes):    4,880 (1.0)
+% Finished seed pairs:            3 of 3
+
+% ===== 2.4(d) (replaces "We expect 3,300 to 3,700 examples ... 0.7 of a pass") =====
+Each DeepSeek run used 4,880 examples, or about one pass over the data, and all three seed pairs finished. Both arms chose the learning rate $3 \times 10^{-4}$, so they differ only in the label. This was the highest rate that we tried, and a higher one might have worked better.
+
+% ===== 3.1(a) =====
+For DeepSeek, scoring all 865 anchors did not fit into 6 hours. One subset of 528 anchors, balanced over all 43 developers, therefore served all seven models. Between 93\% and 97\% of the outputs were valid.
+
+% ===== 3.2(a) =====
+The test set behaves in the same way: on the 865 DeepSeek test anchors, 44\% of edit blocks are intact one step later, 45\% are partly kept and 11\% are gone.
+
+% ===== TABLE 7, DeepSeek columns: F & S & Exact & Work & Cov. =====
+% Base model:  0.017 & 0.013 & 0.000 & $-0.125$ & 0.956
+% Arm A:       0.190 & 0.141 & 0.008 & $-0.142$ & 0.948
+% Arm B:       0.149 & 0.120 & 0.007 & $-0.043$ & 0.947
+% Repeat last edit: not computed; the team must define it first.
+
+% ===== 3.2(b) =====
+Fine-tuning raised DeepSeek's edit F1 from 0.017 to 0.190 (arm A) and 0.149 (arm B). Even so, no model saves work: work reduction is negative for all of them, so the predictions leave more line edits than making no edit would.
+
+% ===== 3.2(c) =====
+Validation loss on changed tokens fell in all six DeepSeek runs, for example from 0.585 for the base model to 0.542 for arm A (seed 0). Four of the six runs reached a plateau. However, arm B did not pass the check on its own labels. Its stable F1 at $k=2$ is 0.128, compared with 0.157 for arm A, and it is lower in all three seeds. By the rule that we set in advance, arm B did not learn its labels within this budget, and $I$ says nothing about the idea behind them.
+
+% ===== 3.2(d) =====
+For DeepSeek, $I = +0.022$ with a 99\% interval of $[-0.002, 0.048]$. It is positive in all three seeds ($+0.018$, $+0.019$, $+0.028$), but the interval includes 0, so the claim rule is not met. At an equal number of edits, $I = -0.009$ $[-0.034, 0.017]$. The result is not resolved above the smallest detectable effect of 0.033, which lies within the planned range of 0.028 to 0.079.
+
+Both parts of $I$ fell: $S_B - S_A = -0.024$ $[-0.050, 0.000]$ and $F_B - F_A = -0.045$ $[-0.067, -0.023]$. The estimate is thus positive only because arm B lost more on next edits than on lasting ones. The base model, arm A and arm B have the same order on both metrics.
+
+For the first half of the question, 80\% to 86\% of the correctly anticipated edits are still fully in place at the third state (53 to 83 edits per trained model), compared with 41\% of all real next edits on the same anchors. Real edits of similar size and type reach only 58\% to 62\%, so size explains only part of the difference. Correct predictions therefore favor lasting edits, although each count is small.
+
+% ===== 3.2(e) =====
+Arm B mostly edits less. It predicts 0.50 blocks per example, compared with 0.81 for arm A, and leaves 54\% of files unchanged, compared with 36\%. Its precision is slightly higher (0.345 and 0.310 on $F$; 0.129 and 0.122 on $S$), but its recall is clearly lower (0.095 and 0.137 on $F$; 0.112 and 0.168 on $S$). Location F1 (0.222 and 0.275), content F1 (0.251 and 0.331) and Future@W (0.110 and 0.148) are also lower for arm B. By edit size, $I$ is $+0.029$ for both 2--5 lines and 6--20 lines, but both groups miss the margin of 0.10 in the scored subset.
+
+% ===== 4.1 =====
+For DeepSeek, 80\% to 86\% of correctly anticipated edits are still in place at the third state, compared with 41\% of all real edits. We could not resolve a change in how the two arms compare above 0.033.
+
+% ===== 4.2 Training (replaces "with less than one pass expected for DeepSeek") =====
+Results hold for a short budget of about one pass for DeepSeek, within which arm B did not learn its labels.
+
+% ===== 4.3 (planning estimate, from the observed standard error) =====
+If the true effect were as large as the DeepSeek estimate, about 100 developers would be needed to detect it, compared with 43 here.
+
+% ===== I.7 =====
+% Rate search, loss on changed tokens (3e-5 / 1e-4 / 3e-4): A 0.571 / 0.560 / 0.555;  B 0.581 / 0.577 / 0.568
+DeepSeek used 10.9 GPU hours for training and 5.9 for scoring.
+
+% ===== J.6 =====
+The DeepSeek result is fragile. With weights that give each developer the same total, $I$ changes sign, to $-0.004$ $[-0.072, 0.034]$. No single developer is the largest, because nine tie at 29 scored anchors. Leaving out one developer at a time keeps $I$ between $+0.016$ and $+0.027$, and the interval excludes 0 in 2 of 43 cases. Without the anchors whose next step is or may be an AI insertion, $I = +0.023$ $[-0.002, 0.051]$ on 492 anchors, so accepted completions do not drive it.
+
+% ===== K.2 (S, Prec., Rec., F, Prec., Rec., Loc., Cont., Fut., Blocks) =====
+% Base   0.013 & 0.019 & 0.010 & 0.017 & 0.055 & 0.010 & 0.029 & 0.099 & 0.016 & 0.32
+% A-s0   0.139 & 0.126 & 0.156 & 0.177 & 0.310 & 0.123 & 0.256 & 0.314 & 0.134 & 0.73
+% A-s1   0.145 & 0.120 & 0.184 & 0.207 & 0.317 & 0.153 & 0.296 & 0.353 & 0.158 & 0.88
+% A-s2   0.138 & 0.118 & 0.164 & 0.188 & 0.304 & 0.136 & 0.272 & 0.326 & 0.153 & 0.82
+% B-s0   0.122 & 0.134 & 0.111 & 0.140 & 0.341 & 0.088 & 0.218 & 0.239 & 0.107 & 0.48
+% B-s1   0.117 & 0.122 & 0.112 & 0.158 & 0.351 & 0.102 & 0.226 & 0.265 & 0.115 & 0.53
+% B-s2   0.120 & 0.129 & 0.112 & 0.147 & 0.344 & 0.093 & 0.223 & 0.250 & 0.107 & 0.49
+
+% ===== K.3 (seeds 0, 1, 2) =====
+% S_B - S_A: -0.024, -0.029, -0.019 | F_B - F_A: -0.042, -0.048, -0.047 | I: +0.018, +0.019, +0.028
+
+% ===== M.1 =====
+% DeepSeek training and scoring: commit 2a59c18. Analysis: commit 874dd7b.
