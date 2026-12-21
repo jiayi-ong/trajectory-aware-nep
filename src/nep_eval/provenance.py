@@ -25,6 +25,8 @@ _PACKAGES: dict[str, str] = {
     "matplotlib": "matplotlib",
     "torch": "torch",
     "transformers": "transformers",
+    "bitsandbytes": "bitsandbytes",
+    "tqdm": "tqdm",
 }
 
 

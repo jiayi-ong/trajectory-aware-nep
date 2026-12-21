@@ -6,12 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "nep_eval"
 version = "0.1.0"
 description = "Offline evaluation harness for next-edit prediction."
-requires-python = ">=3.11,<3.12"
-dependencies = ["numpy", "pandas", "pyarrow", "scipy", "rapidfuzz", "pyyaml", "psutil", "matplotlib"]
+requires-python = ">=3.11,<3.14"
+dependencies = ["numpy", "pandas", "pyarrow", "scipy", "rapidfuzz", "pyyaml", "psutil", "matplotlib", "tqdm"]
 
 [project.optional-dependencies]
-hf = ["torch", "transformers"]
-test = ["pytest"]
+hf = ["torch", "transformers", "peft"]
+quant = ["bitsandbytes"]
+test = ["pytest", "nbclient", "ipykernel", "nbformat"]
 llm = ["anthropic>=2.16.0", "python-dotenv>=1.0", "jsonschema>=4.18"]
 # Runs the eda/ and data_engineering/ notebooks top to bottom: `uv run --extra notebooks jupyter-execute --inplace <nb>`.
 notebooks = ["ipykernel", "nbclient"]
@@ -30,4 +31,5 @@ pythonpath = ["tests/unit"]
 markers = [
     "hf: needs torch and a tiny HF model; not run in CI",
     "llm: calls the real Claude API; opt-in with NEP_LLM_SMOKE=1; not run in CI",
+    "torch: needs the hf extra (torch, transformers, peft); no downloads",
 ]

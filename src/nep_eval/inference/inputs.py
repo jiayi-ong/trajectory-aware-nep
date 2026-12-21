@@ -32,6 +32,16 @@ def check_config(config: InferenceConfig) -> tuple[type[BaseException], ...]:
         # Spec 7.4: per-request seeds only make sampled output independent of
         # batching when every call holds a single request.
         raise ValueError(f"decoding.strategy 'sample' requires batch_size 1, got {config.batch_size}")
+    model = config.model
+    if (model.adapter_path is None) != (model.adapter_sha256 is None):
+        raise ValueError("model.adapter_path and model.adapter_sha256 must be set together")
+    if model.adapter_path is not None:
+        if model.backend == "dummy":
+            raise ValueError("an adapter cannot be used with the dummy backend")
+        if model.quantization != "none":
+            # The adapter is merged into full-precision weights; merging into
+            # quantized weights would change them.
+            raise ValueError(f"an adapter requires model.quantization 'none', got {model.quantization!r}")
     return _resolve_exceptions(config.expected_exceptions)
 
 

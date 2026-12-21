@@ -150,7 +150,7 @@ when it fails. The settings are those of each notebook's `parameters` cell.
 - **Why it is recorded as exploratory.** The test was set on 2026-12-18, after two looks at the data:
   - notebook 04's step sizes (median 5 lines);
   - the training-target design's pilot label check on `de-v2.0-dedb4b9b020f`
-    (`docs/superpowers/specs/2026-12-18-sft-training-target-design.md` on `feat/fine-tuning`, §5.12). It found that
+    (`docs/superpowers/specs/2026-12-18-sft-training-target-design.md`, §5.12). It found that
     next-step blocks are mostly changed again by y₂. The rule below does not read that check.
 - **The clock tested: work states** (`nep_data.states.net_work_keep`).
   - Along a stream, the first distinct state is a work state. A later one is a work state once it differs from the

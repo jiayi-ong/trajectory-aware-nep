@@ -5,19 +5,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-from nep_eval.config import AnalysisConfig, ConfigError, InferenceConfig, load_config, save_config
+from nep_eval.config import (
+    ConfigError, InferenceConfig, ScoringConfig, apply_overrides, load_config, metric_name, save_config,
+)
 
 
 def inference_dict() -> dict:
     """Returns a complete, valid InferenceConfig as a plain dict."""
     return {
-        "run_id": "run1",
         "condition_id": "cond1",
         "dataset_path": "data/ds.parquet",
         "manifest_path": "data/manifest.json",
         "split": "test",
         "split_policy": "none",
-        "output_root": "out",
         "prompt": "basic_v1",
         "context_cap": 10,
         "max_input_tokens": 1000,
@@ -35,26 +35,11 @@ def inference_dict() -> dict:
             "tokenizer_id": "dummy",
             "tokenizer_revision": "label",
             "precision": "float32",
+            "quantization": "none",
         },
         "decoding": {"strategy": "greedy"},
-    }
-
-
-def analysis_dict() -> dict:
-    """Returns a valid AnalysisConfig dict without the defaulted key."""
-    return {
-        "analysis_id": "a1",
-        "output_root": "out",
-        "processed_dirs": ["p1"],
-        "cluster_unit": "developer_id",
-        "n_replicates": 100,
-        "bootstrap_seed": 1,
-        "confidence": 0.95,
-        "comparisons": [
-            {"name": "c", "arm_a": "x", "arm_b": "y", "context_match": "exact"}
-        ],
-        "breakdowns": ["context_length_used"],
-        "work_bins": [0.0, 1.0, 2.0],
+        "chunk_records": 200,
+        "lock_timeout_min": 30.0,
     }
 
 
@@ -73,9 +58,9 @@ def test_load_nested_config(tmp_path: Path) -> None:
 
 def test_missing_required_key_raises(tmp_path: Path) -> None:
     data = inference_dict()
-    del data["run_id"]
+    del data["condition_id"]
     path = write_yaml(tmp_path / "c.yaml", data)
-    with pytest.raises(ConfigError, match="run_id"):
+    with pytest.raises(ConfigError, match="condition_id"):
         load_config(path, InferenceConfig)
 
 
@@ -87,20 +72,10 @@ def test_unknown_key_raises(tmp_path: Path) -> None:
         load_config(path, InferenceConfig)
 
 
-def test_default_written_on_save(tmp_path: Path) -> None:
-    path = write_yaml(tmp_path / "a.yaml", analysis_dict())
-    cfg = load_config(path, AnalysisConfig)
-    assert cfg.comparisons[0].arm_a == "x"
-    saved = tmp_path / "saved.yaml"
-    save_config(cfg, saved)
-    reloaded = yaml.safe_load(saved.read_text(encoding="utf-8"))
-    assert reloaded["max_undefined_replicate_share"] == 0.01
-
-
 @pytest.mark.parametrize("where, key, value", [
     ([], "batch_size", "2"),                  # str for int
     ([], "batch_size", True),                 # bool is not an int
-    ([], "run_id", 7),                        # int for str
+    ([], "condition_id", 7),                  # int for str
     ([], "devices", "cpu"),                   # str for list
     (["model"], "revision", 0),               # an unquoted all-zero hash reads as int
     (["decoding"], "temperature", "hot"),     # str for float | None
@@ -125,3 +100,59 @@ def test_int_accepted_for_float_and_none_for_optional(tmp_path: Path) -> None:
     cfg = load_config(write_yaml(tmp_path / "c.yaml", data), InferenceConfig)
     assert cfg.progress_interval_s == 5
     assert cfg.decoding.temperature is None
+
+
+@pytest.fixture
+def inference_config(tmp_path: Path) -> InferenceConfig:
+    """A valid InferenceConfig loaded from YAML."""
+    return load_config(write_yaml(tmp_path / "c.yaml", inference_dict()), InferenceConfig)
+
+
+def write_yaml_without_quantization(tmp_path: Path) -> Path:
+    """Writes an inference YAML whose model block lacks the quantization key."""
+    data = inference_dict()
+    del data["model"]["quantization"]
+    return write_yaml(tmp_path / "noquant.yaml", data)
+
+
+def write_scoring_yaml(tmp_path: Path) -> Path:
+    """Writes a scoring YAML with two metric entries, the second one named."""
+    data = {
+        "predictions": "model",
+        "parser": "default",
+        "candidate_policy": "first",
+        "allow_incomplete_run": False,
+        "metrics": [
+            {"key": "edit_f1", "params": {}},
+            {"key": "stable_f1", "params": {"k": 3}, "name": "stable_f1_k3"},
+        ],
+    }
+    return write_yaml(tmp_path / "scoring.yaml", data)
+
+
+def test_apply_overrides_replaces_top_level_and_nested(inference_config: InferenceConfig) -> None:
+    new = apply_overrides(inference_config, {"batch_size": 8, "model": {"quantization": "4bit"}})
+    assert new.batch_size == 8 and new.model.quantization == "4bit"
+    assert new.model.model_id == inference_config.model.model_id
+    assert inference_config.batch_size != 8  # input unchanged
+
+
+def test_apply_overrides_unknown_key_raises(inference_config: InferenceConfig) -> None:
+    with pytest.raises(ConfigError, match=r"unknown keys \['batchsize'\]"):
+        apply_overrides(inference_config, {"batchsize": 8})
+
+
+def test_apply_overrides_wrong_type_raises(inference_config: InferenceConfig) -> None:
+    with pytest.raises(ConfigError, match="batch_size"):
+        apply_overrides(inference_config, {"batch_size": "8"})
+
+
+def test_quantization_is_required(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=r"missing required keys \['quantization'\]"):
+        load_config(write_yaml_without_quantization(tmp_path), InferenceConfig)
+
+
+def test_scoring_config_metric_entries(tmp_path: Path) -> None:
+    cfg = load_config(write_scoring_yaml(tmp_path), ScoringConfig)
+    assert [metric_name(e) for e in cfg.metrics] == ["edit_f1", "stable_f1_k3"]
+    assert cfg.metrics[1].params == {"k": 3}

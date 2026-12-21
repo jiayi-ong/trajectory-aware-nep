@@ -1,14 +1,36 @@
-"""Inference helpers: verdict rules, equivalence, proportions, design effect and power.
+"""Inference helpers: verdict rules, equivalence, multiplicity, proportions, design effect and power.
 
 Every rule here is written down before the notebooks run (the plan's
-"declared before results" rule); the notebooks only apply them. No
-multiplicity correction is applied: each verdict stands for one declared
-check, and the notebooks say so.
+"declared before results" rule); the notebooks only apply them. The
+metric-assessment notebooks apply no multiplicity correction: each verdict
+stands for one declared check, and the notebooks say so. The evaluation
+analysis (evaluation/notebooks/analysis_v1.ipynb) uses `bootstrap_p` and
+`holm` for its paired tests (evaluation/methods/paired_tests.md).
 """
 
+from collections.abc import Sequence
 
 import numpy as np
 from scipy.stats import norm
+
+
+def bootstrap_p(replicates: np.ndarray) -> float:
+    """Two-sided bootstrap p-value of "no difference": 2 * min(P(d* <= 0), P(d* >= 0))."""
+    defined = replicates[~np.isnan(replicates)]
+    assert len(defined) > 0, "no defined replicates"
+    return float(min(1.0, 2 * min(np.mean(defined <= 0), np.mean(defined >= 0))))
+
+
+def holm(pvalues: Sequence[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order."""
+    p = np.asarray(pvalues, float)
+    order = np.argsort(p)
+    adjusted = np.empty_like(p)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(p) - rank) * p[i]))
+        adjusted[i] = running
+    return adjusted.tolist()
 
 
 def equivalent(lo: float | None, hi: float | None, margin: float) -> bool:

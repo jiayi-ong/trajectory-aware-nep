@@ -75,7 +75,7 @@ def test_dummy_does_not_import_torch() -> None:
 
 def make_model(backend: str, outputs: str | None) -> ModelConfig:
     """Build a model config for build_generator tests."""
-    return ModelConfig(backend, "m", "r", "t", "tr", "float32", outputs)
+    return ModelConfig(backend, "m", "r", "t", "tr", "float32", "none", outputs)
 
 
 def test_build_generator_rejects_dummy_on_cuda(tmp_path: Path) -> None:

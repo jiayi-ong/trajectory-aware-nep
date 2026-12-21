@@ -1,0 +1,39 @@
+{
+  "longest_example_finite": true,
+  "peak_reserved_gb": 5.744099328,
+  "gpu_total_gb": 15.636037632,
+  "train_seconds_per_example": 1.0749154840526312,
+  "validation_seconds_per_example": 0.30076306024000043,
+  "examples_per_hour": 3131.7705589794487,
+  "stop_resume_ok": true,
+  "kv_cache_gb_per_sequence": 1.00663296,
+  "lora_parameters": 14991360,
+  "elapsed_hours": 0.1752046064258333,
+  "measure_steps": 20,
+  "scoring_tokens": 5120,
+  "table_sha256": "86684980a88ad37cfc15c54b3d41652d64ee92bce2741fb0834d1f4a35750630",
+  "commit": "2a59c18928c71416c7e6abecae52ab9a09878335",
+  "environment": {
+    "python_version": "3.11.14",
+    "torch_version": "2.15.0",
+    "transformers_version": "5.24.1",
+    "bitsandbytes_version": null,
+    "cuda_available": true,
+    "cuda_version": "13.2",
+    "gpus": [
+      {
+        "index": 0,
+        "name": "Tesla T4",
+        "total_memory_bytes": 15636037632,
+        "compute_capability": [
+          7,
+          5
+        ]
+      }
+    ],
+    "os": "Linux-6.8.0-1077-gcp-x86_64-with-glibc2.35",
+    "platform": "gcp",
+    "git_commit": "2a59c18928c71416c7e6abecae52ab9a09878335",
+    "git_dirty": false
+  }
+}

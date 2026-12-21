@@ -1,0 +1,23 @@
+# Scoring settings for 03_score (spec 5.10). Loaded into nep_train.scoring.ScoringSettings.
+#
+# The reasons are in training/decisions/2026-12-19-twenty-hour-design.md. 03_score refuses
+# to start while one of the first four is null, or while this file differs from its
+# committed version, and records the commit it runs on. Changing a setting after scoring
+# has started means generating every model's outputs again.
+
+# A metric name from training/configs/scoring_metrics.yaml. It must not be a conditional
+# metric (durability, survival, rollback_at_h, line_burden, lead): those reward editing less.
+primary_trajectory_metric: stable_f1_k4
+# A metric name from scoring_metrics.yaml. edit_f1 is the edit micro-F1 at h = 1.
+primary_end_state_metric: edit_f1
+# The later states that the trajectory metric reads must be observed: 4 for stable_f1_k4.
+# One of 1, 2, 4 or 8: anchors.parquet has a follow-up status for those horizons only.
+min_follow_up: 4
+# "uniform" or "per_developer"; used only if the projected scoring time does not fit
+# hours_budget and on_overflow is "subset". per_developer keeps every developer in the subset.
+subset_rule: per_developer
+
+hours_budget: 6.0      # hours that scoring all seven models may take, per family
+spare: 0.15            # share added to the projected scoring time
+timing_examples: 100   # test examples in the timing run of the base model
+on_overflow: subset    # "stop": raise with the two options of spec 5.10; "subset": draw one subset

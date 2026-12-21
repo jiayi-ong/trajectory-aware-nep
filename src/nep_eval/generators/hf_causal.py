@@ -1,17 +1,29 @@
 """Hugging Face causal language model backend. The only module that imports torch."""
 
 import re
+from importlib import metadata
+from pathlib import Path
 
 import torch
 import transformers
-from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, GenerationConfig
 
 from nep_eval.config import ModelConfig
+from nep_eval.generators.adapter import adapter_sha256
 from nep_eval.generators.base import GenerationRequest, GenerationResult
+from nep_eval.generators.quantization import bnb_settings
 from nep_eval.generators.trim import trim_generated
 
 _DTYPES = {"float32": torch.float32, "float16": torch.float16, "bfloat16": torch.bfloat16}
 _COMMIT_HASH = re.compile(r"[0-9a-f]{40}")
+
+
+def _bitsandbytes_version() -> str | None:
+    """Return the installed bitsandbytes version, or None if it is not installed."""
+    try:
+        return metadata.version("bitsandbytes")
+    except metadata.PackageNotFoundError:
+        return None
 
 
 class HFCausalGenerator:
@@ -41,6 +53,13 @@ class HFCausalGenerator:
         else:
             raise ValueError(f"Device must be 'cpu' or 'cuda:<i>', got {device!r}")
 
+        if model.adapter_path is not None:
+            # Checked before any download, so a wrong adapter fails fast.
+            actual = adapter_sha256(Path(model.adapter_path))
+            if actual != model.adapter_sha256:
+                raise ValueError(f"adapter checksum mismatch for {model.adapter_path}: "
+                                 f"expected {model.adapter_sha256}, found {actual}")
+
         self.model_config = model
         self.device = torch.device(device)
         self.tokenizer_identity = f"{model.tokenizer_id}@{model.tokenizer_revision}"
@@ -55,10 +74,37 @@ class HFCausalGenerator:
             self.tokenizer.pad_token = self.tokenizer.eos_token
             self.pad_token_set_to_eos = True
 
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model.model_id, revision=model.revision, torch_dtype=_DTYPES[model.precision]
-        )
-        self.model.to(self.device)
+        # Raises for an unknown quantization or an unsupported precision pairing.
+        self.bnb_settings = bnb_settings(model.quantization, model.precision)
+        if self.bnb_settings is None:
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model.model_id, revision=model.revision, torch_dtype=_DTYPES[model.precision]
+            )
+            self.model.to(self.device)
+        else:
+            # bitsandbytes places the quantized weights itself, so .to() is not called.
+            # The compute dtype string is mapped to the torch dtype here (no torch in
+            # quantization.py).
+            kwargs = dict(self.bnb_settings)
+            if "bnb_4bit_compute_dtype" in kwargs:
+                kwargs["bnb_4bit_compute_dtype"] = _DTYPES[kwargs["bnb_4bit_compute_dtype"]]
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model.model_id, revision=model.revision, torch_dtype=_DTYPES[model.precision],
+                quantization_config=BitsAndBytesConfig(**kwargs),
+                device_map={"": str(self.device)},
+            )
+        if model.adapter_path is not None:
+            from peft import PeftModel  # imported only here: peft is needed only with an adapter
+            adapted = PeftModel.from_pretrained(self.model, model.adapter_path)
+            # PEFT only warns when the adapter's keys do not match the model. LoRA B starts
+            # at zero, so a B that is still all zero was not loaded (or never trained), and
+            # the model would silently stay the base model.
+            unloaded = [name for name, weight in adapted.named_parameters() if "lora_B" in name and not weight.any()]
+            if unloaded:
+                raise ValueError(f"adapter {model.adapter_path} leaves {len(unloaded)} LoRA B weights all zero, "
+                                 f"so it does not change the model: {unloaded[:3]}")
+            # Merged so generation runs at base-model speed and the model is a plain causal LM.
+            self.model = adapted.merge_and_unload()
         self.model.eval()
 
     def count_tokens(self, text: str) -> int:
@@ -76,7 +122,21 @@ class HFCausalGenerator:
         self.synchronize()
 
     def generate(self, requests: list[GenerationRequest]) -> list[GenerationResult]:
-        """Generate one completion per request, in request order."""
+        """Generate one completion per request, in request order.
+
+        A prompt's stop string is its closing fence, which is longer when the file itself
+        contains backticks. Stop strings apply to a whole model call, so a batch with
+        different ones makes one call per stop string. In a shared call, a file that
+        contains a shorter fence would be cut off at it.
+        """
+        stop_strings = sorted({r.stop_string for r in requests})
+        if len(stop_strings) > 1:
+            results_by_key = {}
+            for stop_string in stop_strings:
+                for result in self.generate([r for r in requests if r.stop_string == stop_string]):
+                    results_by_key[(result.example_id, result.candidate_index)] = result
+            return [results_by_key[(r.example_id, r.candidate_index)] for r in requests]
+
         first = requests[0]
         for r in requests:
             assert (r.max_new_tokens, r.stop_string, r.decoding) == (
@@ -177,6 +237,11 @@ class HFCausalGenerator:
             "torch_version": torch.__version__,
             "transformers_version": transformers.__version__,
             "pad_token_set_to_eos": self.pad_token_set_to_eos,
+            "quantization": m.quantization,
+            "bnb_settings": self.bnb_settings,
+            "bitsandbytes_version": _bitsandbytes_version(),
+            "adapter_path": m.adapter_path,
+            "adapter_sha256": m.adapter_sha256,
             # Shown for transparency only. generate() ignores it and uses an explicit config.
             "checkpoint_generation_config_ignored": self.model.generation_config.to_dict(),
         }

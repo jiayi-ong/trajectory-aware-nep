@@ -1,0 +1,22 @@
+{
+  "E": 4880,
+  "gpu_hours": 13.0,
+  "hours_used": 2.1321906160016666,
+  "margin_hours": 1.5,
+  "examples_per_hour": 3131.7705589794487,
+  "n_runs": 6,
+  "n_anchors": 4891,
+  "pass_cap": 2,
+  "effective_batch": 16,
+  "minimum": 1008,
+  "smoke_hours": 0.1752046064258333,
+  "trial_seconds": {
+    "deepseek-A-s0-lr3e-05": 1177.0448528790002,
+    "deepseek-A-s0-lr1e-04": 1177.208769836,
+    "deepseek-A-s0-lr3e-04": 1176.9764014399989,
+    "deepseek-B-s0-lr3e-05": 1170.941745166001,
+    "deepseek-B-s0-lr1e-04": 1171.486560505,
+    "deepseek-B-s0-lr3e-04": 1171.4913046469992
+  },
+  "table_sha256": "86684980a88ad37cfc15c54b3d41652d64ee92bce2741fb0834d1f4a35750630"
+}
