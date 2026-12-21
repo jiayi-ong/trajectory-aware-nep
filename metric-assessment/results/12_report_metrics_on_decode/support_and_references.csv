@@ -1,0 +1,21 @@
+metric,next state: scored,next state: value,next state: why no value,unchanged: scored,unchanged: value,unchanged: why no value
+exact_match,1.0,1.0,,1.0,0.0,
+line_jaccard,1.0,1.0,,1.0,0.8559853803524524,
+edit_f1,1.0,1.0,,1.0,0.0,
+location_f1,1.0,1.0,,1.0,0.0,
+content_f1,1.0,1.0,,1.0,0.0,
+fir,1.0,,no valid examples with a no-edit target (E0 empty),1.0,,no valid examples with a no-edit target (E0 empty)
+unnecessary_lines,1.0,,no valid examples with a no-edit target (E0 empty),1.0,,no valid examples with a no-edit target (E0 empty)
+coverage,1.0,1.0,,1.0,1.0,
+work_reduction,1.0,1.0,,1.0,0.0,
+worsening_rate,1.0,0.0,,1.0,0.0,
+stable_f1,1.0,0.5257352941176471,,1.0,0.0,
+future_at_w,1.0,0.4654890522338731,,0.7889733840304183,0.0,
+exact_within,1.0,1.0,,1.0,0.008555133079847909,
+terminal_f1,1.0,0.09052118209867696,,1.0,0.0,
+lead,1.0,0.48129675810473815,,0.0,,no predicted blocks with a complete window
+lead_lines,1.0,9.0,,0.0,,no predicted block reached a confirmed run
+durability,0.9268060836501901,0.7438422221615684,,0.0,,no predictions with edits and complete follow-up
+survival,1.0,0.5947588512328347,,0.0,,no block present at the immediate target
+rollback_at_h,1.0,0.5790523690773067,,0.0,,no block present at the immediate target with complete follow-up
+line_burden,0.973384030418251,0.4769392033542977,,0.0,,no predicted added lines with complete follow-up

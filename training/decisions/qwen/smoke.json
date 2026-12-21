@@ -1,0 +1,39 @@
+{
+  "longest_example_finite": true,
+  "peak_reserved_gb": 17.69996288,
+  "gpu_total_gb": 23.65915136,
+  "train_seconds_per_example": 0.5820806118453948,
+  "validation_seconds_per_example": 0.1777457534480002,
+  "examples_per_hour": 5749.289027979316,
+  "stop_resume_ok": true,
+  "kv_cache_gb_per_sequence": 0.14680064,
+  "lora_parameters": 18464768,
+  "elapsed_hours": 0.11365179413722222,
+  "measure_steps": 20,
+  "scoring_tokens": 5120,
+  "table_sha256": "cf724c3a610d311773948fa73e8f9328e6d1eb061475dfa417d7ed96bf1f8f2a",
+  "commit": "2a59c18928c71416c7e6abecae52ab9a09878335",
+  "environment": {
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "transformers_version": "5.24.1",
+    "bitsandbytes_version": null,
+    "cuda_available": true,
+    "cuda_version": "13.0",
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA L4",
+        "total_memory_bytes": 23659151360,
+        "compute_capability": [
+          8,
+          9
+        ]
+      }
+    ],
+    "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "platform": "colab",
+    "git_commit": "2a59c18928c71416c7e6abecae52ab9a09878335",
+    "git_dirty": false
+  }
+}

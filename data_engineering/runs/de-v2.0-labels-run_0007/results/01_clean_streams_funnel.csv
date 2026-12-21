@@ -1,0 +1,52 @@
+step,statistic,count,eda_count
+raw rows,raw rows,53614,53614
+"D1, D2",snapshots (one text each),37740,37740
+"D1, D2",pieces,3546,3546
+developer clusters,developers in a cluster,84,84
+developer clusters,clusters,30,30
+developer clusters,largest cluster,12,12
+D5,start mid-line,291,291
+D5,truncated at the end,974,974
+D5,truncated at the start,9,9
+D5,dropped (any of these),1261,1261
+D5,"kept, untestable for capture",6346,6346
+D5,window pieces (a stratum),42,42
+D4,streams after stitching,3265,3265
+D4,snapshots kept,36479,36479
+D10,js_ts,880,880
+D10,python,2358,2358
+D10,unknown,27,27
+D10,< 10k chars,2762,2762
+D10,>= 10k chars,503,503
+D10,window streams,41,41
+"D6, D7",events: inserted,5355,5355
+"D6, D7",events: stale,107,107
+"D6, D7",events: capture defect,115,115
+"D6, D7",events: unresolved,254,254
+D8,AI insertion seen: steps,2189,2189
+D8,AI insertion unseen: steps,242,242
+D8,developer step: steps,35675,35675
+D8,possible AI insertion: steps,464,464
+D8,AI insertion seen: changed,2189,2189
+D8,AI insertion unseen: changed,240,240
+D8,developer step: changed,34409,34409
+D8,possible AI insertion: changed,439,439
+D9 and flags,exact repeat (developer steps that change nothing),1266,1266
+D9 and flags,redaction flip only,4,4
+D9 and flags,redaction flip and real change,731,731
+D9 and flags,whitespace only,1323,1323
+D9 and flags,order unknown (tie),251,251
+D9 and flags,bridges a dropped snapshot,541,541
+D9 and flags,crosses a stitch,272,272
+D9 and flags,merge-created,2521,2521
+D9 and flags,dissimilar,1327,1327
+D9 and flags,"A-B-A out step, deletion",82,82
+D9 and flags,"A-B-A out step, insertion",13,13
+D9 and flags,"A-B-A out step, other",190,190
+D9 and flags,A-B-A return step or inside an excursion,2216,2216
+D9 and flags,pause at or above the gap valley,2264,2264
+D9 and flags,from y0,5125,5125
+D9 and flags,untestable for capture,8105,8105
+D9 and flags,any flag,16304,16304
+output,states,41834,41834
+output,steps,38570,38570

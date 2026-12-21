@@ -1,0 +1,6 @@
+boundary,code,steps
+context_switch,partly,5
+context_switch,supported,10
+none,partly,2
+none,supported,18
+phase_boundary,supported,5

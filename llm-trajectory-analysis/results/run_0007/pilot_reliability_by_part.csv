@@ -1,0 +1,15 @@
+by,value,steps,windows,intent agreement (3 classes),intent kappa (3 classes),both decided,intent agreement where both decided,intent kappa where both decided,cut agreement (3 classes),cut kappa (3 classes),cut yes within 1 step,file identity agreement,edit kind agreement
+stratum,js_ts | < 10k chars,93,8,0.9677,0.9097,0.9247,0.9884,0.9561,0.9677,0.9097,0.9333,1.0,1.0
+stratum,js_ts | >= 10k chars,53,8,0.9434,0.8753,0.7358,1.0,1.0,0.9434,0.8753,0.875,1.0,1.0
+stratum,python | < 10k chars,74,8,0.9189,0.7839,0.9054,0.9851,0.9475,0.9189,0.7839,1.0,1.0,1.0
+stratum,python | >= 10k chars,82,8,0.9878,0.9691,0.9146,1.0,1.0,0.9878,0.9691,0.9643,0.9878,0.9878
+position,1,32,32,0.9062,0.8049,0.7188,0.9565,0.7767,0.9062,0.8049,0.8333,1.0,1.0
+position,2-4,80,32,0.9375,0.8514,0.8625,1.0,1.0,0.9375,0.8514,0.9199,0.9875,1.0
+position,5-8,70,18,0.9857,0.9566,0.9143,1.0,1.0,0.9857,0.9566,1.0,1.0,1.0
+position,9+,120,17,0.9667,0.9121,0.925,0.991,0.9689,0.9667,0.9121,0.9524,1.0,0.9917
+slot,"first step, after context",15,15,0.9333,0.8571,0.8667,0.9231,0.7547,0.9333,0.8571,0.8333,1.0,1.0
+slot,"first step, window starts a stream",17,17,0.8824,0.7424,0.5882,1.0,,0.8824,0.7424,,1.0,1.0
+slot,later steps,270,32,0.963,0.9025,0.9037,0.9959,0.9846,0.963,0.9025,0.9512,0.9963,0.9963
+step_label,AI insertion seen,13,10,1.0,,1.0,1.0,,1.0,,,1.0,1.0
+step_label,AI insertion unseen,1,1,1.0,,1.0,1.0,,1.0,,,1.0,1.0
+step_label,developer step,288,32,0.9549,0.8897,0.8785,0.9921,0.9709,0.9549,0.8897,0.9538,0.9965,0.9965

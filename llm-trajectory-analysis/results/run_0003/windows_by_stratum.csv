@@ -1,0 +1,7 @@
+stratum,windows,eligible,sampled,median_prompt_chars
+js_ts | < 10k chars,236,235,6,8526.0
+js_ts | >= 10k chars,23,21,6,41044.0
+python | < 10k chars,592,584,6,13549.5
+python | >= 10k chars,89,72,6,41975.0
+unknown | < 10k chars,4,4,4,1713.0
+unknown | >= 10k chars,1,1,1,22036.0

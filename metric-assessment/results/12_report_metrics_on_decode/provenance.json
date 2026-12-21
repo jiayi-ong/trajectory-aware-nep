@@ -1,0 +1,19 @@
+{
+  "git_commit": "031c74fe640575303e1c8bae919796568de0a529",
+  "git_dirty": true,
+  "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "scipy": "1.17.1",
+    "rapidfuzz": "3.14.6",
+    "pyyaml": "6.0.4",
+    "psutil": "7.2.2",
+    "matplotlib": "3.11.2",
+    "torch": null,
+    "transformers": null
+  },
+  "timestamp_utc": "2026-12-20T07:14:39.002470+00:00"
+}

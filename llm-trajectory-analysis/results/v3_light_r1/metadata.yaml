@@ -1,0 +1,58 @@
+round: v3_light_r1
+sheet_id: v3_light-fd66eae3
+prompt:
+  name: trajectory_v3
+  sha256: d1214b97b762d1560728e24e2a45a63e5e54bb52dd1a6efcd6ca5f289164c433
+config:
+  batch: v3_light
+  description: 'Light reviewed batch: 8 windows of run_0007, at most 30 steps per
+    person, the LLM and 2 of 5 people per step'
+  sample:
+    min_steps: 60
+    seed: 20261217
+  labellers:
+    llm:
+    - run_0007
+    human:
+    - L1
+    - L2
+    - L3
+    - L4
+    - L5
+  assign:
+    rule: whole_windows
+    llm_share: 1.0
+    human_share: null
+    human_steps: 30
+    min_labels: 3
+    seed: 20261217
+  collect:
+    round: 1
+    skipped:
+    - L5
+  reconcile:
+    rule: human_majority
+    min_human_votes: 2
+    min_agreement: 0.66
+    min_alpha: 0.5
+    target_labels: 50
+  output_root: outputs/llm-trajectory-analysis
+  results_root: llm-trajectory-analysis/results
+  clean_streams_dir: data/processed/clean_streams
+provenance:
+  git_commit: 3da0e370831276013a914663dcc954f6e81ef9f2
+  python_version: 3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934
+    64 bit (AMD64)]
+  platform: Windows-10-10.0.26300-SP0
+  packages:
+    numpy: 2.4.6
+    pandas: 3.1.1
+    pyarrow: 26.0.1
+    scipy: 1.17.1
+    rapidfuzz: 3.14.6
+    pyyaml: 6.0.4
+    psutil: 7.2.2
+    matplotlib: 3.11.2
+    torch: null
+    transformers: null
+  timestamp_utc: '2026-12-20T00:46:34.002953+00:00'

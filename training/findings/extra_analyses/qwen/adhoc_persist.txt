@@ -1,0 +1,12 @@
+        model  kept_at_y3     n  n_dev
+0  REAL EDITS       0.419  2105     47
+1        base       0.724    29     17
+2        A-s0       0.772   167     31
+3        B-s0       0.774   133     28
+4        A-s1       0.755   151     29
+5        B-s1       0.778   126     27
+6        A-s2       0.766   158     31
+7        B-s2       0.750   116     29
+528 scored anchors 972 blocks 2105 intact/partly/gone [0.475, 0.411, 0.114] stable k {2: 0.475, 3: 0.404, 4: 0.348} no stable k4 0.607
+865 test anchors 1437 blocks 3400 intact/partly/gone [0.467, 0.417, 0.116] stable k {2: 0.467, 3: 0.391, 4: 0.337} no stable k4 0.599
+oracle y1: S 0.5165609584214236 k2 0.6436855670103093

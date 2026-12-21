@@ -1,0 +1,266 @@
+{
+  "format": "human_labels_v2",
+  "sheet_id": "v3_light-fd66eae3",
+  "labeller": "L4",
+  "exported_utc": "2026-12-19T16:31:59.307Z",
+  "fields": [
+    "edit_kind",
+    "file_identity",
+    "intent_change",
+    "confidence"
+  ],
+  "items": [
+    {
+      "item_id": "H044",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H045",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H040",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H041",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H042",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H043",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H020",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H021",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H022",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H023",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H001",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H002",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H003",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H004",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H005",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H006",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H007",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H008",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H009",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H010",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H011",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H012",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H013",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H014",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H015",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H016",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H059",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H060",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    }
+  ]
+}

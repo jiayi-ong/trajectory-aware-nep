@@ -1,0 +1,30 @@
+stable_f1 {'k': 4} stable_f1 [(np.float64(0.013), [0.0, 0.037]), (np.float64(0.141), [0.11, 0.168]), (np.float64(0.12), [0.082, 0.16])]
+stable_f1 {'k': 4} stable_precision [(np.float64(0.019), [0.0, 0.066]), (np.float64(0.122), [0.089, 0.154]), (np.float64(0.129), [0.08, 0.19])]
+stable_f1 {'k': 4} stable_recall [(np.float64(0.01), [0.0, 0.028]), (np.float64(0.168), [0.123, 0.211]), (np.float64(0.112), [0.075, 0.155])]
+edit_f1 {} edit_f1 [(np.float64(0.017), [0.003, 0.033]), (np.float64(0.19), [0.151, 0.224]), (np.float64(0.149), [0.114, 0.185])]
+edit_f1 {} edit_precision [(np.float64(0.055), [0.01, 0.166]), (np.float64(0.31), [0.26, 0.358]), (np.float64(0.345), [0.275, 0.424])]
+edit_f1 {} edit_recall [(np.float64(0.01), [0.002, 0.019]), (np.float64(0.137), [0.103, 0.171]), (np.float64(0.095), [0.069, 0.124])]
+stable_f1 {'k': 2} stable_f1 [(np.float64(0.016), [0.0, 0.041]), (np.float64(0.157), [0.122, 0.186]), (np.float64(0.128), [0.09, 0.168])]
+location_f1 {} location_f1 [(np.float64(0.029), [0.008, 0.055]), (np.float64(0.275), [0.216, 0.328]), (np.float64(0.222), [0.163, 0.281])]
+content_f1 {} content_f1 [(np.float64(0.099), [0.054, 0.145]), (np.float64(0.331), [0.284, 0.373]), (np.float64(0.251), [0.206, 0.299])]
+future_at_w {'W': 3, 'k': 2} future_at_w [(np.float64(0.016), [0.003, 0.033]), (np.float64(0.148), [0.116, 0.179]), (np.float64(0.11), [0.08, 0.143])]
+work_reduction {} work_reduction [(np.float64(-0.125), [-0.275, -0.028]), (np.float64(-0.142), [-0.246, -0.054]), (np.float64(-0.043), [-0.105, 0.004])]
+exact_match {'h': 1} exact_match [(np.float64(0.0), [0.0, 0.0]), (np.float64(0.008), [0.001, 0.017]), (np.float64(0.007), [0.001, 0.015])]
+coverage {} coverage [(np.float64(0.956), [0.922, 0.983]), (np.float64(0.948), [0.91, 0.977]), (np.float64(0.947), [0.905, 0.976])]
+missing as misses
+base {'S4': [0.012], 'F': [0.016], 'S2': [0.015]}
+A {'S4': [0.132, 0.138, 0.131], 'F': [0.167, 0.197, 0.179], 'S2': [0.142, 0.155, 0.148]}
+B {'S4': [0.111, 0.11, 0.11], 'F': [0.13, 0.151, 0.137], 'S2': [0.119, 0.124, 0.114]}
+
+MISSING AS MISSES: anchors 528, developers 43
+   S4 B-A -0.0234 [-0.0462 -0.0012] seeds [np.float64(-0.0209), np.float64(-0.028), np.float64(-0.0211)]
+   F B-A -0.0416 [-0.0605 -0.0218] seeds [np.float64(-0.0371), np.float64(-0.0456), np.float64(-0.0421)]
+   S2 B-A -0.0298 [-0.0555 -0.0057] seeds [np.float64(-0.0229), np.float64(-0.032), np.float64(-0.0346)]
+   I     0.0182 [-0.0035  0.0421] seeds [np.float64(0.0162), np.float64(0.0176), np.float64(0.0209)]
+all (np.float64(107.8), np.float64(0.094))
+size 21-100 36 21 (np.float64(26.4), np.float64(0.191))
+size 6-20 168 37 (np.float64(69.9), np.float64(0.117))
+size 2-5 301 37 (np.float64(88.7), np.float64(0.104))
+size 1 23 11 (np.float64(14.9), np.float64(0.254))
+lang python 331 30 (np.float64(72.7), np.float64(0.115))
+lang js_ts 197 14 (np.float64(36.6), np.float64(0.162))

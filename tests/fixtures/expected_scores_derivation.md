@@ -2,8 +2,9 @@
 
 Every expected value in `expected_scores.yaml` is derived below by hand from the
 metric definitions in `docs/project-context.md` ("Shared notation", metrics 1–5)
-and the diff, match and parser policy in spec §7.3 and §8.1–8.4. No package code
-was run to produce any of these values.
+and the diff, match and parser policy in spec §7.3 and §8.1–8.4. Section 8 (stable
+F1) follows `docs/metric-definitions.md` §3.2 and M6. No package code was run to
+produce any of these values.
 
 The only tool used was the pure-Python `lcs_reference` function copied from
 `tests/unit/test_matching.py`, run in a Python shell to cross-check the two LCS
@@ -286,7 +287,8 @@ blocks P, the match, D = d(ŷ, y1), J, EM. `follow_up` = n − 1 − a.
 ### t4:2 — item 10, raise row (failed after max_attempts = 2)
 - x = s2, y1 = s3. The dummy raises `DummyExpectedError("dummy expected error")`
   on every attempt; after 2 failed records the status is `failed`, parse status
-  `no_prediction`, reason `"DummyExpectedError: dummy expected error"`.
+  `no_prediction`, reason `"DummyExpectedError"`: the exception type only, because the
+  message could quote input text; the message stays in the observation records.
   Its batch-mate fails once with it and then completes alone on the retry, so the
   batch-mate's scores are unaffected.
 - Reference side only: |R| = 1 (replace [3,4) `K3b`), W = 2. follow_up = 2.
@@ -483,3 +485,110 @@ equal and did not say where rows went, so they were replaced.
 The dummy outputs and the parser are the same in both arms, and so are the
 references. Every paired difference cap3 − cap1 is therefore exactly 0 where it is
 available.
+
+## 8. Stable F1 at k = 3 (`stable_f1_k3`)
+
+This section follows `docs/metric-definitions.md` §3.2 (`retention_v1`) and M6,
+with k = 3 and `gap_allowance` = 0. A reference block r ∈ R = E(x, y1) is
+**stable** when it is present (ρ(r, h) = 1) at every h = 1, 2, 3. ρ(r, 1) = 1 by
+construction (§3.3). The predicted blocks P are the ones in section 4.
+
+Rules used in the working:
+
+- Each later state y_h is aligned with the anchor x, not with the state before it.
+  Every fixture line is distinct, so the aligned lines are the unchanged ones.
+- A line of y_h with no aligned anchor line has region (a, b): the anchor indices
+  of the nearest aligned lines above and below (−1 and n at the file ends). It is
+  at the block's site when its gaps [a+1, b] overlap the site. An insert at g
+  has site [g, g]; a replace of x[s:e] has site [s, e].
+- ρ = (retained added lines + retained removed lines) / (added + removed). An added
+  line is retained when it is among the unaligned lines at the site. A removed
+  anchor line is retained while it stays unaligned.
+- Status: a row without a valid prediction is `unavailable`, whatever its
+  follow-up. A valid row with F = n − 1 − a < 3 is `censored`. Every other row is
+  `ok`.
+
+### Statuses, condition cap3
+
+- `ok` (8 rows, valid with F ≥ 3): t1:0 (F = 6), t1:1 (5), t1:2 (4), t1:3 (3),
+  t2:0 (3), t3:0 (3), t4:0 (4), t4:1 (3).
+- `censored` (6 rows, valid with F < 3): t1:4 (2), t1:5 (1), t2:1 (2), t3:1 (2),
+  t3:2 (1), t6:0 (1).
+- `unavailable` (4 rows, no valid prediction): t2:2 (invalid), t4:2 (failed),
+  t4:3 (invalid), t5:0 (skipped).
+
+### Per anchor, condition cap3
+
+✓ means present (ρ = 1) and ✗ absent. "Credit" is M(P, R^(3)). After the table was
+written, `nep_eval.retention.is_present` was run on the same blocks and states as
+the check, and then `pytest tests/integration`. Both agreed with every entry on the
+first run.
+
+| anchor | \|R\| | block of R | y1 | y2 | y3 | \|R^(3)\| | \|P\| | credit | reason |
+|---|---|---|---|---|---|---|---|---|---|
+| t1:0 | 1 | insert [2,2) `N` | ✓ | ✓ | ✓ | 1 | 1 | 1 | y2 = y3 = s1 keep N between B and H; P = R, so q = 1 |
+| t1:1 | 0 | none | | | | 0 | 0 | 0 | no-change target and no-change prediction |
+| t1:2 | 0 | none | | | | 0 | 1 | 0 | no-change target; the spurious block counts in \|P\| only |
+| t1:3 | 1 | replace [3,4) `H`→`D` | ✓ | ✓ | ✗ | 0 | 1 | 0 | D survives the adjacent N→F at y2, then is replaced by P at y3 |
+| t2:0 | 1 | insert [3,3) `R3` | ✓ | ✓ | ✓ | 1 | 1 | 0 | R3 stays after R2 while R1b, R4 and R5 arrive; P is at another span |
+| t3:0 | 1 | replace [3,4) `Hn`→`Hy` | ✓ | ✗ | ✓ | 0 | 1 | 0 | y2 drops the final newline again; with no gap allowed, y3 cannot restore it |
+| t4:0 | 1 | insert [3,3) `K3` | ✓ | ✓ | ✗ | 0 | 1 | 0 | K3 survives the adjacent K2→K2b at y2, then becomes K3b at y3 |
+| t4:1 | 1 | replace [2,3) `K2`→`K2b` | ✓ | ✓ | ✓ | 1 | 1 | 0 | K2b stays while K3→K3b and Kc follow; P = replace [1,4) is at another span |
+
+Working for the anchors whose later states change the file:
+
+- **t1:3.** x = s3 = A B N H. y2 = s5 = A B F D: only A and B align, so N and H
+  are unaligned. F and D have region (1, 4), gaps [2, 4], which overlap the site
+  [3, 4]. Added: D is among {F, D}, retained. Removed: H stays unaligned, retained.
+  ρ = 2/2. At y3 = s6 = A B F P the unaligned lines are {F, P}, so D is lost and
+  ρ = (0 + 1)/2 = 1/2.
+- **t2:0.** x = s0 = R0 R1 R2. y2 = s2 = R0 R1b R2 R3 R4: R0 and R2 align. R1b has
+  region (0, 2), gaps [1, 2], which is not the site [3, 3]. R3 and R4 have region
+  (2, 3), gaps [3, 3], which is the site. Added: R3 is among {R3, R4}, so ρ = 1.
+  y3 = s3 adds R5 below R4, which is also at gaps [3, 3], so ρ = 1.
+- **t3:0.** x = s0 = G0 G1 G2 Hn. y2 = s2 = G0 G1b G2 Hn: the run G2 Hn aligns,
+  so the removed anchor line Hn (index 3) is aligned again, and its removal is
+  lost. The only unaligned line, G1b, has gaps [1, 2], so Hy is not at the site
+  [3, 4]. ρ = 0/2. At y3 = s3 = G0 G1b G2 Hy NL NL, Hn is unaligned again, and Hy,
+  NL, NL have region (2, 4), gaps [3, 4]. Both sides are retained, so ρ = 1. With
+  `gap_allowance` = 0, a block absent at y2 is not stable.
+- **t4:0.** x = s0 = K0 K1 K2. y2 = s2 = K0 K1 K2b K3: K0 and K1 align. K2b and K3
+  have region (1, 3), gaps [2, 3], which overlap the site [3, 3]. K3 is among them,
+  so ρ = 1. At y3 = s3 the unaligned lines are {K2b, K3b}, so ρ = 0.
+- **t4:1.** x = s1 = K0 K1 K2 K3. y2 = s3 = K0 K1 K2b K3b: K0 and K1 align. K2b
+  and K3b have region (1, 4), gaps [2, 4], which overlap the site [2, 3]. Added:
+  K2b is retained. Removed: K2 stays unaligned. ρ = 2/2. y3 = s4 adds Kc in the
+  same region, and nothing else changes, so ρ = 1.
+
+### Pooled values, condition cap3
+
+Over the 8 `ok` rows:
+
+- ΣM = 1 (t1:0), with every other credit 0.
+- Σ|P| = 7 (1 for each ok row except t1:1).
+- Σ|R^(3)| = 3 (t1:0, t2:0, t4:1).
+- Σ|R| = 6 (1 for each ok row except t1:1 and t1:2).
+
+So stable precision = 1/7, stable recall = 1/3, stable F1 = 2·1/(7 + 3) = **1/5**,
+and stable-reference prevalence = 3/6 = **1/2**. Each output has n_eligible = 8.
+
+### Pooled values, condition no_change
+
+ŷ = x for every row, and every row is valid. The `ok` rows are the same 8 anchors,
+because the status depends only on F once the row is valid. The references do not
+depend on the prediction, so Σ|R^(3)| = 3 and Σ|R| = 6 as in cap3.
+
+- P = ∅ for every row, so ΣM = 0 and Σ|P| = 0.
+- Stable precision = 0/0: **unavailable** (no predicted blocks).
+- Stable recall = 0/3 = **0**, and stable F1 = 0/(0 + 3) = **0**.
+- Stable-reference prevalence = 3/6 = **1/2**. Each output has n_eligible = 8.
+
+### Why block identity was rejected
+
+A rule that counts r as stable only when the identical block (op, start, end,
+payload) appears in E(x, y_h) misreads an adjacent follow-up edit. For t2:0,
+E(x, y2) with x = R0 R1 R2 and y2 = R0 R1b R2 R3 R4 holds the single block
+insert [3,3) `R3 R4`, because diff_v1 merges the two inserted lines. That block is
+not identical to insert [3,3) `R3`, so block identity calls R3 transient. The
+developer kept R3 and added R4 right below it. ρ compares lines at the site, finds
+R3, and counts it as stable.

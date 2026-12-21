@@ -17,6 +17,7 @@ def _model(precision: str) -> ModelConfig:
     return ModelConfig(
         backend="hf_causal", model_id=TINY_ID, revision=TINY_REVISION,
         tokenizer_id=TINY_ID, tokenizer_revision=TINY_REVISION, precision=precision,
+        quantization="none",
     )
 
 
@@ -40,6 +41,27 @@ def test_hf_tiny_model_smoke() -> None:
     assert result.generated_token_count == len(result.generated_token_ids)
     assert generator.tokenizer_identity == f"{TINY_ID}@{TINY_REVISION}"
     assert generator.peak_memory() == {}
+
+
+def test_hf_batch_with_different_stop_strings() -> None:
+    """Each request stops at its own stop string only, and the results keep the request order."""
+    from nep_eval.generators.hf_causal import HFCausalGenerator
+
+    generator = HFCausalGenerator(_model("float32"), "cpu")
+    free = GenerationRequest(
+        example_id="e1", candidate_index=0, attempt_index=0,
+        prompt_text="def add(a, b):\n    return", stop_string="never generated",
+        max_new_tokens=8, seed=None, decoding=DecodingConfig(strategy="greedy"),
+    )
+    [free_result] = generator.generate([free])
+    assert free_result.stop_reason == "max_new_tokens"
+    # The same prompt, stopping at text the model is known to produce.
+    stopped = dataclasses.replace(free, example_id="e2", stop_string=free_result.raw_output[2:4])
+    results = generator.generate([free, stopped, dataclasses.replace(free, example_id="e3")])
+    assert [r.example_id for r in results] == ["e1", "e2", "e3"]
+    assert results[1].stop_reason != "max_new_tokens"
+    assert results[1].generated_token_count < free_result.generated_token_count
+    assert results[0].raw_output == results[2].raw_output == free_result.raw_output
 
 
 def test_hf_records_resolved_commit() -> None:

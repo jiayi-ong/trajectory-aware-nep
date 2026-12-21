@@ -1,0 +1,7 @@
+level,family,units,transitions inside sessions,sessions with ≥ 2 units,median units per session (≥ 2)
+snapshots,python,28151,23882,2876,4.0
+snapshots,js_ts,9589,8082,1030,4.0
+exact states,python,27197,22928,2865,4.0
+exact states,js_ts,9189,7682,1024,4.0
+formatting states (fmt_tokens),python,26635,22366,2842,4.0
+formatting states (fmt_tokens),js_ts,8958,7451,1009,4.0

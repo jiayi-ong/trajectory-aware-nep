@@ -1,0 +1,3 @@
+rows,n,outcome in file,outcome in snippet,snippet equals full snippet,snippet in file,failures found after collapsing whitespace,outcome not in file
+unshared,28694,28075,26745,28692,28118,1,619
+shared,24919,10616,8833,9128,9643,308,14303

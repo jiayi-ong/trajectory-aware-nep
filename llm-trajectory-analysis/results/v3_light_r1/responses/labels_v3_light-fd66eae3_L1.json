@@ -1,0 +1,275 @@
+{
+  "format": "human_labels_v2",
+  "sheet_id": "v3_light-fd66eae3",
+  "labeller": "L1",
+  "exported_utc": "2026-12-19T21:20:20.658Z",
+  "fields": [
+    "edit_kind",
+    "file_identity",
+    "intent_change",
+    "confidence"
+  ],
+  "items": [
+    {
+      "item_id": "H024",
+      "edit_kind": "anonymization_only",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H025",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H026",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H027",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H028",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H029",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H030",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H031",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H032",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H033",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H034",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H035",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H036",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H037",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H038",
+      "edit_kind": "substantive",
+      "file_identity": "different_file",
+      "intent_change": "unclear",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H039",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H017",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H018",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H019",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H040",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H041",
+      "edit_kind": "anonymization_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H042",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H043",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H044",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H045",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H020",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "unclear",
+      "confidence": "medium",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H021",
+      "edit_kind": "no_text_change",
+      "file_identity": "same_file",
+      "intent_change": "no",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H022",
+      "edit_kind": "presentation_only",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    },
+    {
+      "item_id": "H023",
+      "edit_kind": "substantive",
+      "file_identity": "same_file",
+      "intent_change": "yes",
+      "confidence": "high",
+      "skipped": false,
+      "rules_do_not_settle": false
+    }
+  ]
+}

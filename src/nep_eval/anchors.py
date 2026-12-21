@@ -1,5 +1,7 @@
 """Anchor scheduling and visible context (one anchor per step except the last)."""
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from nep_eval.data import Step, Trajectory
 
@@ -61,6 +63,47 @@ def build_schedule(
                     available_follow_up=num_steps - 1 - anchor,
                 ))
     return items
+
+
+def load_example_ids(path: Path) -> list[str]:
+    """Reads a fixed example list: a JSON list of example IDs.
+
+    Args:
+        path: The JSON file. Each ID is a make_example_id string such as "t1:0".
+
+    Returns:
+        The IDs, in file order.
+
+    Raises:
+        ValueError: If the file is not a list of strings, or an ID repeats.
+    """
+    ids = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        raise ValueError(f"{path}: the example list must be a JSON list of strings")
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    if duplicates:
+        raise ValueError(f"{path}: duplicate example IDs {duplicates[:10]}")
+    return ids
+
+
+def filter_schedule(schedule: list[ScheduledItem], example_ids: list[str]) -> list[ScheduledItem]:
+    """Keeps only the items of the listed examples, in schedule order.
+
+    Every candidate of a kept example is kept.
+
+    Args:
+        schedule: The full schedule from build_schedule.
+        example_ids: The examples to keep.
+
+    Raises:
+        ValueError: If an ID is not in the schedule. The message lists up to 10.
+    """
+    known = {item.example_id for item in schedule}
+    unknown = [i for i in example_ids if i not in known]
+    if unknown:
+        raise ValueError(f"{len(unknown)} example ID(s) are not in the schedule, for example {unknown[:10]}")
+    wanted = set(example_ids)
+    return [item for item in schedule if item.example_id in wanted]
 
 
 def visible_steps(trajectory: Trajectory, anchor_index: int, context_cap: int) -> list[Step]:

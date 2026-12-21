@@ -6,6 +6,8 @@ credit is C = 2 * LCS / (|a| + |b|), and the block score is the maximum-total
 one-to-one assignment M(P, R) = max over one-to-one A of sum of q(p, r).
 """
 
+from collections.abc import Callable
+
 import numpy as np
 from rapidfuzz.distance import LCSseq
 from scipy.optimize import linear_sum_assignment
@@ -13,6 +15,8 @@ from scipy.optimize import linear_sum_assignment
 from nep_eval.diffs import Block
 
 MATCH_VERSION = "match_v1"
+LOCATION_MATCH_VERSION = "match_location_v1"
+CONTENT_MATCH_VERSION = "match_content_v1"
 
 
 def lcs_length(a: str, b: str) -> int:
@@ -47,6 +51,22 @@ def match_credit(p: Block, r: Block) -> float:
     return location * content_credit(p.payload, r.payload) * operation
 
 
+def location_credit(p: Block, r: Block) -> float:
+    """Returns q = L alone (match_location_v1): 1 for an identical span, else 0.
+
+    Used by location-only edit F1 (A1 in docs/metric-definitions.md).
+    """
+    return 1.0 if (p.start == r.start and p.end == r.end) else 0.0
+
+
+def content_only_credit(p: Block, r: Block) -> float:
+    """Returns q = C alone (match_content_v1), whatever the site or operation.
+
+    Used by content-only edit F1 (A2 in docs/metric-definitions.md).
+    """
+    return content_credit(p.payload, r.payload)
+
+
 def max_one_to_one(q: np.ndarray) -> tuple[float, list[tuple[int, int, float]]]:
     """Returns M(P, R) and the matched pairs for a credit matrix q.
 
@@ -66,16 +86,24 @@ def max_one_to_one(q: np.ndarray) -> tuple[float, list[tuple[int, int, float]]]:
 
 
 def match_blocks(
-    pred: list[Block], ref: list[Block]
+    pred: list[Block],
+    ref: list[Block],
+    credit: Callable[[Block, Block], float] = match_credit,
 ) -> tuple[float, list[tuple[int, int, float]]]:
     """Builds the credit matrix for two block lists and assigns them one-to-one.
 
     Under strict location each span holds at most one block per side, so the
     assignment is unique. The solver is kept because it is the definition of
-    M, and it stays correct if location matching becomes tolerant.
+    M, and it is what makes content-only credit, where any pair can earn
+    credit, a true maximum.
+
+    Args:
+        pred: Predicted blocks.
+        ref: Reference blocks.
+        credit: The pair credit q; match_v1's L * C * O by default.
     """
     q = np.zeros((len(pred), len(ref)), dtype=float)
     for i, p in enumerate(pred):
         for j, r in enumerate(ref):
-            q[i, j] = match_credit(p, r)
+            q[i, j] = credit(p, r)
     return max_one_to_one(q)

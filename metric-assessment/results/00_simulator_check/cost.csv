@@ -1,0 +1,4 @@
+step,seconds,"seconds per 1,000 examples"
+simulate,1.35,0.37
+predict,2.16,0.59
+all 20 metrics,15.97,4.34

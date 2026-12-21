@@ -1,0 +1,13 @@
+field,shared_snapshots_differing,across_share,groups_differing,within_share,owner
+outcome_timestamp,9057,1.0,1,0.0002,group
+edit_timestamp,0,0.0,4834,0.829,snapshot
+is_outcome,0,0.0,2636,0.4521,snapshot
+user_id,0,0.0,0,0.0,developer
+model,8139,0.8986,0,0.0,group
+outcome,9038,0.9979,2465,0.4227,"(group, snapshot) pair"
+outcome_snippet,9017,0.9956,2451,0.4203,"(group, snapshot) pair"
+outcome_full_snippet,9017,0.9956,2453,0.4207,"(group, snapshot) pair"
+outcome_full_file,9049,0.9991,2486,0.4263,"(group, snapshot) pair"
+edit_snippet,7299,0.8059,4585,0.7863,"(group, snapshot) pair"
+edit_full_file,83,0.0092,4829,0.8282,snapshot
+edit_full_snippet,7437,0.8211,4672,0.8012,"(group, snapshot) pair"

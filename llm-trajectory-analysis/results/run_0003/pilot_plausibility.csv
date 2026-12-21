@@ -1,0 +1,14 @@
+fact,label,"steps, run_0003","rate with fact, run_0003","rate without, run_0003","steps, run_0004","rate with fact, run_0004","rate without, run_0004"
+exact repeat,tag no_change,9,1.0,0.0,9,1.0,0.0
+exact repeat,boundary none,9,1.0,0.81,9,1.0,0.802
+whitespace only,tag formatting_only,6,1.0,0.028,8,1.0,0.021
+whitespace only,boundary none,6,0.833,0.817,8,1.0,0.803
+anonymization flip only,tag redaction_change,0,,0.0,0,,0.0
+dissimilar (sim < 0.5),file identity different or unclear,4,0.25,0.019,5,0.4,0.033
+dissimilar (sim < 0.5),boundary context_switch,4,0.5,0.102,5,0.6,0.112
+merge-created,file identity different or unclear,17,0.0,0.025,20,0.1,0.035
+merge-created,boundary context_switch,17,0.176,0.104,20,0.2,0.115
+A-B-A out step,any change point,1,0.0,0.183,1,0.0,0.192
+A-B-A return or inside,tag rollback or self_correction,1,1.0,0.417,1,1.0,0.416
+pause >= gap valley (7.15 h),any change point,12,0.5,0.164,16,0.562,0.165
+AI insertion seen,any change point,5,0.0,0.187,5,0.0,0.195

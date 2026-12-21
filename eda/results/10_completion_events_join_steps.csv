@@ -1,0 +1,5 @@
+kind,across pieces,steps,dissimilar,dissimilar share
+kept apart,False,8649,270,0.0312
+kept apart,True,693,105,0.1515
+stitched,False,3995,113,0.0283
+stitched,True,283,8,0.0283

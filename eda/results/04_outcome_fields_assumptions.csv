@@ -1,0 +1,12 @@
+id,statement,test,exceptions,cases,informs,status
+A04.1,"On unshared rows, outcome lies inside outcome_full_file",section 1,619,28694,y0,fails
+A04.2,"On shared rows, outcome lies inside outcome_full_file",section 1,14303,24919,outcome fields; notebook 05,fails
+A04.3,"On unshared rows, outcome_snippet equals outcome_full_snippet",section 1,2,28694,outcome fields,holds with exceptions
+A04.4,Every group has a unique own outcome,section 2: groups with a multiple or undefined one,1170,5831,"y0 (recovery, notebook 05)",fails
+A04.5,The completion text occurs exactly once in y0,section 3,524,4661,y0 (locating the completion),fails
+A04.6,y0 is the previous recorded state P with the completion inserted (or equal to it),section 4,278,1089,y0,fails
+A04.7,The change from the previous recorded state to y0 contains the completion,section 4,50,1089,y0,fails
+A04.8,The first snapshot S0 equals y0,section 7,4659,4661,y0 as state 0,fails
+A04.9,Each published median is reproduced by some raw field,section 8: figures no candidate reproduces,1,4,documentation,fails
+A04.10,"Without a changed snapshot between S and the acceptance, y0 is S with the completion inserted (or S)",section 5,51,1348,y0,fails
+A04.11,No changed snapshot lies between S and the acceptance,section 5: stale,49,1397,y0 (stale),fails

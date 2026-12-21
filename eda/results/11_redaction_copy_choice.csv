@@ -1,0 +1,5 @@
+criterion,as many tags,fewer tags,more tags,all
+earliest,20,0,0,20
+neighbours,48,4,5,57
+tags,0,0,6,6
+all,68,4,11,83

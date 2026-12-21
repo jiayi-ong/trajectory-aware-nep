@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="300" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <marker id="arr-pink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Consecutive identical captures collapse into one distinct state; nothing else is removed.</text>
+
+  <!-- Clean captures -->
+  <text x="20" y="92" fill="#57606a">clean captures</text>
+  <g stroke-width="1.5" marker-end="url(#arr)">
+    <line x1="158" y1="87" x2="182" y2="87" stroke="#8c959f" stroke-dasharray="3 3"/>
+    <line x1="218" y1="87" x2="242" y2="87" stroke="#e64980" marker-end="url(#arr-pink)"/>
+    <line x1="278" y1="87" x2="302" y2="87" stroke="#8c959f"/>
+    <line x1="338" y1="87" x2="362" y2="87" stroke="#8c959f" stroke-dasharray="3 3"/>
+    <line x1="398" y1="87" x2="422" y2="87" stroke="#8c959f"/>
+  </g>
+  <g fill="#ffffff" stroke="#57606a" stroke-width="1.5">
+    <rect x="130" y="73" width="28" height="28" rx="4"/><rect x="190" y="73" width="28" height="28" rx="4"/>
+    <rect x="250" y="73" width="28" height="28" rx="4"/>
+    <rect x="310" y="73" width="28" height="28" rx="4"/><rect x="370" y="73" width="28" height="28" rx="4"/>
+    <rect x="430" y="73" width="28" height="28" rx="4"/>
+  </g>
+  <g text-anchor="middle"><text x="144" y="92">A</text><text x="204" y="92">A</text><text x="264" y="92">B</text><text x="324" y="92">C</text><text x="384" y="92">C</text><text x="444" y="92">A</text></g>
+  <text x="170" y="66" font-size="12" text-anchor="middle" fill="#57606a">repeat</text>
+  <text x="350" y="66" font-size="12" text-anchor="middle" fill="#57606a">repeat</text>
+
+  <!-- Runs map to distinct states -->
+  <g stroke="#d0d7de" stroke-width="1.5" fill="none">
+    <path d="M144,104 L174,170"/><path d="M204,104 L174,170"/>
+    <path d="M264,104 L264,170"/>
+    <path d="M324,104 L354,170"/><path d="M384,104 L354,170"/>
+    <path d="M444,104 L444,170"/>
+  </g>
+
+  <!-- Distinct states -->
+  <text x="20" y="194" fill="#57606a">distinct states</text>
+  <g stroke-width="1.5">
+    <line x1="190" y1="189" x2="248" y2="189" stroke="#e64980" marker-end="url(#arr-pink)"/>
+    <line x1="280" y1="189" x2="338" y2="189" stroke="#8c959f" marker-end="url(#arr)"/>
+    <line x1="370" y1="189" x2="428" y2="189" stroke="#8c959f" marker-end="url(#arr)"/>
+  </g>
+  <g fill="#ffffff" stroke="#57606a" stroke-width="1.5">
+    <rect x="160" y="175" width="28" height="28" rx="4"/><rect x="250" y="175" width="28" height="28" rx="4"/>
+    <rect x="340" y="175" width="28" height="28" rx="4"/><rect x="430" y="175" width="28" height="28" rx="4"/>
+  </g>
+  <g text-anchor="middle"><text x="174" y="194">A</text><text x="264" y="194">B</text><text x="354" y="194">C</text><text x="444" y="194">A</text></g>
+  <g font-size="12" fill="#57606a" text-anchor="middle"><text x="174" y="222">×2</text><text x="354" y="222">×2</text></g>
+
+  <!-- Notes -->
+  <g font-size="12">
+    <text x="500" y="82" font-weight="600">The pink step keeps its keys.</text>
+    <text x="500" y="98" fill="#57606a">It runs from a run's last capture to the</text>
+    <text x="500" y="114" fill="#57606a">next run's first, so it is one changed</text>
+    <text x="500" y="130" fill="#57606a">clean step, and labels still join it.</text>
+    <text x="500" y="176" font-weight="600">×2: the run's multiplicity.</text>
+    <text x="500" y="192" fill="#57606a">Its first and last capture times are kept.</text>
+  </g>
+
+  <line x1="20" y1="244" x2="800" y2="244" stroke="#eaeef2"/>
+  <text x="20" y="270" font-size="12" fill="#57606a">A → B → C → A keeps both A states: only consecutive repeats collapse, so returns survive.</text>
+</svg>

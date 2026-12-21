@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 294" width="820" height="294" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="294" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .p { fill:#fde2ec; stroke:#e64980; stroke-width:1.8 }
+      .o { fill:#fff0db; stroke:#e67700; stroke-width:1.6 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .m { font-size:12px; fill:#57606a }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <marker id="arrp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Where y₀ would sit: just after the acceptance, before the first snapshot S0.</text>
+
+  <line x1="60" y1="130" x2="790" y2="130" class="l" marker-end="url(#arr)"/>
+  <g class="b"><rect x="90" y="119" width="22" height="22" rx="4"/><rect x="660" y="119" width="22" height="22" rx="4"/><rect x="730" y="119" width="22" height="22" rx="4"/></g>
+  <!-- Request, acceptance, first snapshot of the group -->
+  <rect x="196" y="116" width="28" height="28" rx="4" class="o"/><rect x="396" y="115" width="30" height="30" rx="5" class="p"/><rect x="576" y="116" width="28" height="28" rx="4" class="b"/>
+  <g class="c h"><text x="210" y="135">S</text><text x="411" y="135">y₀</text><text x="590" y="135">S0</text></g>
+  <path d="M212,112 C250,66 370,66 406,110" class="lp" stroke-dasharray="5 4" marker-end="url(#arrp)"/>
+  <text x="310" y="70" class="s c">+ completion</text>
+  <g class="m c"><text x="210" y="164">request</text><text x="210" y="180">often also P</text><text x="411" y="164">acceptance</text></g>
+  <path d="M576,158 v8 h176 v-8" class="l"/><text x="664" y="184" class="m c">the group's snapshots</text>
+
+  <line x1="20" y1="214" x2="800" y2="214" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="238">S: the snapshot taken when the completion was requested, if the data holds it.</text>
+    <text x="20" y="258">P: the last stream snapshot before the acceptance; another group may hold it.</text>
+    <text x="20" y="278">The question: is outcome_full_file this y₀, the earlier state plus the completion?</text>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+class,outcome,outcome_snippet,outcome_full_snippet,outcome_full_file
+1 all known: a permutation,4116,4117,4117,4111
+2 all known: not a permutation,1,0,0,6
+3 some known: all found,4613,4614,4614,4593
+4 some known: one or more missing,1,0,0,21
+5 no holder has an own value,326,326,326,326

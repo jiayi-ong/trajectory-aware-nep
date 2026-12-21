@@ -1,0 +1,9 @@
+tag,steps in A,steps in B,kappa
+behavior_change,90,88,0.8486
+formatting_only,12,11,0.7706
+functional_addition,67,63,0.9125
+incomplete_edit,116,120,0.8898
+no_change,9,9,1.0
+refactor,24,28,0.7384
+rollback,19,23,0.7369
+self_correction,79,76,0.7904

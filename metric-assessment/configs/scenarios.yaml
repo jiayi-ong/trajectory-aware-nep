@@ -1,0 +1,49 @@
+# Scenario presets of the simulator (nep_assess.simulation.developer.Scenario).
+# A setting left out keeps the Scenario default. Event probabilities must sum to 1.
+# Trajectory lengths default to DECODE's shape: median 4 snapshots, heavy tail
+# (eda/findings/decode_prior_knowledge.md); deletions are 20% of new units,
+# close to DECODE's 21% removals among first edits.
+
+# Mostly lasting additions; little churn.
+stable_build:
+  event_probs: {add_planned: 0.7, add_transient: 0.05, rollback: 0.02, restore: 0.01,
+                modify: 0.04, idle: 0.18}
+
+# The P2 reference scenario: lasting and transient edits side by side.
+exploratory_churn:
+  event_probs: {add_planned: 0.45, add_transient: 0.3, rollback: 0.08, restore: 0.04,
+                modify: 0.05, idle: 0.08}
+
+# Frequent removal of lasting work, sometimes restored.
+rollback_heavy:
+  event_probs: {add_planned: 0.45, add_transient: 0.1, rollback: 0.25, restore: 0.05,
+                modify: 0.05, idle: 0.1}
+
+# Frequent partial edits of lines written earlier.
+refactor_partial:
+  event_probs: {add_planned: 0.4, add_transient: 0.1, rollback: 0.05, restore: 0.02,
+                modify: 0.33, idle: 0.1}
+
+# Half of all captures change nothing (snapshot clock stress).
+idle_captures:
+  event_probs: {add_planned: 0.3, add_transient: 0.1, rollback: 0.04, restore: 0.01,
+                modify: 0.05, idle: 0.5}
+
+# Exploratory churn on code full of repeated generic lines (alignment stress).
+repeated_text:
+  event_probs: {add_planned: 0.45, add_transient: 0.3, rollback: 0.08, restore: 0.04,
+                modify: 0.05, idle: 0.08}
+  code: {generic_line_rate: 0.5}
+
+# Exploratory churn with large units (mean 5 lines).
+large_edits:
+  event_probs: {add_planned: 0.45, add_transient: 0.3, rollback: 0.08, restore: 0.04,
+                modify: 0.05, idle: 0.08}
+  edit_size_mean: 5.0
+
+# Exploratory churn on short traces (censoring stress).
+short_traces:
+  event_probs: {add_planned: 0.45, add_transient: 0.3, rollback: 0.08, restore: 0.04,
+                modify: 0.05, idle: 0.08}
+  length_median: 2.0
+  length_sigma: 0.6

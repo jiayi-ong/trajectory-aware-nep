@@ -1,0 +1,4 @@
+statistic,all snapshots,starting mid-line
+p10 chars,683.0,10678.0
+median chars,4254.0,18530.0
+p90 chars,13630.0,33562.0

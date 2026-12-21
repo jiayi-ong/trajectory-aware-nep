@@ -1,0 +1,99 @@
+capture,rate,output,value
+duplicate,0.0,edit_f1 (control),0.5201156350380252
+duplicate,0.0,stable_f1,0.44344725861641104
+duplicate,0.0,"stable_f1, gap 1",0.41304171730759653
+duplicate,0.0,"stable_f1, k 3",0.412233585984232
+duplicate,0.0,future_at_w,0.5027490110318937
+duplicate,0.0,exact_within,0.2712842712842713
+duplicate,0.0,terminal_f1,0.24042975794537708
+duplicate,0.0,lead hit rate,0.5730728985001744
+duplicate,0.0,lead mean (snapshots),1.62507608034084
+duplicate,0.0,lead_lines mean (lines),5.494826536822885
+duplicate,0.0,durability,0.5047873690723482
+duplicate,0.0,survival S(10),0.6860724595749403
+duplicate,0.0,rollback_at_h,0.27761194029850744
+duplicate,0.0,line_burden,0.5343463780183181
+duplicate,0.25,edit_f1 (control),0.5201156350380252
+duplicate,0.25,stable_f1,0.4681940444428781
+duplicate,0.25,"stable_f1, gap 1",0.4250279975838943
+duplicate,0.25,"stable_f1, k 3",0.42420252474656195
+duplicate,0.25,future_at_w,0.487762864458758
+duplicate,0.25,exact_within,0.26485260770975055
+duplicate,0.25,terminal_f1,0.24042975794537708
+duplicate,0.25,lead hit rate,0.5383861483175433
+duplicate,0.25,lead mean (snapshots),1.4951456310679612
+duplicate,0.25,lead_lines mean (lines),4.976334951456311
+duplicate,0.25,durability,0.4990774477260207
+duplicate,0.25,survival S(10),0.6860724595749403
+duplicate,0.25,rollback_at_h,0.25140845070422535
+duplicate,0.25,line_burden,0.5739892451702848
+duplicate,0.5,edit_f1 (control),0.5201156350380252
+duplicate,0.5,stable_f1,0.4863884037310128
+duplicate,0.5,"stable_f1, gap 1",0.43444227385003337
+duplicate,0.5,"stable_f1, k 3",0.43444227385003337
+duplicate,0.5,future_at_w,0.4852864237610223
+duplicate,0.5,exact_within,0.26407682234831953
+duplicate,0.5,terminal_f1,0.24042975794537708
+duplicate,0.5,lead hit rate,0.5261019068458893
+duplicate,0.5,lead mean (snapshots),1.4343434343434343
+duplicate,0.5,lead_lines mean (lines),4.625074272133095
+duplicate,0.5,durability,0.49210821971312274
+duplicate,0.5,survival S(10),0.6860724595749403
+duplicate,0.5,rollback_at_h,0.23249490142760026
+duplicate,0.5,line_burden,0.5888609553277896
+duplicate,0.75,edit_f1 (control),0.5201156350380252
+duplicate,0.75,stable_f1,0.5027812754782266
+duplicate,0.75,"stable_f1, gap 1",0.43977865093749857
+duplicate,0.75,"stable_f1, k 3",0.43977865093749857
+duplicate,0.75,future_at_w,0.49191787789430846
+duplicate,0.75,exact_within,0.25919589392643283
+duplicate,0.75,terminal_f1,0.24042975794537708
+duplicate,0.75,lead hit rate,0.5286662643331321
+duplicate,0.75,lead mean (snapshots),1.3972602739726028
+duplicate,0.75,lead_lines mean (lines),4.394406392694064
+duplicate,0.75,durability,0.48937169068151076
+duplicate,0.75,survival S(10),0.6860724595749403
+duplicate,0.75,rollback_at_h,0.22170439414114515
+duplicate,0.75,line_burden,0.6041547550981513
+drop,0.0,edit_f1 (control),0.5201156350380252
+drop,0.0,stable_f1,0.44344725861641104
+drop,0.0,"stable_f1, gap 1",0.41304171730759653
+drop,0.0,"stable_f1, k 3",0.412233585984232
+drop,0.0,future_at_w,0.5027490110318937
+drop,0.0,exact_within,0.2712842712842713
+drop,0.0,terminal_f1,0.24042975794537708
+drop,0.0,lead hit rate,0.5730728985001744
+drop,0.0,lead mean (snapshots),1.62507608034084
+drop,0.0,lead_lines mean (lines),5.494826536822885
+drop,0.0,durability,0.5047873690723482
+drop,0.0,survival S(10),0.6860724595749403
+drop,0.0,rollback_at_h,0.27761194029850744
+drop,0.0,line_burden,0.5343463780183181
+drop,0.25,edit_f1 (control),0.5201156350380252
+drop,0.25,stable_f1,0.4365478331987846
+drop,0.25,"stable_f1, gap 1",0.40668736560454344
+drop,0.25,"stable_f1, k 3",0.4062613337215328
+drop,0.25,future_at_w,0.48491380433885806
+drop,0.25,exact_within,0.26529588766298895
+drop,0.25,terminal_f1,0.24042975794537708
+drop,0.25,lead hit rate,0.5546030562802833
+drop,0.25,lead mean (snapshots),1.5651881720430108
+drop,0.25,lead_lines mean (lines),5.668010752688172
+drop,0.25,durability,0.5004537417248822
+drop,0.25,survival S(10),0.6841119635002804
+drop,0.25,rollback_at_h,0.2947615324472244
+drop,0.25,line_burden,0.5501307759372276
+drop,0.5,edit_f1 (control),0.5201156350380252
+drop,0.5,stable_f1,0.4322993490451612
+drop,0.5,"stable_f1, gap 1",0.3997343718768528
+drop,0.5,"stable_f1, k 3",0.39954861523468865
+drop,0.5,future_at_w,0.45451902706166114
+drop,0.5,exact_within,0.25530785562632696
+drop,0.5,terminal_f1,0.24042975794537708
+drop,0.5,lead hit rate,0.5273588970271434
+drop,0.5,lead mean (snapshots),1.4918300653594772
+drop,0.5,lead_lines mean (lines),5.838235294117647
+drop,0.5,durability,0.489879642144487
+drop,0.5,survival S(10),0.6875064697392608
+drop,0.5,rollback_at_h,0.3129139072847682
+drop,0.5,line_burden,0.5742024965325936

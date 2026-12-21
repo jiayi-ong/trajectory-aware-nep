@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="300" fill="#ffffff"/>
+  <defs>
+    <!-- A full file: a page with code lines -->
+    <g id="file">
+      <rect width="50" height="70" rx="4" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+      <g stroke="#8c959f" stroke-width="2.5" stroke-linecap="round">
+        <line x1="8" y1="12" x2="36" y2="12"/><line x1="14" y1="22" x2="42" y2="22"/><line x1="14" y1="32" x2="34" y2="32"/>
+        <line x1="8" y1="42" x2="40" y2="42"/><line x1="14" y1="52" x2="30" y2="52"/><line x1="8" y1="62" x2="38" y2="62"/>
+      </g>
+    </g>
+    <g id="cross" stroke="#57606a" stroke-width="2.5" stroke-linecap="round">
+      <line x1="-9" y1="-9" x2="9" y2="9"/><line x1="9" y1="-9" x2="-9" y2="9"/>
+    </g>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Two capture defects are dropped, never repaired (D5).</text>
+
+  <!-- Case 1: a window snapshot that starts mid-line -->
+  <text x="20" y="70" font-weight="600">window snapshot</text>
+  <use href="#file" x="24" y="88"/>
+  <g opacity="0.45">
+    <rect x="98" y="104" width="50" height="38" rx="4" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+    <g stroke="#8c959f" stroke-width="2.5" stroke-linecap="round">
+      <line x1="122" y1="114" x2="140" y2="114"/><line x1="106" y1="124" x2="138" y2="124"/><line x1="112" y1="134" x2="128" y2="134"/>
+    </g>
+  </g>
+  <use href="#cross" x="123" y="158"/>
+  <use href="#file" x="172" y="88"/>
+  <text x="20" y="186" font-size="12">starts mid-line: a view</text>
+  <text x="20" y="202" font-size="12">into the file → dropped</text>
+
+  <!-- Case 2: cut short, the lost lines restored later -->
+  <text x="290" y="70" font-weight="600">cut short, restored later</text>
+  <use href="#file" x="294" y="88"/>
+  <g opacity="0.45">
+    <rect x="368" y="88" width="50" height="40" rx="4" fill="#ffffff" stroke="#57606a" stroke-width="1.5"/>
+    <g stroke="#8c959f" stroke-width="2.5" stroke-linecap="round">
+      <line x1="376" y1="100" x2="404" y2="100"/><line x1="382" y1="110" x2="410" y2="110"/><line x1="382" y1="120" x2="402" y2="120"/>
+    </g>
+  </g>
+  <use href="#cross" x="393" y="144"/>
+  <use href="#file" x="442" y="88"/>
+  <g stroke="#e64980" stroke-width="2.5" stroke-linecap="round">
+    <line x1="450" y1="130" x2="482" y2="130"/><line x1="456" y1="140" x2="472" y2="140"/><line x1="450" y1="150" x2="480" y2="150"/>
+  </g>
+  <text x="290" y="186" font-size="12">its lost lines come back in a</text>
+  <text x="290" y="202" font-size="12">later snapshot → dropped</text>
+
+  <!-- Case 3: no distinct neighbour on one side, so it cannot be tested -->
+  <text x="580" y="70" font-weight="600">untestable</text>
+  <rect x="584" y="88" width="50" height="70" rx="4" fill="none" stroke="#d0d7de" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="609" y="128" fill="#8c959f" text-anchor="middle">?</text>
+  <use href="#file" x="658" y="88"/>
+  <use href="#file" x="732" y="88"/>
+  <text x="580" y="186" font-size="12">no distinct neighbour on one</text>
+  <text x="580" y="202" font-size="12">side: cannot be tested → kept</text>
+
+  <line x1="20" y1="226" x2="800" y2="226" stroke="#eaeef2"/>
+  <text x="20" y="252" font-size="12" fill="#57606a">Nothing is imputed. A window piece, where most snapshots start mid-line, is a stratum, not a drop.</text>
+  <text x="20" y="272" font-size="12" fill="#57606a">Each case reads left to right in time: the snapshot before, the one tested, the one after.</text>
+</svg>

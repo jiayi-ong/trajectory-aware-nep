@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 346" width="820" height="346" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="346" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <style>.f{font-family:Consolas,Menlo,monospace;font-size:12px}.g{font-size:12px;font-weight:700}</style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">One step and its declared features.</text>
+
+  <!-- Previous step, then this step -->
+  <g fill="#ffffff" stroke="#57606a" stroke-width="1.5">
+    <rect x="60" y="150" width="34" height="44" rx="4"/>
+    <rect x="300" y="150" width="34" height="44" rx="4"/>
+  </g>
+  <rect x="560" y="150" width="34" height="44" rx="4" fill="#fde2ec" stroke="#e64980" stroke-width="1.8"/>
+  <line x1="94" y1="172" x2="294" y2="172" stroke="#d0d7de" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="334" y1="172" x2="554" y2="172" stroke="#e64980" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="194" y="214" text-anchor="middle" font-size="12" fill="#57606a">previous step</text>
+  <text x="446" y="214" text-anchor="middle" font-size="12" font-weight="600">this step</text>
+
+  <!-- Feature groups -->
+  <text class="g" x="350" y="70">time</text>
+  <text class="f" x="350" y="88">log_gap, valley_pause</text>
+  <path d="M340,140 v-8 H550 v8" stroke="#8c959f" fill="none"/>
+  <text x="446" y="124" font-size="12" text-anchor="middle" fill="#57606a">the pause before it</text>
+
+  <text class="g" x="600" y="70">size and change</text>
+  <text class="f" x="600" y="88">log_line_work</text>
+  <text class="f" x="600" y="104">dissimilarity</text>
+
+  <text class="g" x="600" y="150">where and how</text>
+  <text class="f" x="600" y="168">switch_yes, switch_unclear</text>
+  <text class="f" x="600" y="184">log_units, blocks_only</text>
+  <text class="f" x="600" y="200">location_unreliable, mid_edit</text>
+
+  <text class="g" x="350" y="256">AI label</text>
+  <text class="f" x="350" y="274">from_y0, ai_seen,</text>
+  <text class="f" x="350" y="290">ai_unseen, ai_possible</text>
+
+  <text class="g" x="60" y="256">previous step (R3 only)</text>
+  <text class="f" x="60" y="274">prev_log_gap,</text>
+  <text class="f" x="60" y="290">prev_log_line_work</text>
+
+  <text class="g" x="600" y="256">stream</text>
+  <text class="f" x="600" y="274">family_js_ts,</text>
+  <text class="f" x="600" y="290">family_unknown,</text>
+  <text class="f" x="600" y="306">large_file</text>
+
+  <text x="20" y="334" font-size="12" fill="#57606a">None is chosen by its AUC; notebook 08's penalty shrinks weak ones.</text>
+</svg>

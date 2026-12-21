@@ -1,0 +1,7 @@
+family,split,segments,median_edits,mean_edits
+js_ts,test,179,1.0,1.994413407821229
+js_ts,train,2902,1.0,2.2019297036526533
+js_ts,validation,326,1.0,2.1595092024539877
+python,test,1319,1.0,2.1144806671721
+python,train,8734,1.0,2.0288527593313486
+python,validation,954,1.0,1.9465408805031446

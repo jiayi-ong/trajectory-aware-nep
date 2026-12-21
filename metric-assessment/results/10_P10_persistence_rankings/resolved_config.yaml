@@ -1,0 +1,55 @@
+notebook: 10_P10_persistence_rankings
+seed: 20261211
+n_developers: 114
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+- stable_build
+policies:
+- next_oracle
+- no_change
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 500
+confidence: 0.95
+extra:
+  reference_scenario: exploratory_churn
+  lasting_recall:
+  - 0.4
+  - 0.7
+  - 1.0
+  transient_recall:
+  - 0.0
+  - 0.5
+  - 1.0
+  anticipation:
+  - 0.0
+  - 0.5
+  hallucinations: 0.5
+  contrast:
+  - L1.0-T1.0-F0.0
+  - L1.0-T0.0-F0.0
+  margin: 0.02
+  margin_lines: 0.1
+  near_duplicate_rho: 0.9

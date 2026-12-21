@@ -1,0 +1,5 @@
+stratum,frame steps,frame windows,items,share of frame,share of items
+both no,225,30,10,0.745,0.3333
+both unclear,24,16,6,0.0795,0.2
+both yes,40,21,10,0.1325,0.3333
+runs differ,13,10,4,0.043,0.1333

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="340" fill="#ffffff"/>
+  <defs>
+    <!-- One target state: a page of 12 code lines -->
+    <g id="page">
+      <rect x="0" y="0" width="190" height="186" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+      <g stroke="#afb8c1" stroke-width="3" stroke-linecap="round">
+        <line x1="14" y1="16" x2="110" y2="16"/><line x1="26" y1="30" x2="140" y2="30"/><line x1="26" y1="44" x2="96" y2="44"/>
+        <line x1="14" y1="58" x2="124" y2="58"/><line x1="26" y1="72" x2="150" y2="72"/><line x1="26" y1="86" x2="120" y2="86"/>
+        <line x1="26" y1="100" x2="88" y2="100"/><line x1="14" y1="114" x2="132" y2="114"/><line x1="26" y1="128" x2="104" y2="128"/>
+        <line x1="26" y1="142" x2="146" y2="142"/><line x1="14" y1="156" x2="92" y2="156"/><line x1="26" y1="170" x2="118" y2="170"/>
+      </g>
+      <!-- The changed block, and the window around it -->
+      <rect x="6" y="64" width="178" height="30" rx="4" fill="#e64980" opacity="0.22"/>
+      <rect x="4" y="36" width="182" height="86" rx="5" fill="none" stroke="#e64980" stroke-width="1.3" stroke-dasharray="4 3"/>
+    </g>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">mid_edit: the target state has a syntax error near what the step changed.</text>
+
+  <!-- Case 1: error inside the window -->
+  <use href="#page" x="40" y="56"/>
+  <rect x="46" y="150" width="178" height="16" rx="3" fill="#9b1c1c" opacity="0.8"/>
+  <text x="40" y="270" font-weight="700">mid_edit</text>
+  <text x="40" y="288" font-size="12" fill="#57606a">an error inside the window</text>
+
+  <!-- Case 2: error only far away -->
+  <use href="#page" x="315" y="56"/>
+  <rect x="321" y="219" width="178" height="16" rx="3" fill="#9b1c1c" opacity="0.8"/>
+  <text x="315" y="270" font-weight="700">error_elsewhere</text>
+  <text x="315" y="288" font-size="12" fill="#57606a">errors, but none in the window</text>
+
+  <!-- Case 3: no error -->
+  <use href="#page" x="590" y="56"/>
+  <text x="590" y="270" font-weight="700">neither</text>
+  <text x="590" y="288" font-size="12" fill="#57606a">the target parses</text>
+
+  <!-- Key -->
+  <g font-size="12" fill="#57606a">
+    <rect x="40" y="306" width="14" height="10" rx="2" fill="#e64980" opacity="0.35"/><text x="60" y="315">changed block</text>
+    <rect x="160" y="305" width="16" height="12" rx="2" fill="none" stroke="#e64980" stroke-dasharray="3 2"/><text x="182" y="315">widened by MID_EDIT_WINDOW_LINES each side</text>
+    <rect x="470" y="306" width="14" height="10" rx="2" fill="#9b1c1c" opacity="0.8"/><text x="490" y="315">syntax error region</text>
+  </g>
+  <text x="40" y="334" font-size="12" fill="#57606a">Unknown family: no grammar, so both flags are NA, not "no error". The flag describes a step; it never drops one.</text>
+</svg>

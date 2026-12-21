@@ -1,0 +1,40 @@
+notebook: 05_P5_degenerate
+seed: 20261211
+n_developers: 114
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+policies:
+- realistic(0.6)
+- no_change
+- repeat_last
+- hallucinator
+- over_editor
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 1000
+confidence: 0.95
+extra:
+  reference: realistic(0.6)
+  on_miss_invalid_rate: 0.5

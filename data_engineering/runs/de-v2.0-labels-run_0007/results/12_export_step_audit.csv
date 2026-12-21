@@ -1,0 +1,8 @@
+group,before,after,retained,share_before,share_after,by
+1,979,979,1.0,0.0263,0.0263,target_size_bin
+2-5,18613,18613,1.0,0.4993,0.4993,target_size_bin
+6-20,10374,10374,1.0,0.2783,0.2783,target_size_bin
+21-100,4569,4569,1.0,0.1226,0.1226,target_size_bin
+>100,2742,2742,1.0,0.0736,0.0736,target_size_bin
+False,34616,34616,1.0,0.9286,0.9286,target_reversal
+True,2661,2661,1.0,0.0714,0.0714,target_reversal

@@ -1,0 +1,29 @@
+# The first reviewed label batch: one LLM run and five people label the same steps with the trajectory_v3 rules.
+# This file controls all three notebooks: label_1_sheets, label_2_collect and label_3_reconcile (see the README).
+batch: v3_b1
+description: "First reviewed batch: 16 windows of run_0007, every step labelled by the LLM and 3 of 5 people"
+sample:
+  min_steps: 140               # total size: whole windows, the same number per stratum, until at least this many steps
+  seed: 20261217
+labellers:
+  llm: [run_0007]              # labelling runs; their labels already exist
+  human: [L1, L2, L3, L4, L5]  # neutral codes, one per person
+assign:
+  rule: whole_windows          # a name in ASSIGNMENT_RULES (human/assign.py)
+  llm_share: 1.0               # X for each LLM run: the share of the sample's steps it labels
+  human_share: 0.6             # X for each person, as a share; or null, with human_steps set
+  human_steps: null            # X for each person, as a number: the most steps each labels
+  min_labels: 4                # N: every step gets at least this many labels, LLM and people together
+  seed: 20261217
+collect:
+  round: 1                     # names the outputs of steps 4 and 5: <batch>_r<round>. New answers or settings: next number
+  skipped: []                  # people who did not take part: all their steps count as skipped
+reconcile:
+  rule: human_majority         # a name in RECONCILE_RULES (reconcile/rules.py)
+  min_human_votes: 2           # fewer people than this: the step gets no label
+  min_agreement: 0.66          # the share of votes that settles a label (2 of 3)
+  min_alpha: 0.5               # the batch is accepted if people's agreement on cut (Krippendorff's alpha) reaches this
+  target_labels: 100           # good labels aimed for; reported, not enforced
+output_root: outputs/llm-trajectory-analysis    # raw folders (gitignored); the batch gets its own folder below it
+results_root: llm-trajectory-analysis/results   # aggregate tables (committable)
+clean_streams_dir: data/processed/clean_streams

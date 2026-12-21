@@ -1,0 +1,9 @@
+run,stratum,steps,unclear,cut_yes
+run_0007,js_ts | < 10k chars,93,0.065,0.161
+run_0007,js_ts | >= 10k chars,53,0.208,0.075
+run_0007,python | < 10k chars,74,0.081,0.149
+run_0007,python | >= 10k chars,82,0.085,0.159
+run_0008,js_ts | < 10k chars,93,0.065,0.14
+run_0008,js_ts | >= 10k chars,53,0.264,0.057
+run_0008,python | < 10k chars,74,0.041,0.189
+run_0008,python | >= 10k chars,82,0.073,0.171

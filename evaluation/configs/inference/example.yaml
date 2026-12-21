@@ -1,0 +1,50 @@
+# Template for one inference condition: a Hugging Face causal LM on one Colab T4 GPU.
+# Copy this file, name the copy after the condition, and replace every placeholder.
+#
+# The fields fall into two groups (design 6.5.1):
+# - Output-determining fields enter the run fingerprint. A resume with a different
+#   value is refused, so one run never mixes outputs from two settings.
+# - Runtime fields are recorded per session in sessions.jsonl and may change on resume.
+#
+# Paths are relative to the notebook setting DATASET_ROOT (usually
+# DRIVE_ROOT/datasets/<dataset_name>/<version>). The run ID and the output folder
+# are notebook settings (RUN_ID, DRIVE_ROOT), not part of this file.
+
+# ---- Output-determining (fingerprinted) ----
+condition_id: example-cap3       # names the condition in run IDs and analysis tables; only A-Z a-z 0-9 . _ -
+dataset_path: trajectories.jsonl # JSONL, one trajectory per line (spec 6.1)
+manifest_path: manifest.yaml     # dataset_name, dataset_version, normalization
+split: test                      # which split to evaluate: train | validation | test
+split_policy: developer_disjoint # raise if a developer appears in more than one split; or "none"
+prompt: basic_diffs_v1           # prompt registry name; there is no default
+context_cap: 3                   # visible states, the current state included
+max_input_tokens: 4096           # prompt budget; oldest diffs are dropped first, then the example is skipped
+max_new_tokens: 1024             # generation budget per example
+num_candidates: 1                # candidates generated per example
+generation_seed: 0               # base of the per-request seeds used when sampling
+model:
+  backend: hf_causal             # "hf_causal" or "dummy"
+  model_id: "org/model-name"     # placeholder Hugging Face repo id
+  revision: "0000000000000000000000000000000000000000"   # placeholder: the full 40-character commit hash (quoted, so YAML keeps it a string)
+  tokenizer_id: "org/model-name" # usually the same repo as the model
+  tokenizer_revision: "0000000000000000000000000000000000000000"   # placeholder: full commit hash, quoted
+  # The T4 has compute capability 7.5, so it has no bfloat16; the notebook refuses
+  # bfloat16 there instead of falling back. cpu supports float32 only.
+  precision: float16             # float32 | float16 | bfloat16
+  # A T4 has 16 GB: about 3B parameters fit at float16. For a 7B model use 4bit
+  # (NF4 weights, float16 compute; needs the quant extra). 8bit is LLM.int8.
+  # Quantized and unquantized runs are different conditions: comparing them
+  # mixes the model effect with the quantization effect.
+  quantization: none             # none | 8bit | 4bit
+decoding:
+  strategy: greedy               # "greedy", or "sample" with temperature, top_k and top_p
+
+# ---- Runtime (recorded per session; may change on resume) ----
+batch_size: 4                    # requests per generate call (must be 1 with decoding.strategy "sample")
+devices: ["cuda:0"]              # one worker per entry: "cpu" or "cuda:<i>", e.g. ["cuda:0", "cuda:1"]
+max_attempts: 2                  # attempts per example for the expected exceptions below
+expected_exceptions:             # per-example failures that are recorded instead of stopping the run
+  - torch.cuda.OutOfMemoryError
+progress_interval_s: 60          # seconds between progress lines in logs/progress.log
+chunk_records: 200               # a worker starts a new observation file after this many records
+lock_timeout_min: 30             # a LOCK heartbeat older than this many minutes counts as a dead session

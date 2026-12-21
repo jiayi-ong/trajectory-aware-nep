@@ -1,0 +1,8 @@
+error_location,js_ts,python,All
+error at the edit and elsewhere,474,1531,2005
+error at the edit only,1837,6510,8347
+error elsewhere only,300,1932,2232
+first snapshot of its stream,931,2615,3546
+no line changed,400,954,1354
+not broken,5647,14609,20256
+All,9589,28151,37740

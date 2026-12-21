@@ -1,0 +1,44 @@
+notebook: 07_P7_capture
+seed: 20261211
+n_developers: 80
+n_replicates: 1
+scenario_file: scenarios.yaml
+scenarios:
+- exploratory_churn
+policies:
+- realistic(0.6)
+metrics:
+- exact_match
+- line_jaccard
+- edit_f1
+- location_f1
+- content_f1
+- fir
+- unnecessary_lines
+- coverage
+- work_reduction
+- worsening_rate
+- stable_f1
+- future_at_w
+- exact_within
+- terminal_f1
+- lead
+- lead_lines
+- durability
+- survival
+- rollback_at_h
+- line_burden
+metric_params: {}
+bootstrap_replicates: 500
+confidence: 0.95
+extra:
+  duplicate_rates:
+  - 0.0
+  - 0.25
+  - 0.5
+  - 0.75
+  drop_rates:
+  - 0.0
+  - 0.25
+  - 0.5
+  margin: 0.02

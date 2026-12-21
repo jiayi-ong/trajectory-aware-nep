@@ -1,0 +1,5 @@
+rho,value,"test n_eff, h1","test half-width, h1"
+estimated (train + validation),0.1424,300.8445,0.0565
+test split's own,0.1877,275.3106,0.0591
+0.3,0.3,227.4264,0.065
+0.5,0.5,173.6403,0.0744

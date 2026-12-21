@@ -1,0 +1,6 @@
+kind,context_switch,none,phase_boundary,All
+crosses a session cut,10,13,3,26
+no state transition,2,27,2,31
+one state transition,67,296,32,395
+several state transitions,9,24,6,39
+All,88,360,43,491

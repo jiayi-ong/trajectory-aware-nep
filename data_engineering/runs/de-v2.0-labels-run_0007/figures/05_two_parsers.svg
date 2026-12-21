@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="300" fill="#ffffff"/>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Python states are checked by two parsers. tree-sitter is the more tolerant one.</text>
+
+  <!-- Nested sets, sizes not to scale -->
+  <rect x="40" y="56" width="420" height="210" rx="14" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="56" y="80" fill="#57606a">all Python states</text>
+  <ellipse cx="270" cy="170" rx="170" ry="78" fill="#fff0db" stroke="#e67700" stroke-width="1.6"/>
+  <text x="270" y="116" text-anchor="middle" font-weight="600">ast rejects</text>
+  <ellipse cx="270" cy="186" rx="96" ry="42" fill="#fbe3e3" stroke="#9b1c1c" stroke-width="1.6"/>
+  <text x="270" y="182" text-anchor="middle" font-weight="600">tree-sitter</text>
+  <text x="270" y="200" text-anchor="middle" font-weight="600">finds an error</text>
+  <text x="250" y="284" font-size="12" text-anchor="middle" fill="#57606a">not to scale; the nesting is almost exact</text>
+
+  <!-- What each parser gives -->
+  <g font-size="12">
+    <text x="490" y="84" font-weight="600">tree-sitter</text>
+    <text x="490" y="102" fill="#57606a">Error-tolerant: it parses past an error and</text>
+    <text x="490" y="118" fill="#57606a">marks where the broken regions are. That</text>
+    <text x="490" y="134" fill="#57606a">location is what mid_edit needs.</text>
+    <text x="490" y="170" font-weight="600">ast</text>
+    <text x="490" y="188" fill="#57606a">Strict, pass or fail for the whole file, and</text>
+    <text x="490" y="204" fill="#57606a">for Python only. It also rejects code that</text>
+    <text x="490" y="220" fill="#57606a">tree-sitter tolerates.</text>
+  </g>
+</svg>

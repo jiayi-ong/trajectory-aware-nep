@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="340" fill="#ffffff"/>
+  <defs>
+    <style>.s{fill:#ffffff;stroke:#57606a;stroke-width:1.4}.y0{fill:#fde2ec;stroke:#e64980;stroke-width:1.6}.a{fill:#fbe3e3;stroke:#9b1c1c;stroke-width:1.4}.gh{fill:#ffffff;stroke:#afb8c1;stroke-width:1.2;stroke-dasharray:3 2}.n{font-size:12px;fill:#57606a}</style>
+    <g id="x" stroke="#57606a" stroke-width="2" stroke-linecap="round"><line x1="-6" y1="-6" x2="6" y2="6"/><line x1="6" y1="-6" x2="-6" y2="6"/></g>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">From raw snapshots to exported anchors: what each stage removes or adds.</text>
+  <text class="n" x="20" y="50">One toy stream, stage by stage.</text>
+
+  <!-- Stage labels -->
+  <g><text x="20" y="77">raw snapshots</text><text x="20" y="117">kept snapshots</text><text x="20" y="157">clean states</text><text x="20" y="197">distinct states</text><text x="20" y="237">anchors</text><text x="20" y="277">exported anchors</text></g>
+
+  <!-- 1. Raw snapshots -->
+  <g class="s"><rect x="210" y="64" width="16" height="16" rx="3"/><rect x="234" y="64" width="16" height="16" rx="3"/><rect x="258" y="64" width="16" height="16" rx="3"/><rect x="282" y="64" width="16" height="16" rx="3"/><rect x="306" y="64" width="16" height="16" rx="3"/><rect x="330" y="64" width="16" height="16" rx="3"/><rect x="354" y="64" width="16" height="16" rx="3"/><rect x="378" y="64" width="16" height="16" rx="3"/><rect x="402" y="64" width="16" height="16" rx="3"/></g>
+
+  <!-- 2. Kept: two capture defects dropped -->
+  <g class="s"><rect x="210" y="104" width="16" height="16" rx="3"/><rect x="234" y="104" width="16" height="16" rx="3"/><rect x="258" y="104" width="16" height="16" rx="3"/><rect x="306" y="104" width="16" height="16" rx="3"/><rect x="330" y="104" width="16" height="16" rx="3"/><rect x="378" y="104" width="16" height="16" rx="3"/><rect x="402" y="104" width="16" height="16" rx="3"/></g>
+  <g opacity="0.45"><rect class="s" x="282" y="104" width="16" height="16" rx="3"/><rect class="s" x="354" y="104" width="16" height="16" rx="3"/></g>
+  <use href="#x" x="290" y="112"/><use href="#x" x="362" y="112"/>
+
+  <!-- 3. Clean states: y0 inserted -->
+  <g class="s"><rect x="210" y="144" width="16" height="16" rx="3"/><rect x="234" y="144" width="16" height="16" rx="3"/><rect x="258" y="144" width="16" height="16" rx="3"/><rect x="306" y="144" width="16" height="16" rx="3"/><rect x="330" y="144" width="16" height="16" rx="3"/><rect x="354" y="144" width="16" height="16" rx="3"/><rect x="378" y="144" width="16" height="16" rx="3"/></g>
+  <rect class="y0" x="282" y="144" width="16" height="16" rx="3"/>
+
+  <!-- 4. Distinct states: two runs of repeats collapse -->
+  <g class="s"><rect x="210" y="184" width="40" height="16" rx="3"/><rect x="258" y="184" width="16" height="16" rx="3"/><rect x="306" y="184" width="16" height="16" rx="3"/><rect x="330" y="184" width="40" height="16" rx="3"/><rect x="378" y="184" width="16" height="16" rx="3"/></g>
+  <rect class="y0" x="282" y="184" width="16" height="16" rx="3"/>
+
+  <!-- 5. Anchors: every distinct state but the last -->
+  <g class="a"><rect x="210" y="224" width="40" height="16" rx="3"/><rect x="258" y="224" width="16" height="16" rx="3"/><rect x="282" y="224" width="16" height="16" rx="3"/><rect x="306" y="224" width="16" height="16" rx="3"/><rect x="330" y="224" width="40" height="16" rx="3"/></g>
+  <rect class="gh" x="378" y="224" width="16" height="16" rx="3"/>
+
+  <!-- 6. Exported: unchanged; a one-state stream is dropped -->
+  <g class="a"><rect x="210" y="264" width="40" height="16" rx="3"/><rect x="258" y="264" width="16" height="16" rx="3"/><rect x="282" y="264" width="16" height="16" rx="3"/><rect x="306" y="264" width="16" height="16" rx="3"/><rect x="330" y="264" width="40" height="16" rx="3"/></g>
+  <rect class="gh" x="378" y="264" width="16" height="16" rx="3"/>
+  <rect class="s" x="424" y="264" width="16" height="16" rx="3" opacity="0.45"/><use href="#x" x="432" y="272"/>
+
+  <!-- What each stage does -->
+  <g class="n">
+    <text x="470" y="116">01 drops capture defects</text>
+    <text x="470" y="156">01 inserts y₀ states (pink)</text>
+    <text x="470" y="196">04 collapses consecutive repeats</text>
+    <text x="470" y="236">10: all but the stream's last state</text>
+    <text x="470" y="276">12 drops a stream with one state</text>
+  </g>
+
+  <line x1="20" y1="300" x2="800" y2="300" stroke="#eaeef2"/>
+  <text class="n" x="20" y="324">A one-state stream has no anchor, so dropping it loses a stream, never an anchor.</text>
+</svg>

@@ -1,0 +1,9 @@
+between,category,<10 s,10-59 s,1-9 min,10-59 min,>=1 h,all
+no changed snapshot between,1 S = y0,0,0,1,0,0,1
+no changed snapshot between,2 y0 = S with the completion inserted,809,408,72,7,0,1296
+no changed snapshot between,4 one replacement containing it,10,8,1,0,0,19
+no changed snapshot between,5 a change without the whole completion,17,12,2,1,0,32
+stale,2 y0 = S with the completion inserted,1,15,19,7,2,44
+stale,4 one replacement containing it,1,0,0,0,0,1
+stale,5 a change without the whole completion,0,1,3,0,0,4
+all,,838,444,98,15,2,1397

@@ -1,0 +1,46 @@
+split,rule_stratum,segments,variant,share
+test,multi,197,primary,0.1996
+test,multi + return,33,primary,0.0334
+test,opener,555,primary,0.5623
+test,single,187,primary,0.1895
+test,single + return,15,primary,0.0152
+train,multi,1221,primary,0.1751
+train,multi + return,196,primary,0.0281
+train,opener,4394,primary,0.63
+train,single,1071,primary,0.1535
+train,single + return,93,primary,0.0133
+validation,multi,146,primary,0.183
+validation,multi + return,17,primary,0.0213
+validation,opener,506,primary,0.6341
+validation,single,126,primary,0.1579
+validation,single + return,3,primary,0.0038
+test,multi,175,sparse,0.1882
+test,multi + return,30,sparse,0.0323
+test,opener,555,sparse,0.5968
+test,single,157,sparse,0.1688
+test,single + return,13,sparse,0.014
+train,multi,1088,sparse,0.1635
+train,multi + return,176,sparse,0.0265
+train,opener,4394,sparse,0.6605
+train,single,916,sparse,0.1377
+train,single + return,79,sparse,0.0119
+validation,multi,127,sparse,0.1689
+validation,multi + return,15,sparse,0.0199
+validation,opener,506,sparse,0.6729
+validation,single,103,sparse,0.137
+validation,single + return,1,sparse,0.0013
+test,multi,276,dense,0.2257
+test,multi + return,43,dense,0.0352
+test,opener,555,dense,0.4538
+test,single,317,dense,0.2592
+test,single + return,32,dense,0.0262
+train,multi,1762,dense,0.2079
+train,multi + return,254,dense,0.03
+train,opener,4394,dense,0.5183
+train,single,1893,dense,0.2233
+train,single + return,174,dense,0.0205
+validation,multi,239,dense,0.2456
+validation,multi + return,24,dense,0.0247
+validation,opener,506,dense,0.52
+validation,single,196,dense,0.2014
+validation,single + return,8,dense,0.0082

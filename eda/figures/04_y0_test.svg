@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 362" width="820" height="362" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="362" fill="#ffffff"/>
+  <defs>
+    <style>
+      .h { font-weight:600 }
+      .m { font-size:12px; fill:#57606a }
+    </style>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">Is y₀ the earlier state P with the completion inserted?</text>
+
+  <text x="280" y="66" class="h">P</text><text x="520" y="66" class="h">y₀</text>
+  <text x="20" y="91">1 · no change</text><rect x="280" y="78" width="70" height="16" fill="#d0d7de"/><rect x="352" y="78" width="80" height="16" fill="#d0d7de"/><rect x="520" y="78" width="70" height="16" fill="#d0d7de"/><rect x="592" y="78" width="80" height="16" fill="#d0d7de"/>
+  <text x="20" y="125">2 · exactly the completion</text><rect x="280" y="112" width="70" height="16" fill="#d0d7de"/><rect x="352" y="112" width="80" height="16" fill="#d0d7de"/><rect x="520" y="112" width="70" height="16" fill="#d0d7de"/><rect x="592" y="112" width="60" height="16" fill="#e64980"/><rect x="654" y="112" width="80" height="16" fill="#d0d7de"/>
+  <text x="20" y="159">3 · a larger insertion</text><rect x="280" y="146" width="70" height="16" fill="#d0d7de"/><rect x="352" y="146" width="80" height="16" fill="#d0d7de"/><rect x="520" y="146" width="70" height="16" fill="#d0d7de"/><rect x="592" y="146" width="20" height="16" fill="#f5b461"/><rect x="614" y="146" width="60" height="16" fill="#e64980"/><rect x="676" y="146" width="14" height="16" fill="#f5b461"/><rect x="692" y="146" width="60" height="16" fill="#d0d7de"/>
+  <text x="20" y="193">4 · a replacement</text><rect x="280" y="180" width="70" height="16" fill="#d0d7de"/><rect x="352" y="180" width="40" height="16" fill="#ffffff" stroke="#9b1c1c" stroke-width="1.6" stroke-dasharray="4 3"/><rect x="394" y="180" width="50" height="16" fill="#d0d7de"/><rect x="520" y="180" width="70" height="16" fill="#d0d7de"/><rect x="592" y="180" width="60" height="16" fill="#e64980"/><rect x="654" y="180" width="50" height="16" fill="#d0d7de"/>
+  <text x="20" y="227">5 · completion not whole</text><rect x="280" y="214" width="70" height="16" fill="#d0d7de"/><rect x="352" y="214" width="80" height="16" fill="#d0d7de"/><rect x="520" y="214" width="70" height="16" fill="#d0d7de"/><rect x="592" y="214" width="36" height="16" fill="#f5b461"/><rect x="630" y="214" width="80" height="16" fill="#d0d7de"/>
+  <!-- Key -->
+  <g><rect x="20" y="252" width="14" height="12" fill="#d0d7de"/><rect x="150" y="252" width="14" height="12" fill="#e64980"/><rect x="262" y="252" width="14" height="12" fill="#f5b461"/><rect x="394" y="252" width="14" height="12" fill="#ffffff" stroke="#9b1c1c" stroke-width="1.6" stroke-dasharray="4 3"/></g>
+  <g class="m"><text x="41" y="262">unchanged text</text><text x="171" y="262">completion</text><text x="283" y="262">other new text</text><text x="415" y="262">replaced text</text></g>
+
+  <line x1="20" y1="282" x2="800" y2="282" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="306">Each strip is a whole file. The first category that fits counts.</text>
+    <text x="20" y="326">Category 2 is the reading itself. The longer since P, the more other edits come between.</text>
+    <text x="20" y="346">Section 5 repeats the test with the request snapshot S in place of P.</text>
+  </g>
+</svg>

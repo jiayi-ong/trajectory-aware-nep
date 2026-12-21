@@ -1,0 +1,19 @@
+measure,value
+steps drawn,60
+labels asked for,203
+labels received,173
+labels skipped,30
+labels missing,0
+steps dropped: contested or too few votes,21
+steps settled as unclear,3
+good labels,36
+good labels: yes,7
+good labels: no,29
+alpha between people,0.365
+"alpha, 95 % interval",0.086 to 0.499
+batch accepted,no
+setting: rule,human_majority
+setting: min_human_votes,2
+setting: min_agreement,0.66
+setting: min_alpha,0.5
+setting: target_labels,50

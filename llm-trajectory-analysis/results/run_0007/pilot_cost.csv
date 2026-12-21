@@ -1,0 +1,10 @@
+run,stratum,windows,ok,input_tokens,output_tokens,cost_usd
+run_0007,js_ts | < 10k chars,8,8,72189,21145,0.71
+run_0007,js_ts | >= 10k chars,8,8,135870,17354,0.89
+run_0007,python | < 10k chars,8,8,113656,21091,0.88
+run_0007,python | >= 10k chars,8,8,172099,23320,1.15
+run_0008,js_ts | < 10k chars,8,8,72189,21256,0.71
+run_0008,js_ts | >= 10k chars,8,8,135870,17391,0.89
+run_0008,python | < 10k chars,8,8,113656,20740,0.87
+run_0008,python | >= 10k chars,8,8,172099,23009,1.15
+all,all,64,64,987628,165306,7.26

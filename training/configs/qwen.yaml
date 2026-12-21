@@ -1,0 +1,52 @@
+# Model-card facts (spec 5.2), read from config.json at the pinned revision and from the model card:
+# - context length: max_position_embeddings 32768 (config.json)
+# - license: apache-2.0 (model_info card_data)
+# - grouped-query attention: yes, 12 attention heads share 2 key/value heads (config.json)
+family: qwen
+model_id: "Qwen/Qwen2.5-Coder-1.5B"
+revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
+tokenizer_id: "Qwen/Qwen2.5-Coder-1.5B"
+tokenizer_revision: "df3ce67c0e24480f20468b6ef2894622d69eb73b"
+precision: bfloat16
+device: "cuda:0"
+export_dir: "data/de-v2.0-dedb4b9b020f"  # built from the data-engineering run de-v2.0-labels-run_0007
+scoring_inference_config: "training/configs/inference_qwen.yaml"
+
+label_window_k: 2
+arms: [A, B]
+seeds: [0, 1, 2]
+effective_batch: 16
+microbatch: 1                    # one sequence at a time: no padding, and the least memory. The update does not depend on it
+
+validation_anchors: 250
+validation_seed: 0
+validation_interval_examples: 1008
+
+checkpoint_interval_min: 20.0
+max_skipped_steps: 50
+plateau_rel: 0.01
+plateau_checks: 3
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.0
+  targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+optimizer:
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  warmup_steps: 10
+
+search:
+  lr_grid: [3.0e-5, 1.0e-4]
+  lr_extra: 3.0e-4
+  examples: 1008                 # 63 optimizer steps
+  tie_decimals: 4
+
+budget:
+  gpu_hours: 13.0                # of the 20 hours; scoring has 6 (scoring.yaml), and 1 is spare
+  margin_hours: 1.5
+  pass_cap: 2

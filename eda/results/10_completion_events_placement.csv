@@ -1,0 +1,14 @@
+statistic,events
+events,5831
+y0 starts the stream (no P),3500
+P exists,2331
+S in the stream at or before P,2017
+... S is P,1810
+... only repeats of S between S and P,96
+... stale (another text between S and the acceptance),111
+"S in the data, in another stream",253
+no S in the data,3561
+ties (P recorded at t),15
+... the tied P is the group's own S,11
+events sharing their slot with another,547
+gap from the event to N at or above the gap valley (7.15 h),385

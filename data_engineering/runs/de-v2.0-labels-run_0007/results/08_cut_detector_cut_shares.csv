@@ -1,0 +1,4 @@
+split,cut_primary,cut_sparse,cut_dense
+test,0.1798,0.1645,0.243
+train,0.1719,0.1592,0.231
+validation,0.1262,0.1134,0.1748

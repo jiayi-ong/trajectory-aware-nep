@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 288" width="820" height="288" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#24292f">
+  <rect width="820" height="288" fill="#ffffff"/>
+  <defs>
+    <style>
+      .b { fill:#ffffff; stroke:#57606a; stroke-width:1.5 }
+      .r { fill:#ffffff; stroke:#9b1c1c; stroke-width:2 }
+      .l { stroke:#8c959f; stroke-width:1.5; fill:none }
+      .lp { stroke:#e64980; stroke-width:2; fill:none }
+      .h { font-weight:600 }
+      .s { font-size:12px }
+      .c { text-anchor:middle }
+    </style>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8c959f"/></marker>
+    <marker id="arrp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e64980"/></marker>
+  </defs>
+
+  <text x="20" y="30" font-size="17" font-weight="700">is_outcome marks the state a completion was inserted into, not y₀.</text>
+
+  <line x1="80" y1="126" x2="780" y2="126" class="l" marker-end="url(#arr)"/>
+  <g class="b"><rect x="110" y="115" width="22" height="22" rx="4"/><rect x="180" y="115" width="22" height="22" rx="4"/><rect x="520" y="115" width="22" height="22" rx="4"/><rect x="600" y="115" width="22" height="22" rx="4"/><rect x="700" y="115" width="22" height="22" rx="4"/></g>
+  <rect x="266" y="112" width="28" height="28" rx="4" class="r"/><text x="280" y="131" class="c h">S</text>
+  <g><line x1="280" y1="112" x2="280" y2="96" stroke="#9b1c1c" stroke-width="1.6"/><path d="M280,96 l11,4 l-11,4 z" fill="#9b1c1c"/></g>
+  <rect x="390" y="111" width="30" height="30" rx="5" fill="#ffffff" stroke="#e64980" stroke-width="2" stroke-dasharray="5 3"/><text x="405" y="131" class="c h">y₀</text>
+  <path d="M298,112 C320,84 370,84 394,106" class="lp" stroke-dasharray="5 4" marker-end="url(#arrp)"/>
+  <text x="346" y="78" class="s c">+ completion</text>
+  <g class="c s"><text x="262" y="164" class="h">marked: the request</text><text x="428" y="164">the acceptance</text><text x="428" y="180">not marked, not a snapshot</text></g>
+
+  <line x1="20" y1="208" x2="800" y2="208" stroke="#eaeef2"/>
+  <g font-size="12" fill="#57606a">
+    <text x="20" y="232">Every request snapshot in the data is marked, and no unmarked snapshot is a request.</text>
+    <text x="20" y="252">Other marked snapshots match no group: probably requests whose group was not released.</text>
+    <text x="20" y="272">The earlier idea, that a mark shows another group's y₀, fails.</text>
+  </g>
+</svg>
